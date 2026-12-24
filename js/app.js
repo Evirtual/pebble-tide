@@ -57,6 +57,8 @@ function tone(t, f, dur, { type = 'sine', vol = .1, to = 0 } = {}) {
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + .02);
 }
+// quiet as soon as the game is out of sight: another tab, another app, the screen off
+document.addEventListener('visibilitychange', () => { if (actx) document.hidden ? actx.suspend() : actx.resume(); });
 let hiss = null;
 function wash(t, dur, { from = 400, to = 2400, vol = .14, q = .8 } = {}) {
   if (!hiss) { hiss = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
@@ -100,6 +102,8 @@ function setSound(on) { S.sound = on; drawSound(); save(); if (on) SND.tap(); }
 
 // ---------- the look follows the place; the phone's status bar follows the top of the page ----------
 const bar = c => { document.querySelector('meta[name=theme-color]').content = c; };
+// a popup darkens the page, so the status bar darkens with it; the menu covers nearly all of it, so the bar takes the menu's colour
+const dimmed = c => { const n = c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/[\d.]+/g).slice(0, 3).map(Number); return `rgb(${n.map((v, i) => Math.round(v * .28 + [2, 20, 32][i] * .72)).join(', ')})`; };
 const topColour = () => getComputedStyle(document.documentElement).getPropertyValue('--top').trim();
 function dress(w) {   // the pieces, the words and Nook's clothes of a world
   if (w === world) return;
@@ -198,7 +202,7 @@ function tint() {   // scrolling down the map goes from the sunset into the deep
   const mid = innerHeight * .5; const zs = [...document.querySelectorAll('.zone')]; let a = +zs[0].dataset.z;
   zs.forEach(z => { if (z.getBoundingClientRect().top < mid) a = +z.dataset.z; });
   if (+document.documentElement.dataset.area !== a) look(a);
-  if (depth.length) { const c = barAt($('map').scrollTop + 20); document.documentElement.style.setProperty('--top', c); if ($('cel').hidden) bar(c); }
+  if (depth.length) { const c = barAt($('map').scrollTop + 20); document.documentElement.style.setProperty('--top', c); if ($('cel').hidden && !document.querySelector('dialog[open]')) bar(c); }
 }
 $('map').addEventListener('scroll', tint, { passive: true });
 
@@ -220,6 +224,7 @@ function card({ kick, head, scene, at: place, stars = -1, goals = '', note = '',
   $('cYes').textContent = yes; $('cNo').textContent = no || ''; $('cNo').hidden = !no; $('cYes').parentNode.classList.toggle('one', !no);
   cardYes = onYes; cardNo = onNo || null;
   if (!$('card').open) $('card').showModal();
+  bar(dimmed(topColour()));
   $('cYes').focus({ preventScroll: true });
 }
 const shut = fn => () => { const f = fn(); $('card').close(); f && f(); };
@@ -650,9 +655,10 @@ function openMenu(t = 'play') {
   if (S.game) $('restartNote').textContent = `${LV().boss ? LV().name : LV().label}: ${plural(S.game.moves, 'move')} left.`;
   const done = LEVELS.filter(l => S.best[l.id]).length;
   $('statList').innerHTML = [['Levels cleared', `${done} of ${LEVELS.length}`], ['Stars', `${starSum()} of ${LEVELS.length * 3}`], ['Levels started', num(S.tries)], ['Wins', num(S.wins)], ['Best scores added up', num(Object.values(S.best).reduce((a, b) => a + b.score, 0))]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
-  tab(t); if (!$('menu').open) $('menu').showModal();
+  tab(t); if (!$('menu').open) $('menu').showModal(); bar(world ? '#43347f' : '#1d5a75');
 }
 $('menuBtn').onclick = () => { SND.tap(); openMenu(); }; $('rulesBtn').onclick = () => { SND.tap(); openMenu('rules'); };
+for (const d of ['card', 'menu']) $(d).addEventListener('close', () => { if ($('cel').hidden && $('warp').hidden && !document.querySelector('dialog[open]')) bar(topColour()); });
 $('menuClose').onclick = () => $('menu').close(); $('menu').onclick = e => { if (e.target === $('menu')) $('menu').close(); };
 document.querySelectorAll('.tab').forEach(b => { b.onclick = () => { SND.tap(); tab(b.dataset.tab); }; b.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { const l = [...document.querySelectorAll('.tab')], n = l[(l.indexOf(b) + d + 3) % 3]; tab(n.dataset.tab); n.focus(); } }; });
 $('soundBtn').onclick = $('optSound').onclick = () => setSound(!S.sound);
@@ -671,5 +677,6 @@ drawSound();
 if (S.game) enter(); else goMap();
 document.fonts?.ready.then(() => { fitText($('tTitle'), 9); });
 if (TEST) window.__pt = { travel, power, clock, walk, byId, E, LEVELS, AREAS, heard, begin, goMap, askLevel, tryMove, showMove, enter, sync, hud, celebrate, lost, pcs, get S() { return S; }, get busy() { return busy; }, get screen() { return screen; }, get shown() { return shown; }, set shown(v) { shown = v; }, set fast(v) { fast = v; document.documentElement.classList.toggle('fast', v); }, get bits() { return bits.length; } };
-try { if ('serviceWorker' in navigator && !TEST && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+try { if ('serviceWorker' in navigator && !TEST && !window.Capacitor &&   // the Android app has every file inside already
+   (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
 })();

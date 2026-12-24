@@ -87,7 +87,7 @@
 #sky{position:fixed;inset:0;overflow:hidden}#sky svg{position:absolute;inset:0;width:100%;height:100%}#sky svg:first-child{height:60%;opacity:.7;overflow:visible}
 .life.turned svg{transform:scaleX(-1) rotate(24deg)}
 .pit{z-index:1}.pit i{position:absolute;inset:-7%}.pit img{display:block;width:100%;height:100%;animation:whirl0 9s linear infinite}
-#card[data-area="4"] .card{background:linear-gradient(#4b3a8e,#1d1450)}[data-area="4"] .drawer{background:linear-gradient(#43347f,#170f42)}
+#card[data-area="4"] .card{background:linear-gradient(#4b3a8e,#1d1450)}[data-area="4"] .drawer{background:linear-gradient(#43347f,#170f42 calc(100% - 140px),var(--nav))}
 [data-area="4"] .pow i::before{background:#2a1a5e}[data-area="4"] .cell{background:#0c052a55}[data-area="4"] .cell.alt{background:#0c052a75}
 [data-area="4"] .lvl.lock .stone{background:radial-gradient(circle at 36% 26%,#8478b8,#574a8c 60%,#43376f)}
 #cScene .sky{position:absolute;inset:0;width:100%;height:100%}#cScene .ground{position:absolute;left:0;bottom:-1px;width:100%;height:32px}

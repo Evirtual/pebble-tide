@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.evirtual.pebbletide3",
+  "appName": "Pebble Tide 3",
+  "webDir": "www",
+  "backgroundColor": "#072b40",
+  "plugins": { "SystemBars": { "insetsHandling": "disable", "style": "DARK" } }
+}
