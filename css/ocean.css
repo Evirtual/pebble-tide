@@ -1,16 +1,12 @@
 /* ---------- the map: four waters, one under the other ---------- */
-#map{-webkit-mask:linear-gradient(transparent,#000 26px);mask:linear-gradient(transparent,#000 26px)}
-#mapIn{padding-bottom:0}
-@media (min-width:640px){#mapIn{-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}}
-.zone{padding:34px 0 0;overflow-x:clip;isolation:isolate}   /* what lies on a join hangs over into the water below, so each water is painted over the next */
-.zone+.zone{padding-top:84px}.zone[data-z="0"]{z-index:4}.zone[data-z="1"]{z-index:3}.zone[data-z="2"]{z-index:2}.zone[data-z="3"]{z-index:1;overflow:hidden}
-.zone[data-z="0"]{background:linear-gradient(#6b4279,#d2828a 13%,#ffbd8c 23%,#ffd9a0 25.5%,#3a9db0 25.6%,#1f7f98 60%,#1f6f86)}
-.zone[data-z="1"]{background:linear-gradient(#1f6f86,#2fa0ac 40%,#1f7f92 80%,#1c6480)}
-.zone[data-z="2"]{background:linear-gradient(#1c6480,#2a5c98 40%,#1f3f7c)}
-.zone[data-z="3"]{background:linear-gradient(#1f3f7c,#1c2360 34%,#10164a 70%,#072b40)}
+/* It fills the whole window, under the bar at the top too. The water behind it is one picture, painted by paintSea in app.js */
+#map{position:absolute;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw}
+#mapIn{padding:var(--hd,64px) 0 0}
+.top{position:relative}.top::before{content:"";position:absolute;z-index:-1;top:0;bottom:-22px;left:50%;width:100vw;margin-left:-50vw;pointer-events:none;background:linear-gradient(var(--top) 62%,color-mix(in srgb,var(--top) 70%,transparent) 80%,transparent)}
+.zone{padding:34px 0 0;overflow-x:clip;isolation:isolate}.zone+.zone{padding-top:96px}   /* the banks at the end of a water hang down into the next, which is painted over them */
 .zone h2,.zone>p,.trail{position:relative;z-index:2}
 .zone h2{background:#0b2c44b8;border-color:#ffffff55}.zone>p{color:#fff;text-shadow:0 1px 4px #0b2c44,0 0 10px #0b2c44}
-.trail{height:720px;margin-top:44px}
+.trail{height:720px;max-width:var(--appw);margin:44px auto 0}
 .trail .way path{stroke-opacity:.75}
 .lvl{z-index:2}.stone{flex:none}
 .lvl.boss{width:120px;height:140px;margin-left:-60px}
@@ -22,12 +18,14 @@
 .lvl.boss+#sub{margin-top:-112px}
 .mapend{position:relative;z-index:2;padding:26px 34px 50px}
 .life{position:absolute;z-index:0;pointer-events:none;transform:translateX(-50%)}.life svg{display:block;width:100%;overflow:visible}
-.life.swim{left:100%;transform:none;opacity:.8;animation:swim var(--t) linear var(--d) infinite}@keyframes swim{to{transform:translateX(calc(-1 * (min(100vw,var(--appw)) + var(--w) + 20px)))}}
-.life.swim.r{left:auto;right:100%;animation-name:swimr}.life.swim.r svg{transform:scaleX(-1)}@keyframes swimr{to{transform:translateX(calc(min(100vw,var(--appw)) + var(--w) + 20px))}}
-.life.root{-webkit-mask:linear-gradient(#000 62%,transparent 96%);mask:linear-gradient(#000 62%,transparent 96%)}.life.beams{-webkit-mask:linear-gradient(transparent,#000 25%,#000 45%,transparent 96%);mask:linear-gradient(transparent,#000 25%,#000 45%,transparent 96%)}
-.life.floor{transform:translate(-50%,-100%);margin-top:78px}.life.join{transform:translate(-50%,-50%)}
-.flow{animation:flow 7s ease-in-out infinite alternate}@keyframes flow{from{transform:translateX(-50px)}to{transform:translateX(50px)}}
+.life.swim{left:100%;transform:none;opacity:.8;animation:swim var(--t) linear var(--d) infinite}@keyframes swim{to{transform:translateX(calc(-1 * (100vw + var(--w) + 20px)))}}
+.life.swim.r{left:auto;right:100%;animation-name:swimr}.life.swim.r svg{transform:scaleX(-1)}@keyframes swimr{to{transform:translateX(calc(100vw + var(--w) + 20px))}}
+.life.floor{transform:translate(-50%,-100%)}.life.stand{transform:translate(-50%,-100%);margin-top:-84px}.life.beams{-webkit-mask:linear-gradient(transparent,#000 25%,#000 45%,transparent 96%);mask:linear-gradient(transparent,#000 25%,#000 45%,transparent 96%)}
+.life.join{left:50%;top:100%;width:min(100vw,var(--appw));margin-top:-104px}
+.grain{animation:grain 3.3s ease-in infinite}@keyframes grain{0%{transform:none;opacity:0}12%{opacity:.9}100%{transform:translate(5px,190px);opacity:0}}
 .life.breathe svg{animation:breathe var(--t) ease-in-out infinite alternate}@keyframes breathe{from{transform:scale(.94)}to{transform:scale(1.06)}}
+/* on the horizon: the hull rocks behind a strip of water that stays level */
+.life.afloat{transform:translate(-50%,-83%)}.life.afloat::after{content:"";position:absolute;left:-14%;right:-14%;top:83%;height:15px;border-top:2px solid #e4fbff;background:linear-gradient(#46a9b8,#45a7b6);-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
 .life.drift{opacity:.8}.life.drift svg{animation:driftj var(--t) ease-in-out var(--d) infinite alternate}@keyframes driftj{from{transform:translate(-8px,26px) rotate(-5deg)}to{transform:translate(10px,-30px) rotate(6deg)}}
 .life.rock svg,.life.glide svg{animation:rock var(--t) ease-in-out var(--d) infinite alternate}@keyframes rock{from{transform:translateY(2px) rotate(-5deg)}to{transform:translateY(-4px) rotate(5deg)}}
 .life g,.life path,.life circle,.bossart g{transform-box:fill-box}

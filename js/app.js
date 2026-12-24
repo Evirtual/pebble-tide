@@ -91,7 +91,7 @@ function setSound(on) { S.sound = on; drawSound(); save(); if (on) SND.tap(); }
 // ---------- the look follows the place; the phone's status bar follows the top of the page ----------
 const bar = c => { document.querySelector('meta[name=theme-color]').content = c; };
 const topColour = () => getComputedStyle(document.documentElement).getPropertyValue('--top').trim();
-function look(a) { document.documentElement.dataset.area = a; bar(topColour()); }
+function look(a) { document.documentElement.dataset.area = a; document.documentElement.style.removeProperty('--top'); bar(topColour()); }
 function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; fitText($('tTitle'), 11); }
 function fitText(e, min) { e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && f > min) e.style.fontSize = (f -= .5) + 'px'; }
 
@@ -116,6 +116,20 @@ function drawMap() {
     if (n === AREAS.length - 1) { const p = document.createElement('p'); p.className = 'mapend'; p.textContent = LEVELS.every(l => S.best[l.id]) ? 'You have cleared every level and beaten every boss. There are no more for now.' : 'Twenty levels and four bosses so far. This is where the map ends for now.'; z.append(p); }
   });
 }
+// the sea is one picture behind all four waters, and the bar at the top takes its colour from where you are in it
+let depth = [];
+function paintSea() {
+  const zs = [...document.querySelectorAll('.zone')]; if (!zs.length || !zs[0].offsetHeight) return;
+  $('app').style.setProperty('--hd', document.querySelector('.top').offsetHeight + 'px');
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  depth = Ocean.DEPTH.map(([z, q, c, t]) => [z || q ? zs[z].offsetTop + zs[z].offsetHeight * q : 0, c, rgb(t)]);
+  $('mapIn').style.background = `linear-gradient(${depth.map(([y, c]) => `${c} ${y.toFixed(1)}px`).join(',')})`;
+}
+function barAt(y) {
+  let i = depth.findIndex(d => d[0] > y); if (i < 0) i = depth.length - 1; if (i < 1) i = 1;
+  const [a, , p] = depth[i - 1], [b, , q] = depth[i], t = Math.max(0, Math.min(1, (y - a) / (b - a)));
+  return '#' + p.map((v, k) => Math.round(v + (q[k] - v) * t).toString(16).padStart(2, '0')).join('');
+}
 // Nook walks the last stretch of the trail to a level that has just opened
 function walk(id) {
   const d = $('sub'), b = document.querySelector(`.lvl[data-id="${id}"]`); if (calm() || !d || !b || d.parentNode !== b.parentNode) return Promise.resolve();
@@ -129,16 +143,17 @@ function goMap(at) {
   epoch++; screen = 'map'; busy = false; stopNudge();
   $('play').hidden = true; $('map').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = true;
   look(area(at || current())); title('PEBBLE TIDE', `${starSum()} of ${LEVELS.length * 3} stars`);
-  drawMap(); tint();
+  drawMap(); paintSea();
   const b = document.querySelector(`.lvl[data-id="${at || current()}"]`);
   if (b) $('map').scrollTop += b.getBoundingClientRect().top - $('map').getBoundingClientRect().top - $('map').clientHeight * .42;
-  save();
+  tint(); save();
 }
 function tint() {   // scrolling down the map goes from the sunset into the deep
   if (screen !== 'map') return;
   const mid = innerHeight * .5; let a = 0;
   document.querySelectorAll('.zone').forEach((z, i) => { if (z.getBoundingClientRect().top < mid) a = i; });
   if (+document.documentElement.dataset.area !== a) look(a);
+  if (depth.length) { const c = barAt($('map').scrollTop + 20); document.documentElement.style.setProperty('--top', c); if ($('cel').hidden) bar(c); }
 }
 $('map').addEventListener('scroll', tint, { passive: true });
 
@@ -202,7 +217,7 @@ function fit() {
   $('board').style.cssText = `--c:${c}px;width:${c * S.game.W}px;height:${c * S.game.H}px`;
   const cv = $('fx'), r = Math.min(2, devicePixelRatio || 1); cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r;
 }
-const sizes = new ResizeObserver(() => { fit(); fitText($('tTitle'), 11); });
+const sizes = new ResizeObserver(() => { fit(); if (screen === 'map') { paintSea(); tint(); } fitText($('tTitle'), 11); });
 for (const id of ['app', 'stage']) sizes.observe($(id));
 const at = (e, i) => { const [x, y] = E.xy(S.game, i); e.style.transform = `translate(${x * 100}%,${y * 100}%)`; };
 function build() {   // the ground: places, sand and the shore line; it stays put while the pieces move
