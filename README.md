@@ -55,5 +55,7 @@ player, not a measurement of people.
 
 `npm test` runs the rules and lets the bot play every level. `npm run test:ui` (or `npm run serve` and
 http://127.0.0.1:5196/tests/ui.html) plays the real page: every level, winning, losing, reload, damaged saves, sound,
-keyboard, and layout at 355x640, 412x883 and 1280x800. A push to `main` runs both and deploys to GitHub Pages only if
+keyboard, and layout at 27 screen sizes, from a folded phone (280x653) and phones on their side to a 3440x1440 monitor.
+`/tests/ui.html?only=layout` runs just the tests with that word in their name. `css/fit.css` holds what differs on short,
+narrow, sideways and very big screens. A push to `main` runs both and deploys to GitHub Pages only if
 they pass.

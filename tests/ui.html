@@ -42,7 +42,9 @@ function same(m) {   // the screen shows exactly what the game holds
   eq($('vMoves').textContent, String(g.moves), m + ': moves'); eq($('vScore').textContent, g.score.toLocaleString('en-US'), m + ': score');
 }
 const results = [];
+const only = new URLSearchParams(location.search).get('only');   // ?only=layout runs the tests with that in their name
 async function t(name, fn) {
+  if (only && !name.includes(only)) return;
   const row = out.insertRow();
   try { await fn(); if (errors.length) throw new Error('page error: ' + errors.join(' | ')); row.innerHTML = `<td class="pass">pass</td><td>${name}</td><td></td>`; results.push(true); }
   catch (e) { row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>${String(e.message).replace(/</g, '&lt;')}</td>`; results.push(false); }
@@ -183,22 +185,41 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
   });
   await t('stats count, and Reset asks first', async () => { await open(412, 883, st({ best: won(3), tries: 7, wins: 4 })); await click($('menuBtn')); await click($('mt-stats')); ok(/3 of 30/.test($('statList').textContent) && /6 of 90/.test($('statList').textContent), 'stats'); await click($('reset')); eq(Object.keys(P().S.best).length, 3, 'still there'); await click($('resetYes')); eq(Object.keys(P().S.best).length, 0, 'gone'); eq(qa('.lvl:not(.lock)').length, 1, 'map'); });
   await t('when the browser refuses to save, the game says so', async () => { await open(412, 883); P().begin(2, 3); const pr = W.Storage.prototype, was = pr.setItem; pr.setItem = () => { throw new Error('full'); }; const m = best(); await P().tryMove(m.a, m.b); pr.setItem = was; ok(/not letting the game save/.test($('say').textContent), $('say').textContent); });
-  for (const [w, h] of [[355, 640], [412, 883], [1280, 800]]) await t(`layout at ${w} x ${h}: nothing cut off, overlapping or lopsided, no word left alone`, async () => {
-    await open(w, h, st({ best: won(19) })); lone($('map'), 'map'); const mid = W.innerWidth / 2;
-    ok(Math.abs(rect($('tTitle')).left + rect($('tTitle')).right - 2 * mid) < 2, 'title centred'); qa('.lvl,.zone h2').forEach(e => { const r = rect(e); ok(r.left >= 0 && r.right <= W.innerWidth, 'map item inside'); });
-    const L = qa('.lvl,.zone h2,.zone > p'); L.forEach((x, i) => L.slice(i + 1).forEach(y => { const a = rect(x), b = rect(y); ok(a.right < b.left + 2 || b.right < a.left + 2 || a.bottom < b.top + 2 || b.bottom < a.top + 2, `${x.dataset.id || x.textContent} and ${y.dataset.id || y.textContent} overlap on the map`); }));
-    for (const lv of P().LEVELS) {
-      P().askLevel(lv.id); fits(q('#card .card'), 'card'); lone($('card'), `card ${lv.id}`); $('card').close();
-      P().begin(lv.id, 3); await sleep(20); const hud = rect($('hud')), b = rect($('board')), s = rect($('say')), n = rect($('nook'));
-      if (lv.boss) { const B = rect($('boss')), hp = rect($('hp')); ok(hud.bottom <= B.top && B.bottom <= b.top + 1 && Math.abs(hp.left + hp.right - 2 * mid) < 2.5, `${lv.name}: the boss has its own room`); lone($('boss'), lv.name); }
-      for (const p of ['p-swim', 'p-gold']) { const r = rect($(p)); ok(r.top >= s.bottom - 1 && r.bottom <= h + 1 && r.left >= 0 && r.right <= W.innerWidth && (r.right <= n.left + 1 || r.left >= n.right - 1), `${lv.name}: ${p} is clear of the rest`); fits($(p).querySelector('span'), p); }
-      ok(hud.bottom <= b.top && b.bottom <= s.top + 1 && s.bottom <= n.top + 1 && n.bottom <= h + 1, `${lv.name}: in order, no overlap (${[hud.bottom, b.top, b.bottom, s.top, s.bottom, n.top, n.bottom].map(Math.round)})`);
-      for (const r of [hud, b, n]) ok(Math.abs(r.left + r.right - 2 * mid) < 2.5, lv.name + ': centred'); ok(b.width / game().W >= 32, `${lv.name}: places are big enough to touch (${(b.width / game().W).toFixed(1)})`);
-      ok($('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, lv.name + ': title fits'); qa('#goals .goal').forEach(g => ok(rect(g).left >= rect($('goals')).left - 1 && rect(g).right <= rect($('goals')).right + 1, lv.name + ': goals fit')); ok($('vScore').scrollWidth <= $('vScore').clientWidth + 1, 'score fits'); lone($('play'), lv.name);
+  // Every kind of screen, in CSS pixels. The first three try every level; the others try each shape of level once
+  const SIZES = [[355, 640], [412, 883], [1280, 800],
+    [280, 653], [320, 568], [344, 882], [360, 560], [360, 800], [393, 852], [430, 932], [480, 1040],   // folded, small, with browser bars, tall and large phones
+    [568, 320], [640, 360], [844, 390], [932, 430],                                                      // phones on their side
+    [600, 960], [717, 512], [768, 1024], [841, 701], [1024, 768], [1024, 1366], [1366, 1024],            // tablets and open folding phones, both ways up
+    [1024, 600], [1366, 657], [1920, 1080], [2560, 1440], [3440, 1440]];                                  // laptops and monitors
+  const kindOf = lv => [lv.map[0].length, lv.map.length, P().E.goals(lv).length, !!lv.boss].join();
+  for (const [n, [w, h]] of SIZES.entries()) await t(`layout at ${w} x ${h}: nothing cut off, overlapping or lopsided, no word left alone`, async () => {
+    const mid = w / 2, bad = new Set(), ok = (c, m) => { if (!c) bad.add(m); }, soft = fn => { try { fn(); } catch (e) { bad.add(e.message); } };
+    const inside = (e, m) => { const r = rect(e); ok(r.left >= -.5 && r.right <= w + .5 && r.top >= -.5 && r.bottom <= h + .5, `${m} is off the screen (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`); };
+    const popup = m => { const c = q('#card .card'); inside(c, m); inside($('cYes'), m + ' button'); ok(c.scrollHeight <= c.clientHeight + 1, `${m} scrolls: ${c.scrollHeight} in ${c.clientHeight}`); soft(() => lone($('card'), m)); $('card').close(); };
+    await open(w, h, st({ best: { ...won(20), 104: { score: 1, stars: 1 } } }));
+    for (const world of ['sea', 'space']) {
+      if (world === 'space') { await click($('gate')); await sleep(40); }
+      soft(() => lone($('map'), world)); ok(Math.abs(rect($('tTitle')).left + rect($('tTitle')).right - 2 * mid) < 2, 'title centred'); inside($('menuBtn'), 'menu button'); inside($('soundBtn'), 'sound button');
+      qa('.lvl,.zone h2').forEach(e => { const r = rect(e); ok(r.left >= 0 && r.right <= w, 'map item ' + (e.dataset.id || e.textContent) + ' inside'); });
+      const L = qa('.lvl,.zone h2,.zone > p,#gate'); L.forEach((x, i) => L.slice(i + 1).forEach(y => { const a = rect(x), b = rect(y); ok(a.right < b.left + 2 || b.right < a.left + 2 || a.bottom < b.top + 2 || b.bottom < a.top + 2, `${x.dataset.id || x.textContent} and ${y.dataset.id || y.textContent} overlap on the map`); }));
     }
-    ok(W.document.documentElement.scrollWidth <= W.innerWidth && W.document.documentElement.scrollHeight <= W.innerHeight, 'the page does not scroll');
-    for (const x of ['play', 'stats', 'rules']) { await click($('menuBtn')); await click($('mt-' + x)); const tb = $('tab-' + x), edge = rect(tb).left + tb.clientWidth; ok(tb.scrollWidth <= tb.clientWidth, `menu ${x} fits across: ${tb.scrollWidth} in ${tb.clientWidth} of ${tb.offsetWidth}, height ${tb.scrollHeight} in ${tb.clientHeight}; past the edge: ${[...tb.querySelectorAll('*')].filter(e => rect(e).right > edge + .5).map(e => (e.id || e.className || e.tagName) + ' ' + rect(e).right.toFixed(1)).join(', ') || 'nothing'} (edge ${edge})`); lone($('tab-' + x), 'menu ' + x); await click($('menuClose')); }
-    P().lost(P().LEVELS[8], [{ t: 'sand', n: 5, left: 5 }, { t: 'k', k: 5, n: 2, left: 2 }]); fits(q('#card .card'), 'out of moves'); lone($('card'), 'out of moves'); $('card').close();
+    const seen = new Set(), some = P().LEVELS.filter(l => n < 3 || !seen.has(kindOf(l)) && seen.add(kindOf(l)));
+    for (const lv of some) {
+      P().askLevel(lv.id); popup('card ' + lv.id);
+      P().begin(lv.id, 3); await sleep(20); const N = lv.name + ': ', side = css($('play')).display === 'grid', B = lv.boss ? rect($('boss')) : null, hud = rect($('hud')), b = rect($('board')), s = rect($('say')), k = rect($('nook')), top = rect(q('.top'));
+      const parts = { hud, board: b, words: s, Nook: k, ...(B && { boss: B }), 'free swim': rect($('p-swim')), 'golden tide': rect($('p-gold')) }, E = Object.entries(parts);
+      E.forEach(([a, r], i) => { ok(r.left >= -.5 && r.right <= w + .5 && r.top >= -.5 && r.bottom <= h + .5, `${N}${a} is off the screen (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`); E.slice(i + 1).forEach(([c, o]) => ok(r.right <= o.left + 1 || o.right <= r.left + 1 || r.bottom <= o.top + 1 || o.bottom <= r.top + 1, `${N}${a} and ${c} overlap (${[r.left, r.top, r.right, r.bottom, o.left, o.top, o.right, o.bottom].map(Math.round)})`)); });
+      ok(rect($('soundBtn')).bottom <= b.top + 1 || rect($('soundBtn')).right <= b.left, N + 'board clear of the buttons'); ok(rect($('menuBtn')).bottom <= hud.top + 1, N + 'panel clear of the buttons');
+      if (!side) for (const [a, r] of [['hud', hud], ['board', b], ['Nook', k]]) ok(Math.abs(r.left + r.right - 2 * mid) < 2.5, N + a + ' centred');
+      else ok(Math.abs((hud.left - 0) - (w - b.right)) < 60 && Math.abs(k.left + k.right - hud.left - hud.right) < 2.5, `${N}the two halves balance (${Math.round(hud.left)} left, ${Math.round(w - b.right)} right)`);
+      if (B) soft(() => lone($('boss'), lv.name)); ok(b.width / game().W >= 32, `${N}places are big enough to touch (${(b.width / game().W).toFixed(1)})`);
+      ok($('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, N + 'title fits'); qa('#goals .goal').forEach(g => ok(rect(g).left >= rect($('goals')).left - 1 && rect(g).right <= rect($('goals')).right + 1, N + 'goals fit')); $('vScore').textContent = '88,888'; ok($('vScore').scrollWidth <= $('vScore').clientWidth + 1, N + 'score fits'); soft(() => lone($('play'), lv.name));
+    }
+    ok(W.document.documentElement.scrollWidth <= w && W.document.documentElement.scrollHeight <= h, 'the page does not scroll');
+    for (const x of ['play', 'stats', 'rules']) { await click($('menuBtn')); await click($('mt-' + x)); const tb = $('tab-' + x); ok(tb.scrollWidth <= tb.clientWidth, `menu ${x} fits across: ${tb.scrollWidth} in ${tb.clientWidth}`); inside($('menuClose'), 'menu close'); ok(tb.clientHeight > 120, 'menu has room: ' + tb.clientHeight); soft(() => lone(tb, 'menu ' + x)); await click($('menuClose')); }
+    P().lost(P().LEVELS[8], [{ t: 'sand', n: 5, left: 5 }, { t: 'k', k: 5, n: 2, left: 2 }]); popup('out of moves');
+    for (const id of [5, 104]) { P().celebrate(P().byId(id), 88888, 2, null); for (const e of ['celStars', 'celTitle', 'celPlace', 'celScore', 'celSub', 'celMap', 'celNext']) inside($(e), 'done, ' + e); ok($('celTitle').scrollWidth <= $('celTitle').clientWidth + 1, 'done, title fits'); soft(() => lone($('cel'), 'done')); }
+    if (bad.size) throw new Error([...bad].slice(0, 14).join('; ') + (bad.size > 14 ? `; and ${bad.size - 14} more` : ''));
   });
   await new Promise(r => { frame.onload = r; frame.src = 'about:blank'; }); restore();
   const pass = results.filter(Boolean).length, sum = document.getElementById('sum');

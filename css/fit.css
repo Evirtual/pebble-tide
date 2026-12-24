@@ -1,0 +1,32 @@
+/* ---------- screens that are short, narrow, on their side, or very big. Loaded last; the other two files draw a normal phone ---------- */
+.gline span{text-wrap-style:balance}
+#map::after{height:min(124px,20vh);margin-top:max(-124px,-20vh)}
+
+/* narrow: the outside of a folding phone, the smallest phones */
+@media (max-width:330px){.top{grid-template-columns:78px 1fr 78px;gap:4px;padding-left:8px;padding-right:8px}.side{gap:4px}.icon{width:37px}#card .card{padding-left:16px;padding-right:16px}#cScene{margin-left:-16px;margin-right:-16px}.gline{font-size:15px;gap:9px}.gline img{width:32px;height:32px}
+.gold,.soft{font-size:14px}#crew{grid-template-columns:74px auto 74px;gap:8px}}
+
+/* short: a small phone with the browser's own bars around the game */
+@media (max-height:620px){
+.top{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:6px}
+#play{padding-top:2px;padding-bottom:max(8px,env(safe-area-inset-bottom))}#hud{padding:7px 8px 8px}#hud .col>b{margin-top:5px}#goals{margin-top:4px}.goal img{width:27px;height:27px}#bar{height:8px;margin:9px 20px 3px}#bar img{width:22px;height:22px;margin:-12px 0 0 -11px}
+#stage{padding:6px 0 4px}#talk{gap:0;padding-bottom:0}#say{min-height:38px;font-size:13.5px;line-height:1.3}#nook{width:58px}.pow i{width:38px;height:38px}.pow svg{width:23px;height:23px}.pow b{height:38px;font-size:16px}.pow{gap:2px;font-size:12px}
+#boss{margin-top:5px;gap:2px}#bossPic{width:64px}.bchip small{font-size:12px}.bchip b{height:28px;margin-top:0;font-size:19px}.bchip img{width:27px;height:27px}#hp{height:9px;margin-top:2px}
+#cScene{height:88px;margin-bottom:10px}#cScene .preview{height:60px;margin-bottom:8px}#cScene .bossart{width:98px}#cScene .who{width:80px;margin-top:8px}#card .card{padding-bottom:16px}.card h2{font-size:22px;margin-top:3px}#card .stars{margin-top:12px}#card .stars img{width:36px;height:36px}#cGoals{gap:7px;margin-top:12px}.gline{font-size:16px}.gline img{width:31px;height:31px}#cNote{margin-top:11px;font-size:14px}#card .row2{margin-top:14px}#card .row2 button{min-height:46px}
+#cel .box{padding:8px 22px}.stars.big{margin-bottom:min(18px,3vh)}.stars.big img{width:min(22vw,17vh);height:min(22vw,17vh)}.stars.big img:nth-child(2){margin-top:-2vh}#celTitle{font-size:min(11vw,12vh,58px)}#celPlace{margin-top:1.6vh}#celScore{margin-top:1.6vh;font-size:min(11vw,12vh,54px)}#celSub{margin-top:1vh}#celBtns{margin-top:3.4vh}#celBtns button{min-height:46px}}
+
+/* on its side: the board takes the right, everything else goes to the left of it */
+@media (orientation:landscape) and (max-height:620px){
+:root{--right:min(96vh,54vw)}
+#app:has(#play:not([hidden])){max-width:calc(96vh + 380px)}
+#app:has(#play:not([hidden])) .top{position:absolute;left:0;top:0;width:calc(100% - var(--right));padding-right:8px}#app:has(#play:not([hidden])) .top::before{content:none}
+#play{position:absolute;inset:0;display:grid;grid-template:"head stage" 54px "hud stage" auto "boss stage" auto "talk stage" minmax(0,1fr)/minmax(0,1fr) calc(var(--right) - max(12px,env(safe-area-inset-right)));padding-top:0;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+#hud{grid-area:hud;grid-template-columns:1fr 1.8fr 1.15fr;padding-left:6px;padding-right:6px}#hud .col>b{font-size:21px}#hud .col:nth-child(3)>b{font-size:14px;line-height:1.75}.goal{font-size:15px}#boss{grid-area:boss}#stage{grid-area:stage;padding:8px 0 2px 12px}#talk{grid-area:talk;justify-content:center;gap:min(12px,2vh)}
+#card{width:min(94vw,620px)}#card .card{display:grid;grid-template-columns:38% minmax(0,1fr);column-gap:20px;align-content:center;padding:14px 20px 14px 0}#card .card>*{grid-column:2}
+#card #cScene{grid-column:1;grid-row:1/9;height:auto;margin:-14px 0;border-radius:27px 0 0 27px}#cScene .preview{height:min(120px,30vh)}#cScene .bossart{width:min(170px,34vw)}#cScene .who{width:120px}}
+@media (orientation:landscape) and (max-height:620px) and (max-width:760px){#app:has(#play:not([hidden])) .top{grid-template-columns:78px minmax(0,1fr) 37px;gap:6px}#app:has(#play:not([hidden])) .icon{width:37px}#app:has(#play:not([hidden])) .side{gap:4px}#rulesBtn{display:none}#hud{grid-template-columns:1fr 1.5fr 1.15fr}}   /* the rules are in the menu too */
+@media (orientation:landscape) and (max-height:400px){#card .stars{margin-top:6px}#card .stars img{width:29px;height:29px}#cGoals{gap:4px;margin-top:8px}.gline{font-size:15px}.gline img{width:27px;height:27px}#cNote{margin-top:7px}#card .row2{margin-top:9px}#card .row2 button{min-height:44px}
+#bossPic{width:50px}.bchip b{height:25px}#say{min-height:34px;font-size:13px}}
+
+/* big monitors: the same screen, larger */
+@media (min-width:900px) and (min-height:1150px){:root{--appw:720px}}

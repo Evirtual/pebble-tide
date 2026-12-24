@@ -107,7 +107,7 @@ function dress(w) {   // the pieces, the words and Nook's clothes of a world
 }
 function drawSky() { $('sky').innerHTML = world ? Ocean.art.nebula + Ocean.art.stars : ''; $('sky').querySelectorAll('svg').forEach(s => s.setAttribute('preserveAspectRatio', 'xMidYMid slice')); }
 function look(a) { dress(AREAS[a].world); document.documentElement.dataset.area = a; document.documentElement.style.removeProperty('--top'); bar(topColour()); }
-function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; fitText($('tTitle'), 11); }
+function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; fitText($('tTitle'), 9); }
 function fitText(e, min) { e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && f > min) e.style.fontSize = (f -= .5) + 'px'; }
 
 // ---------- map: the places of one world under each other, with things that live in them (ocean.js), and the gate to the other ----------
@@ -258,11 +258,11 @@ function enter() {
 function fit() {
   if (screen !== 'play' || !S.game) return;
   const st = $('stage'), cs = getComputedStyle(st), w = st.clientWidth, h = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  const c = Math.floor(Math.min(w / S.game.W, h / S.game.H, 64) * 2) / 2;
+  const c = Math.floor(Math.min(w / S.game.W, h / S.game.H, innerHeight >= 1150 || getComputedStyle($('play')).display === 'grid' ? 84 : 64) * 2) / 2;
   $('board').style.cssText = `--c:${c}px;width:${c * S.game.W}px;height:${c * S.game.H}px`;
   const cv = $('fx'), r = Math.min(2, devicePixelRatio || 1); cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r;
 }
-const sizes = new ResizeObserver(() => { fit(); if (screen === 'map') { paintSea(); tint(); } fitText($('tTitle'), 11); });
+const sizes = new ResizeObserver(() => { fit(); if (screen === 'map') { paintSea(); tint(); } fitText($('tTitle'), 9); });
 for (const id of ['app', 'stage']) sizes.observe($(id));
 const at = (e, i) => { const [x, y] = E.xy(S.game, i); e.style.transform = `translate(${x * 100}%,${y * 100}%)`; };
 function build() {   // the ground: places, sand and the shore line; it stays put while the pieces move
@@ -669,7 +669,7 @@ showVersion($('ver'));
 // ---------- go ----------
 drawSound();
 if (S.game) enter(); else goMap();
-document.fonts?.ready.then(() => { fitText($('tTitle'), 11); });
+document.fonts?.ready.then(() => { fitText($('tTitle'), 9); });
 if (TEST) window.__pt = { travel, power, clock, walk, byId, E, LEVELS, AREAS, heard, begin, goMap, askLevel, tryMove, showMove, enter, sync, hud, celebrate, lost, pcs, get S() { return S; }, get busy() { return busy; }, get screen() { return screen; }, get shown() { return shown; }, set shown(v) { shown = v; }, set fast(v) { fast = v; document.documentElement.classList.toggle('fast', v); }, get bits() { return bits.length; } };
 try { if ('serviceWorker' in navigator && !TEST && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
 })();
