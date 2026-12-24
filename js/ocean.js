@@ -3,6 +3,7 @@
 const s = (vb, body, cls = '') => `<svg viewBox="${vb}" class="${cls}" aria-hidden="true">${body}</svg>`;
 const G = (id, a, b, c) => `<radialGradient id="${id}" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
 const range = n => [...Array(n).keys()];
+const fade = (id, c) => `<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity=".55"/><stop offset=".6" stop-color="${c}" stop-opacity=".2"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
 const FISH = (c, d) => `<path d="M34 12C28 2 12 0 2 12C12 24 28 22 34 12L46 3Q42 12 46 21Z" fill="${c}"/><circle cx="11" cy="10" r="2" fill="${d}"/>`;
 const ART = {
   sun: s('0 0 200 200', `<circle cx="100" cy="100" r="96" fill="#ffe2a0" opacity=".18"/><circle cx="100" cy="100" r="70" fill="#ffe2a0" opacity=".25"/><circle cx="100" cy="100" r="46" fill="#fff0c0"/>`),
@@ -20,6 +21,15 @@ const ART = {
   // the bottom of the sea, where the map ends for now
   bed: s('0 0 400 150', `<path d="M-1300 34Q-700 4 -300 30T40 28Q120 -4 210 22T400 14Q560 -6 800 26T1700 20V150H-1300Z" fill="#1d3f74" opacity=".7"/><path d="M-1300 58Q-700 30 -300 56T60 50Q150 30 240 52T400 44Q560 22 800 54T1700 50V150H-1300Z" fill="#0f3353"/><path d="M-1300 84Q-700 60 -300 82T60 78Q160 60 250 80T400 74Q560 56 800 82T1700 78V150H-1300Z" fill="#072b40"/>`),
   plankton: s('0 0 400 600', range(34).map(i => `<circle class="tw" style="animation-delay:${-(i * 37 % 40) / 10}s" cx="${i * 97 % 400}" cy="${i * 173 % 600}" r="${1.6 + i % 3}" fill="${['#7af0d0', '#8aa8ff', '#ff9ad5'][i % 3]}"/>`).join('')),
+  // ----- space
+  stars: `<svg aria-hidden="true">${range(80).map(i => `<circle class="${i % 3 ? '' : 'tw'}" style="animation-delay:${-(i * 37 % 40) / 10}s" cx="${(i * 61.8 + 7.7) % 100}%" cy="${(i * 29.32 + 1.9) % 100}%" r="${[.9, 1.3, 1.9, 1.1][i % 4]}" fill="${['#fff', '#d9ccff', '#ffe6bd'][i % 3]}" opacity="${.5 + i % 5 / 10}"/>`).join('')}</svg>`,
+  nebula: s('0 0 400 300', `<defs>${fade('nb1', '#ff7ad0')}${fade('nb2', '#7a7bff')}${fade('nb3', '#ffb27a')}</defs><ellipse cx="150" cy="150" rx="150" ry="100" fill="url(#nb1)"/><ellipse cx="270" cy="120" rx="130" ry="110" fill="url(#nb2)"/><ellipse cx="210" cy="190" rx="100" ry="70" fill="url(#nb3)"/>`),
+  saturn: s('0 0 240 160', `<defs>${G('sat1', '#ffe9c4', '#e8a45c', '#7c3a4e')}<clipPath id="sat2"><circle cx="120" cy="80" r="50"/></clipPath></defs><g transform="rotate(-16 120 80)"><path d="M8 84A112 26 0 0 1 232 84" fill="none" stroke="#f3cfa0" stroke-width="11"/><circle cx="120" cy="80" r="50" fill="url(#sat1)"/><g clip-path="url(#sat2)" fill="none" stroke="#a8593e" stroke-opacity=".4" stroke-width="7"><path d="M66 58Q120 72 174 58M66 98Q120 114 174 98"/></g><path d="M8 84A112 26 0 0 0 232 84" fill="none" stroke="#f9deb8" stroke-width="11"/><path d="M22 84A98 19 0 0 0 218 84" fill="none" stroke="#b9794e" stroke-width="3"/></g>`),
+  comet: s('0 0 150 60', `<defs><linearGradient id="ct1"><stop offset="0" stop-color="#dff6ff" stop-opacity=".95"/><stop offset="1" stop-color="#8ab8ff" stop-opacity="0"/></linearGradient></defs><path d="M16 14Q70 16 148 4Q80 34 20 46Z" fill="url(#ct1)"/><circle cx="20" cy="30" r="16" fill="#eafaff"/><circle cx="15" cy="25" r="5" fill="#fff"/><circle cx="26" cy="36" r="3.500" fill="#a9cbe6"/>`),
+  satellite: s('0 0 130 70', `<path d="M42 35H88" stroke="#c7cde2" stroke-width="5"/><g fill="#3f66c9" stroke="#dfe6ff" stroke-width="2.500"><path d="M4 20H42V50H4ZM88 20H126V50H88Z"/><path d="M17 20V50M30 20V50M4 35H42M101 20V50M114 20V50M88 35H126" fill="none" stroke-width="1.600"/></g><rect x="50" y="20" width="30" height="32" rx="6" fill="#e9ecf7"/><path d="M65 20V8" stroke="#c7cde2" stroke-width="3"/><circle cx="65" cy="7" r="4" fill="#ff7a6a" class="glow"/><path d="M54 52Q65 66 76 52Z" fill="#aab2cc"/>`),
+  ufo: s('0 0 120 70', `<path d="M36 30C36 6 84 6 84 30Z" fill="#aef5e0" opacity=".85"/><circle cx="60" cy="23" r="8" fill="#5fc07c"/><circle cx="57" cy="22" r="2" fill="#12352a"/><circle cx="63" cy="22" r="2" fill="#12352a"/><path d="M4 40C10 26 110 26 116 40C110 56 10 56 4 40Z" fill="#9a8bd8"/><path d="M12 44C30 54 90 54 108 44C98 56 22 56 12 44Z" fill="#6a59ae"/>${[24, 42, 60, 78, 96].map((x, i) => `<circle class="glow" style="animation-delay:${-i * .5}s" cx="${x}" cy="${41 + (i === 2 ? 2 : i % 2 ? 1.5 : 0)}" r="3.600" fill="#ffe08a"/>`).join('')}`),
+  boulders: s('0 0 160 90', [[34, 40, 26, 0], [96, 24, 15, 60], [128, 60, 20, 200]].map(([x, y, r, a]) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${r / 28})" style="transform-box:view-box"><path d="M-14 -26C0 -31 16 -26 23 -14C30 0 26 18 12 25C-4 31 -22 24 -27 8C-30 -8 -26 -20 -14 -26Z" fill="#7d6a86"/><path d="M-27 8C-22 24 -4 31 12 25C22 20 27 10 26 -2C16 12 -8 18 -27 8Z" fill="#54446a"/><ellipse cx="-8" cy="-8" rx="7" ry="5.500" fill="#54446a"/><ellipse cx="10" cy="-12" rx="4" ry="3" fill="#54446a"/></g>`).join('')),
+  moonbed: s('0 0 400 150', `<path d="M-1300 34C-700 10 -300 44 40 30C120 24 160 6 220 18C290 30 330 34 420 20C800 0 1200 40 1700 20V150H-1300Z" fill="#7a6fb8"/><path d="M-1300 66C-700 44 -200 70 60 56C160 48 240 58 330 62C520 70 900 44 1700 60V150H-1300Z" fill="#4b4488"/><g fill="#5f559e"><ellipse cx="64" cy="44" rx="17" ry="5"/><ellipse cx="212" cy="32" rx="22" ry="6"/><ellipse cx="338" cy="44" rx="14" ry="4"/></g><g fill="#38326e"><ellipse cx="130" cy="78" rx="24" ry="6"/><ellipse cx="286" cy="84" rx="18" ry="5"/></g><path d="M-1300 100C-600 84 -100 104 120 94C240 90 330 100 420 94C900 84 1300 104 1700 94V150H-1300Z" fill="#072b40"/>`),
 };
 // Where one water ends the sea floor drops away: two banks with a gap between them, and the way down goes through the gap.
 // The banks run on past both sides for wide screens and dissolve into the deeper water below.
@@ -36,7 +46,8 @@ const join = n => {
   return own(s('0 0 400 420', `<defs>${grad('fb', f.body, 1, 410)}${grad('fa', f.back, .6, 430)}</defs><path d="${far}" fill="url(#fa${n})"/><g ${mir}><path d="${far}" fill="url(#fa${n})"/></g>${bank(n, 0, f, f.l)}<g ${mir}>${bank(n, 1, f, f.r)}</g>`));
 };
 // The colour of the water by depth, as one run from the evening sky to the bottom: [zone, how far down it, colour, colour of the bar at the top]
-const DEPTH = [[0, 0, '#6b4279', '#6b4279'], [0, .13, '#d2828a', '#7a4c7c'], [0, .22, '#ffbd8c', '#6a5783'], [0, .2549, '#ffd9a0', '#5a6189'], [0, .255, '#46a9b8', '#596289'], [0, .5, '#2a8fa4', '#2b7389'], [1, 0, '#23829a', '#1f6b82'], [1, .45, '#227a98', '#1e6581'], [2, 0, '#23628c', '#1f5479'], [2, .5, '#27508a', '#214577'], [3, 0, '#24397a', '#1f316a'], [3, .4, '#1a2259', '#181f52'], [3, .75, '#10194a', '#101844'], [3, 1, '#072b40', '#0a2442']];
+const DEPTH = [[[0, 0, '#6b4279', '#6b4279'], [0, .13, '#d2828a', '#7a4c7c'], [0, .22, '#ffbd8c', '#6a5783'], [0, .2549, '#ffd9a0', '#5a6189'], [0, .255, '#46a9b8', '#596289'], [0, .5, '#2a8fa4', '#2b7389'], [1, 0, '#23829a', '#1f6b82'], [1, .45, '#227a98', '#1e6581'], [2, 0, '#23628c', '#1f5479'], [2, .5, '#27508a', '#214577'], [3, 0, '#24397a', '#1f316a'], [3, .4, '#1a2259', '#181f52'], [3, .75, '#10194a', '#101844'], [3, 1, '#072b40', '#0a2442']],
+  [[0, 0, '#170d3f', '#170d3f'], [0, .25, '#2c1763', '#21114d'], [0, .5, '#44206e', '#321857'], [0, .72, '#2f1a66', '#241352'], [0, .88, '#17113f', '#130d38'], [0, 1, '#072b40', '#0c1738']]];
 
 // [picture, how it moves, left %, top %, width px, seconds, delay]   'swim' crosses from right to left, 'swim r' from left to right
 const LIFE = [
@@ -44,9 +55,10 @@ const LIFE = [
   [['rays', 'beams', 50, 0, 520, 0, 0], ['turtle', 'swim', 0, 30, 112, 38, -10], ['blues', 'swim r', 0, 52, 120, 29, -4], ['school', 'swim', 0, 70, 104, 24, -16]],
   [['jelly', 'drift', 13, 20, 58, 8, 0], ['jelly', 'drift', 86, 50, 46, 10, -4], ['jelly', 'drift', 10, 57, 38, 9, -2], ['school', 'swim r', 0, 40, 96, 33, -12]],
   [['jelly', 'drift', 84, 36, 54, 8, -5], ['plankton', '', 50, 0, 560, 0, 0], ['whale', 'swim', 0, 36, 250, 60, -22], ['jelly', 'drift', 88, 64, 40, 9, -3], ['coral', 'stand', 11, 100, 90, 0, 0], ['coral', 'stand', 89, 100, 76, 0, 0], ['bed', 'floor', 50, 100, 412, 0, 0]],
+  [['nebula', '', 30, 6, 560, 0, 0], ['nebula', 'turned', 74, 52, 560, 0, 0], ['stars', 'fill', 50, 0, 560, 0, 0], ['saturn', 'breathe', 82, 17, 150, 9, 0], ['comet', 'swim', 0, 33, 110, 15, -4], ['satellite', 'drift', 14, 27, 78, 9, 0], ['ufo', 'swim r', 0, 47, 74, 30, -12], ['boulders', 'drift', 86, 63, 96, 11, -3], ['comet', 'swim', 0, 72, 74, 21, -15], ['moonbed', 'floor', 50, 100, 412, 0, 0]],
 ];
 const life = n => LIFE[n].map(([a, how, x, y, w, t, d]) => `<div class="life ${how}" style="${how.startsWith('swim') ? '' : `left:${x}%;`}top:${y}%;width:${w}px;--w:${w}px;--t:${t}s;--d:${d}s">${ART[a]}</div>`).join('')
-  + range(9).map(i => `<i class="bub" style="left:${(i * 41 + n * 13) % 96 + 2}%;--s:${5 + i * 7 % 9}px;--t:${7 + i % 4 * 2}s;--d:${-i * 1.9}s"></i>`).join('');
+  + range(n < 4 ? 9 : 0).map(i => `<i class="bub" style="left:${(i * 41 + n * 13) % 96 + 2}%;--s:${5 + i * 7 % 9}px;--t:${7 + i % 4 * 2}s;--d:${-i * 1.9}s"></i>`).join('');
 
 const lifeAll = n => (FLOOR[n] ? `<div class="life join">${join(n)}</div>` : '') + life(n);
 // Where each level lies: [% across, px down]. Different in every water; the boss waits in the middle at the end.
@@ -55,11 +67,12 @@ const NODES = [
   [[29, 58], [74, 138], [57, 262], [17, 334], [66, 446], [50, 594]],
   [[69, 66], [38, 160], [82, 270], [21, 340], [48, 458], [50, 604]],
   [[25, 62], [53, 152], [83, 236], [33, 334], [73, 442], [50, 594]],
+  [[62, 60], [27, 158], [58, 262], [80, 372], [30, 454], [50, 596]],
 ];
 const TRAIL_H = 720;
 // the dotted way wanders: every stretch bends its own way, always the same on every visit
 function trail(n) {
-  const pts = [[50, -22], ...NODES[n], [50, TRAIL_H + (n === 3 ? -20 : 0)]], r = i => { const v = Math.sin((n * 31 + i) * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+  const pts = [[50, -22], ...NODES[n], [50, TRAIL_H + (n >= 3 ? -20 : 0)]], r = i => { const v = Math.sin((n * 31 + i) * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
   let d = `M${pts[0]}`; const keep = v => Math.max(6, Math.min(94, v));
   for (let i = 1; i < pts.length; i++) {
     const [a, b] = pts[i - 1], [x, y] = pts[i], bend = (r(i) - .5) * 58, h = y - b;
@@ -88,13 +101,24 @@ const BOSS = [
   // Old Lanternjaw, from where no light comes down
   `<defs>${G('b3', '#8a9be0', '#3a4590', '#141a48')}${G('lamp', '#ffffff', '#b8ffe8', '#3ad0a8')}</defs><path d="M96 30Q104 -4 66 -2Q46 0 42 14" stroke="#4a56a8" stroke-width="5" fill="none" stroke-linecap="round"/><g class="lampg"><circle cx="41" cy="20" r="18" fill="#7af0d0" opacity=".28"/><circle cx="41" cy="20" r="9" fill="url(#lamp)"/></g><g class="fin r"><path d="M130 60Q160 30 156 62Q162 92 130 78Z" fill="#4a56a8"/></g><path d="M20 66C22 34 60 22 96 28C128 34 142 54 136 76C130 104 96 114 66 110C36 106 18 92 20 66Z" fill="url(#b3)"/>${jaws}${eye(66, 44, 12, -3)}${brow(66, 29, 12, -4)}<circle cx="112" cy="60" r="4" fill="#7af0d0" opacity=".8"/><circle cx="122" cy="72" r="3" fill="#7af0d0" opacity=".8"/><circle cx="108" cy="78" r="3" fill="#7af0d0" opacity=".8"/>`,
 ];
+BOSS.push(
+  // Grumblemoon: somebody landed on him and left a flag
+  `<defs>${G('b4', '#fffbe8', '#cdbfe0', '#5a4a8c')}<clipPath id="grin"><path d="M52 84Q80 70 108 84Q104 100 80 101Q56 100 52 84Z"/></clipPath></defs><path d="M106 26L122 -4" stroke="#e9ecf7" stroke-width="4" stroke-linecap="round"/><path d="M121 -3Q134 -6 146 4Q134 6 128 14Q121 8 114.500 9Z" fill="#ff7a6a"/><circle cx="80" cy="64" r="52" fill="url(#b4)"/>${[[44, 78, 8], [112, 96, 7], [120, 60, 9], [58, 22, 8], [84, 20, 4], [38, 52, 5]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .8}" fill="#8f7fb8" opacity=".7"/><path d="M${x - r} ${y + 1}A${r} ${r * .8} 0 0 0 ${x + r} ${y + 1}" stroke="#fffbe8" stroke-width="2" fill="none" opacity=".8"/>`).join('')}<path d="M52 84Q80 70 108 84Q104 100 80 101Q56 100 52 84Z" fill="#2a1a4e"/><g clip-path="url(#grin)"><path d="M58 70H70V88H58ZM90 70H102V88H90ZM74 104V92H86V104Z" fill="#fffbe8"/></g><path d="M52 84Q80 70 108 84Q104 100 80 101Q56 100 52 84Z" fill="none" stroke="#7a69a8" stroke-width="4" stroke-linejoin="round"/>${eye(62, 54, 13, 2)}${eye(98, 54, 13, -2)}${brow(62, 37, 13, -5)}${brow(98, 37, 13, 5)}`);
+// The gate: a ring of stones with a way through in it, dark until the last boss of a world is beaten
+const gate = open => { const st = range(11).map(i => { const a = Math.PI * (1.18 - i * .136), x = 80 + 58 * Math.cos(a), y = 78 - 58 * Math.sin(a); return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(90 - a * 180 / Math.PI).toFixed(0)})" style="transform-box:view-box"><path d="M-11 -11Q0 -15 11 -11Q14 0 10 11Q0 13 -10 11Q-14 0 -11 -11Z" fill="${i % 2 ? '#8fa3c4' : '#7388ad'}"/><path d="M-8 -9Q0 -12 8 -9" stroke="#dbe6fa" stroke-width="2.500" stroke-linecap="round" fill="none"/><circle r="3.200" cy="2" fill="${open ? '#7af0d0' : '#4a5a7c'}"/></g>`; }).join('');
+  const arms = range(4).map(i => `<path d="M80 60C100 60 108 80 98 96C90 108 66 114 46 102" transform="rotate(${i * 90} 80 78)" stroke="${i % 2 ? '#7af0d0' : '#c78bff'}" stroke-width="7" stroke-linecap="round" fill="none" opacity=".85"/>`).join('');
+  return own(s('0 0 160 140', `<defs>${G('gt', '#fff2ff', '#7a4df0', '#1a0b4e')}<clipPath id="gc"><circle cx="80" cy="78" r="48"/></clipPath></defs><circle cx="80" cy="78" r="50" fill="${open ? 'url(#gt)' : '#0a1f3c'}"/>${open ? `<g clip-path="url(#gc)"><g class="whirl">${arms}</g></g><circle cx="80" cy="78" r="13" fill="#fff" class="glow"/>` : ''}${st}<path d="M10 116Q22 100 40 104Q54 110 52 128Q30 136 12 130Q4 124 10 116ZM150 116Q138 100 120 104Q106 110 108 128Q130 136 148 130Q156 124 150 116Z" fill="#5d7197"/><path d="M16 114Q24 106 36 108M144 114Q136 106 124 108" stroke="#a9bbdc" stroke-width="3" stroke-linecap="round" fill="none"/>`, 'gateart')); };
 // every copy on a page gets its own gradient names, or a hidden copy could take the colours of a visible one
 let copies = 0;
 const own = html => { const n = ++copies; return html.replace(/(id="|url\(#)(\w+)/g, `$1$2_${n}`); };
 const boss = n => own(s('-2 -8 164 132', BOSS[n], 'bossart'));
 // a small picture of a level's board for its card
 const COL = { '#': '', '.': '#ffffff8c', s: '#efd395', S: '#b98246', L: '#8fe3c8', r: '#c9b8ae', R: '#9a867e', x: '#c9b8ae', n: '#7bc95e', N: '#7bc95e' };
-const preview = lv => { const W = lv.map[0].length, H = lv.map.length; return s(`0 0 ${W * 10} ${H * 10}`, lv.map.map((r, y) => [...r].map((c, x) => COL[c] ? `<rect class="pv" style="animation-delay:${((x + y) * .035).toFixed(2)}s" x="${x * 10 + .7}" y="${y * 10 + .7}" width="8.6" height="8.6" rx="2.4" fill="${COL[c]}"/>` : '').join('')).join(''), 'preview'); };
+const COL2 = { '.': '#ffffff8c', o: '#0d0524', s: '#b7b3de', S: '#6d64a8', r: '#a08a84', R: '#c97a4a', x: '#a08a84', n: '#bdeaff', N: '#bdeaff' };
+const preview = lv => { const COLS = lv.area > 3 ? COL2 : COL, W = lv.map[0].length, H = lv.map.length; return s(`0 0 ${W * 10} ${H * 10}`, lv.map.map((r, y) => [...r].map((c, x) => COLS[c] ? `<rect class="pv" style="animation-delay:${((x + y) * .035).toFixed(2)}s" x="${x * 10 + .7}" y="${y * 10 + .7}" width="8.6" height="8.6" rx="${c === 'o' ? 4.3 : 2.4}" fill="${COLS[c]}"${c === 'o' ? ' stroke="#ffc78a" stroke-width=".9"' : ''}/>` : '').join('')).join(''), 'preview'); };
 const waves = `<svg class="cw" viewBox="0 0 800 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16Q50 0 100 16T200 16T300 16T400 16T500 16T600 16T700 16T800 16V40H0Z"/></svg>`;
-root.Ocean = { art: ART, own, life: lifeAll, DEPTH, NODES, TRAIL_H, trail, boss, preview, waves, names: Object.keys(ART) };
+// what stands behind and in front of the picture on a card
+const scene = (place, inside) => place > 3 ? `<svg class="sky" viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice">${range(26).map(i => `<circle class="${i % 3 ? '' : 'tw'}" style="animation-delay:${-(i * 37 % 40) / 10}s" cx="${(i * 157.3 + 31) % 400}" cy="${(i * 63.9 + 17) % 140}" r="${[1.2, 1.7, 2.3][i % 3]}" fill="#fff"/>`).join('')}</svg>${inside}<svg class="ground" viewBox="0 0 400 40" preserveAspectRatio="none"><path d="M0 16Q90 0 190 14T400 10V40H0Z" fill="#7a6fb8"/><path d="M0 28Q120 14 230 26T400 24V40H0Z" fill="#4b3a8e"/></svg>`
+  : range(6).map(i => `<i class="bub" style="left:${8 + i * 16}%;--s:${6 + i * 5 % 8}px;--t:${3 + i % 3}s;--d:${-i * 1.3}s"></i>`).join('') + inside + waves + waves;
+root.Ocean = { gate, scene, art: ART, own, life: lifeAll, DEPTH, NODES, TRAIL_H, trail, boss, preview, waves, names: Object.keys(ART) };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

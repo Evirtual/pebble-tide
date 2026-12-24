@@ -23,12 +23,13 @@ const bottle = st => ({ i: ++st.id, k: -2, s: 0, b: 1 });
 
 // ---------- levels ----------
 // # hole   . piece   s sand   S deep sand   L bottle   r / R barnacle (one or two knocks)   n kelp   N kelp over sand   x barnacle over sand
+// o black hole: no piece lies there, pieces fall through it, and after every move it turns the pieces around it
 const SAND = { s: 1, S: 2, N: 1, x: 1 }, ROCK = { r: 1, R: 2, x: 1 }, NET = { n: 1, N: 1 };
 function start(lv, seed) {
   const st = { lv: lv.id, r: seed | 0, id: 0, W: lv.map[0].length, H: lv.map.length, kinds: lv.kinds, moves: lv.moves, used: 0, score: 0,
     got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0, boss: 0 }, charge: { swim: 0, gold: 0 }, on: { swim: 0, gold: 0 }, toCome: 0, onBoard: lv.atOnce || 1, goal: lv.goal, over: '' };
   const chars = lv.map.join('');
-  const cells = () => [...chars].map(c => ({ h: c === '#' ? 1 : 0, sand: SAND[c] || 0, rock: ROCK[c] || 0, net: NET[c] || 0, p: null }));
+  const cells = () => [...chars].map(c => ({ h: c === '#' || c === 'o' ? 1 : 0, sand: SAND[c] || 0, rock: ROCK[c] || 0, net: NET[c] || 0, p: null }));
   for (let n = 0; n < 500; n++) {
     st.c = cells(); st.id = 0;
     st.c.forEach((c, i) => {
@@ -327,6 +328,21 @@ function strike(st, lv, steps) {
   st.boss.weak = step.weak = pick(st, st.kinds.filter(k => k !== st.boss.weak)); st.boss.wait = lv.boss.every;
   steps.push(step);
 }
+// Every black hole turns the pieces around it one place clockwise. What cannot move (barnacles, kelp, gaps) is passed over
+const RING = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
+const holes = lv => [...lv.map.join('')].flatMap((c, i) => c === 'o' ? [i] : []);
+function spin(st, lv, steps) {
+  const all = holes(lv), step = { t: 'spin', holes: [], at: [] }, moved = new Set();
+  for (const h of all) {
+    const [x, y] = xy(st, h), at = RING.map(([a, b]) => ix(st, x + a, y + b)).filter(i => i >= 0 && movable(st.c[i]));
+    if (at.length < 3) continue;
+    const ps = at.map(i => st.c[i].p); at.forEach((i, n) => { st.c[i].p = ps[(n + at.length - 1) % at.length]; });
+    step.holes.push(h); ps.forEach(p => moved.add(p.i));
+  }
+  st.c.forEach((c, i) => { if (c.p && moved.has(c.p.i)) step.at.push({ i, id: c.p.i }); });
+  if (step.at.length) steps.push(step);
+  return step.at.length > 0;
+}
 // Powers fill up as pieces are cleared and then last a few seconds. The page runs their clock (st.on, in ms).
 const POWER = { swim: { need: 70, ms: 8000 }, gold: { need: 50, ms: 10000 } };
 const usePower = (st, p) => { if (st.over || st.on[p] > 0 || st.charge[p] < POWER[p].need) return false; st.charge[p] = 0; st.on[p] = POWER[p].ms; return true; };
@@ -340,6 +356,7 @@ function swap(st, lv, a, b) {
   let chain = 0;
   if (both) { runCombo(st, a, b, steps); chain = 1; }
   chain = settle(st, steps, chain, [b, a]);
+  if (!met(st, lv) && spin(st, lv, steps)) chain = Math.max(chain, settle(st, steps));
   if (met(st, lv)) st.over = 'won';
   else if (st.moves <= 0) st.over = 'lost';
   else {
@@ -370,5 +387,5 @@ function finale(st) {
   return steps;
 }
 
-root.Engine = { PTS, POWER, usePower, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
+root.Engine = { PTS, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

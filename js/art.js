@@ -2,7 +2,8 @@
 // Pieces become data: images, so the phone draws each one once and only moves it afterwards.
 (function (root) {
 const GR = { pk: ['#ffd9d6', '#ff7f8e', '#c23a5c'], ye: ['#fff3b0', '#ffc53d', '#d97a12'], gr: ['#d6ffe6', '#4fd6a0', '#128063'], pu: ['#eddcff', '#a877ee', '#5b2fa8'],
-  bl: ['#c9f1ff', '#3fa9f5', '#1557b0'], cr: ['#ffffff', '#f7e6cb', '#c9a274'], bk: ['#8a86b8', '#2b2748', '#0b0918'], ro: ['#ffffff', '#e2d3c6', '#94808a'], rk: ['#8d8798', '#5d5669', '#39334a'], sl: ['#dcecf5', '#7f9fb5', '#3d5a72'], sh: ['#ffd7a0', '#f0893f', '#a8431c'] };
+  bl: ['#c9f1ff', '#3fa9f5', '#1557b0'], cr: ['#ffffff', '#f7e6cb', '#c9a274'], bk: ['#8a86b8', '#2b2748', '#0b0918'], ro: ['#ffffff', '#e2d3c6', '#94808a'], rk: ['#8d8798', '#5d5669', '#39334a'], sl: ['#dcecf5', '#7f9fb5', '#3d5a72'], sh: ['#ffd7a0', '#f0893f', '#a8431c'],
+  fl: ['#fff6c0', '#ffa23c', '#e0452a'], rd: ['#ffc9b0', '#f4604a', '#9c1f2e'], as: ['#c9b6ac', '#86706c', '#3f3238'] };
 const grad = k => { const [a, b, c] = GR[k]; return `<radialGradient id="${k}" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`; };
 const IR = '<linearGradient id="ir" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad5"/><stop offset=".35" stop-color="#ffe08a"/><stop offset=".65" stop-color="#7af0d0"/><stop offset="1" stop-color="#8aa8ff"/></linearGradient>';
 const svg = body => { const used = Object.keys(GR).filter(k => body.includes(`url(#${k})`)); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="160" height="160"><defs>${used.map(grad).join('')}${body.includes('url(#ir)') ? IR : ''}</defs>${body}</svg>`; };
@@ -18,6 +19,15 @@ const KIND = [
   { one: 'snail', many: 'snails', col: '#b98bf5', art: `<circle cx="50" cy="52" r="40" ${f('pu')}/><path d="M50 54C54 50 60 56 54 62C46 68 34 60 38 48C43 34 64 34 70 50C74 66 60 80 44 78C26 76 16 60 20 44" fill="none" stroke="#45208a" stroke-opacity=".6" stroke-width="6" stroke-linecap="round"/>${shine(36, 24)}` },
   { one: 'fish', many: 'fish', col: '#5cb9ff', art: `<path d="M66 50C76 40 86 28 94 26C90 40 90 60 94 74C86 72 76 60 66 50Z" ${f('bl')}/><path d="M6 50C14 24 40 16 58 28C68 34 74 44 78 50C74 56 68 66 58 72C40 84 14 76 6 50Z" ${f('bl')}/><path d="M42 24C46 12 58 10 64 14C60 20 60 26 60 32Z" fill="#1d6fc9"/><path d="M42 32C50 42 50 58 42 68" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/><circle cx="26" cy="44" r="7" fill="#fff"/><circle cx="25" cy="45" r="3.8" fill="#10264a"/>` },
   { one: 'sand dollar', many: 'sand dollars', col: '#f5e2c3', art: `<path d="${star(8, 42, 39)}" ${f('cr')} stroke="url(#cr)" stroke-width="8" stroke-linejoin="round"/>${turn.map(a => `<path d="M50 46C43 36 44 24 50 18C56 24 57 36 50 46Z" fill="#b98452" opacity=".6" transform="rotate(${a} 50 50)"/>`).join('')}<circle cx="50" cy="50" r="4" fill="#b98452"/>` },
+];
+// the pieces of space, in the same six colours, each with an outline of its own
+const SPACE = [
+  { one: 'comet', many: 'comets', col: '#ff8b98', art: `<path d="M14 42C34 22 62 12 97 3C90 38 78 66 58 86Z" ${f('pk')} opacity=".6"/><path d="M34 42C52 28 68 20 88 12C80 34 70 50 56 66Z" fill="#fff" opacity=".45"/><circle cx="37" cy="63" r="32" ${f('pk')}/><circle cx="46" cy="76" r="6" fill="#a82c50" opacity=".4"/><circle cx="24" cy="72" r="4" fill="#a82c50" opacity=".4"/><circle cx="50" cy="56" r="3.6" fill="#a82c50" opacity=".4"/>${shine(27, 49)}` },
+  { one: 'sun', many: 'suns', col: '#ffcf55', art: `<path d="${star(10, 45, 33)}" fill="#ff9a2e" stroke="#ff9a2e" stroke-width="5" stroke-linejoin="round"/><circle cx="50" cy="50" r="31" ${f('ye')}/><path d="M34 58Q42 68 52 66M58 38Q66 44 66 54" stroke="#b9620c" stroke-opacity=".45" stroke-width="4.5" stroke-linecap="round" fill="none"/>${shine(39, 37)}` },
+  { one: 'crystal', many: 'crystals', col: '#6be3b4', art: `<path d="M50 6L83 28V70L50 94L17 70V28Z" ${f('gr')} stroke="url(#gr)" stroke-width="6" stroke-linejoin="round"/><path d="M50 6L36 36L17 28M36 36H64L83 28M64 36L50 6M36 36L39 68L17 70M39 68H61L83 70M61 68L64 36M39 68L50 94L61 68" stroke="#eafff4" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round" fill="none"/><path d="M36 36H64L61 68H39Z" fill="#fff" opacity=".22"/>` },
+  { one: 'ringed planet', many: 'ringed planets', col: '#b98bf5', art: `<g transform="rotate(-20 50 50)"><path d="M6 52A44 14 0 0 1 94 52" stroke="#d9c2ff" stroke-width="7" fill="none"/><circle cx="50" cy="50" r="32" ${f('pu')}/><path d="M21 38Q50 46 79 38M24 68Q50 76 76 68" stroke="#45208a" stroke-opacity=".4" stroke-width="5" fill="none"/><path d="M6 52A44 14 0 0 0 94 52" stroke="#4a2590" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M6 52A44 14 0 0 0 94 52" stroke="#eadcff" stroke-width="7" fill="none" stroke-linecap="round"/></g>${shine(36, 33)}` },
+  { one: 'rocket', many: 'rockets', col: '#5cb9ff', art: `<g transform="rotate(38 50 50)"><path d="M37 72Q34 88 50 101Q66 88 63 72Z" ${f('fl')}/><path d="M33 44Q14 56 15 80L36 70ZM67 44Q86 56 85 80L64 70Z" fill="#1d5fc0"/><path d="M50 1C70 18 74 46 65 76H35C26 46 30 18 50 1Z" ${f('bl')}/><path d="M50 1C59 9 65 19 67.500 30H32.500C35 19 41 9 50 1Z" fill="#fff" opacity=".9"/><circle cx="50" cy="47" r="9.500" fill="#10264a" stroke="#fff" stroke-width="4.500"/><circle cx="47" cy="44" r="2.600" fill="#fff"/></g>` },
+  { one: 'moon', many: 'moons', col: '#f5e2c3', art: `<path d="M60 6C30 4 8 26 10 54C12 82 40 100 68 90C80 86 88 78 92 68C70 76 46 62 44 40C43 26 50 14 60 6Z" ${f('cr')} stroke="url(#cr)" stroke-width="4" stroke-linejoin="round"/><g fill="#b98452" opacity=".5"><circle cx="27" cy="46" r="6"/><circle cx="38" cy="70" r="7.500"/><circle cx="60" cy="82" r="4.500"/><circle cx="34" cy="26" r="3.600"/></g>${shine(20, 34, 4, 7)}` },
 ];
 const waves = `<g fill="none" stroke-linecap="round"><path d="M-1 38Q12 26 26 38T54 38T82 38T101 36M-1 62Q12 50 26 62T54 62T82 62T101 60" stroke="#0b5f86" stroke-width="11"/><path d="M-1 38Q12 26 26 38T54 38T82 38T101 36M-1 62Q12 50 26 62T54 62T82 62T101 60" stroke="#e9fdff" stroke-width="6.5"/></g>`;
 const SP = {
@@ -36,6 +46,17 @@ const KELP = `<g fill="none" stroke-linecap="round"><path d="M12 -2Q34 24 18 50T
 const dots = (c, o) => [[20, 24], [44, 14], [72, 26], [86, 52], [58, 48], [30, 56], [14, 80], [48, 80], [76, 78]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${2 + i % 3}" fill="${c}" opacity="${o}"/>`).join('');
 const SANDS = [`<rect width="100" height="100" rx="14" fill="#efd395"/><path d="M8 34Q30 22 50 34T92 32M8 68Q30 56 50 68T92 66" stroke="#fff3cf" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/>${dots('#b88b48', .6)}`,
   `<rect width="100" height="100" rx="14" fill="#a8743c"/><path d="M8 30Q30 18 50 30T92 28M8 54Q30 42 50 54T92 52M8 78Q30 66 50 78T92 76" stroke="#d9a562" stroke-width="6" stroke-linecap="round" fill="none"/>${dots('#5f3c1a', .7)}`];
+// what lies on the board in space: moon dust, asteroids, frost, black holes
+const pits = (l, c, r) => l.map(([x, y, q]) => `<ellipse cx="${x}" cy="${y}" rx="${q}" ry="${(q * .8).toFixed(1)}" fill="${c}"/><path d="M${x - q} ${y + 1}A${q} ${(q * .8).toFixed(1)} 0 0 0 ${x + q} ${y + 1}" stroke="${r}" stroke-width="2.500" fill="none" stroke-linecap="round"/>`).join('');
+const PIT = [[20, 22, 8], [76, 18, 11], [86, 62, 7], [16, 74, 11], [60, 84, 8], [48, 12, 4], [10, 48, 4]];
+const DUST = [`<rect width="100" height="100" rx="14" fill="#b7b3de"/>${pits(PIT, '#8d87bf', '#e2dffa')}`, `<rect width="100" height="100" rx="14" fill="#6d64a8"/>${pits(PIT, '#484080', '#a29ad6')}<path d="M4 34L24 42L40 34L58 42L96 34" stroke="#484080" stroke-width="4" fill="none" stroke-linejoin="round"/>`];
+const LUMP = 'M28 8C44 0 66 4 78 14C94 24 100 44 94 62C90 82 72 96 50 95C28 96 10 84 5 64C0 42 10 18 28 8Z';
+const ASTEROID = [`<path d="${LUMP}" ${f('as')}/>${pits([[34, 34, 12], [66, 58, 15], [32, 70, 8], [66, 24, 6]], '#4c3c40', '#dccbc0')}`,
+  `<path d="${LUMP}" ${f('as')} stroke="#ffb066" stroke-width="7"/>${pits([[30, 32, 9], [70, 66, 11], [28, 72, 7]], '#4c3c40', '#dccbc0')}<path d="M58 8L48 30L62 44L46 60L54 92M62 44L92 38M46 60L10 54" stroke="#ff8a3c" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`];
+const FROST = `<rect x="3" y="3" width="94" height="94" rx="16" fill="#bdeaff" fill-opacity=".38" stroke="#eefaff" stroke-width="6"/><path d="M8 32L34 6M8 56L22 42M94 66L66 94M94 42L82 54" stroke="#fff" stroke-opacity=".8" stroke-width="5" stroke-linecap="round"/>${[[16, 82, 11], [84, 17, 11]].map(([x, y, r]) => `<g stroke="#fff" stroke-width="4" stroke-linecap="round">${[0, 60, 120].map(a => `<path d="M${x - r} ${y}H${x + r}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g>`).join('')}`;
+// its arms trail behind as it turns clockwise, the way it turns the pieces
+const arm = (a, c, w) => `<path d="M50 32C68 32 74 50 66 64C58 78 34 84 16 70" transform="rotate(${a} 50 50)" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
+const HOLE = `<circle cx="50" cy="50" r="48" fill="#1a0b3c"/><circle cx="50" cy="50" r="40" fill="#3a1a78"/>${[0, 120, 240].map(a => arm(a, '#8a4df0', 11)).join('')}${[0, 120, 240].map(a => arm(a, '#ffc78a', 4.5)).join('')}<circle cx="50" cy="50" r="19" fill="#05020f" stroke="#ffe2b8" stroke-width="4"/>`;
 const STAR = on => `<path d="${star(5, 40, 20)}" fill="${on ? '#ffd257' : '#ffffff'}" fill-opacity="${on ? 1 : .14}" stroke="${on ? '#fff0b0' : '#ffffff'}" stroke-opacity="${on ? 1 : .45}" stroke-width="9" stroke-linejoin="round"/>`;
 const SCORE = `<circle cx="50" cy="50" r="40" fill="none" stroke="#ffe08a" stroke-width="9"/><path d="M18 54Q34 38 50 54T82 54" stroke="#e9fdff" stroke-width="9" stroke-linecap="round" fill="none"/>`;
 // Nook the hermit crab: lives under the board and has opinions
@@ -49,9 +70,15 @@ const NOOK = `<svg viewBox="0 0 140 100" aria-hidden="true"><defs>${grad('sh')}$
 <path d="M60 64V52M80 64V52" stroke="#d9632f" stroke-width="5" stroke-linecap="round"/>
 <g class="eyes"><circle cx="60" cy="50" r="8.5" fill="#fff"/><circle cx="80" cy="50" r="8.5" fill="#fff"/><circle cx="60.5" cy="50" r="4.4" fill="#221733"/><circle cx="79.5" cy="50" r="4.4" fill="#221733"/></g>
 <path class="mouth" d="M63 78Q70 84 77 78" stroke="#7a2a10" stroke-width="3.5" stroke-linecap="round" fill="none"/></svg>`;
+// Out in space Nook wears a helmet
+const HELMET = `<ellipse cx="70" cy="67" rx="41" ry="33" fill="#c9f3ff" fill-opacity=".22" stroke="#eefcff" stroke-width="4"/><path d="M40 58Q44 44 58 40" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M46 95H94" stroke="#dfe6f5" stroke-width="8" stroke-linecap="round"/>`;
+
+// the pictures follow the world the player is in: 0 the sea, 1 space
+let W = 0;
+const KINDS = [KIND, SPACE];
 const cache = {};
-const once = (key, make) => cache[key] ||= uri(make());
+const once = (key, make) => cache[W + key] ||= uri(make());
 const pieceUri = p => p.b || p.k === -2 ? once('bottle', () => BOTTLE) : p.s === 'p' ? once('pearl', () => PEARL) : p.k === -3 || p.s === 'O' || p.s === 'Q' ? once('armed', () => ARMED)
-  : once('p' + p.k + (p.s || ''), () => (SP[p.s] || (a => a))(KIND[p.k].art));
-root.Art = { KIND, NOOK, piece: pieceUri, rock: n => once('rock' + n, () => ROCK[n - 1]), sand: n => once('sand' + n, () => SANDS[n - 1]), kelp: () => once('kelp', () => KELP), stone: () => once('stone', () => SP.k('')), star: on => once('star' + !!on, () => STAR(on)), score: () => once('score', () => SCORE), svg, raw: { PEARL, SP, KIND, waves } };
+  : once('p' + p.k + (p.s || ''), () => (SP[p.s] || (a => a))(KINDS[W][p.k].art));
+root.Art = { KIND, KINDS, world(n) { W = n; return KINDS[n]; }, nook: () => W ? NOOK.replace('</svg>', HELMET + '</svg>') : NOOK, hole: () => once('hole', () => HOLE), piece: pieceUri, rock: n => once('rock' + n, () => (W ? ASTEROID : ROCK)[n - 1]), sand: n => once('sand' + n, () => (W ? DUST : SANDS)[n - 1]), kelp: () => once('kelp', () => W ? FROST : KELP), stone: () => once('stone', () => SP.k('')), star: on => once('star' + !!on, () => STAR(on)), score: () => once('score', () => SCORE), svg, raw: { PEARL, SP, KIND, waves } };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

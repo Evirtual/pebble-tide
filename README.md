@@ -2,7 +2,8 @@
 
 A free-play match-3 puzzle in a tide pool: slide shells, sea stars, sea glass, snails, fish and sand dollars into lines
 of three. Twenty levels lead from the shore at sunset down
-through four waters to a reef at night, with a boss at the end of each. Works offline and installs as an app
+through four waters to a reef at night, with a boss at the end of each. Behind the last boss a gate opens to space, which
+has five levels and a boss so far. Works offline and installs as an app
 (PWA). No money, no ads, nothing to buy, no lives and no waiting. Progress stays on your device under its own storage
 key (`pebbleTide3`), separate from the other games.
 
@@ -18,6 +19,8 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
   (points and hits count double, 10 s). Their clock waits while pieces move or a window is open.
 - **Bosses**: every piece cleared hits, its weak spot three times as hard; pieces on sand do nothing. Every few moves it
   strikes with kelp, sand or barnacles and its weak spot changes.
+- **Black holes** (space): after every move each one turns the pieces around it one place clockwise. In space the pieces
+  are planets, comets and rockets; moon dust, asteroids and frost work like sand, barnacles and kelp.
 - Goals: points, pieces of a kind, sand to wash away (dark sand twice), bottles to bring to the shore line, barnacles to
   knock off (a line right beside them, or a special). Kelp holds a piece until it is used in a line.
 - Reaching the goals earns one star; points earn the other two. Moves left over turn into tides at the end.
@@ -33,15 +36,16 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 | Sandy Flats | 6-10 | sand |
 | Driftwood Bay | 11-15 | bottles |
 | Barnacle Reef | 16-20 | barnacles and kelp |
+| Moon Harbour (space) | 21-25 | black holes |
 
 Moves and stars were set by a bot (`npm run tune`): it looks one move ahead, uses powers as soon as they are full (counted as 4 and 5 moves) and cannot see what will fall in. Over 100
-games it wins between about 90% and 100% depending on the level. That is a rough estimate of the difficulty for a careful
+games it wins between about 89% and 100% depending on the level. That is a rough estimate of the difficulty for a careful
 player, not a measurement of people.
 
 ## Files
 
 - `js/engine.js`: the rules, no DOM; every move returns the steps to play back. `js/levels.js`: the levels as text maps
-- `js/art.js`: every picture, drawn as SVG in code. `js/ocean.js`: the four waters of the map, the trail, the bosses. `js/app.js`: map, board, motion, sounds, menu, saving
+- `js/art.js`: every picture, drawn as SVG in code. `js/ocean.js`: the places of the map, the trail, the bosses, the gate. `js/app.js`: map, board, motion, sounds, menu, saving
 - `tools/icons.html` draws the icons (`?save` with `npm run serve` running). `tools/tune.mjs` is the bot
 - `og-image.jpg`: the picture shown when the link is shared, made from `tools/og.html` by `node tools/og.mjs`
 - `sw.js`, `js/version.js` come from [arcade-kit](https://github.com/Evirtual/arcade-kit). After adding or removing a

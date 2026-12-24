@@ -8,10 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Pebble Tide 3">
-<meta name="description" content="Pebble Tide 3: a free-play match-3 puzzle in a tide pool. Twenty levels and four bosses, with shells, tides, bubbles and black pearls. Nothing to buy. Works offline.">
+<meta name="description" content="Pebble Tide 3: a free-play match-3 puzzle in a tide pool. Twenty-five levels and five bosses, from the sea to space, with shells, tides, bubbles and black pearls. Nothing to buy. Works offline.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Pebble Tide 3">
-<meta property="og:description" content="A free match-3 puzzle in a tide pool. Twenty levels, four bosses, nothing to buy.">
+<meta property="og:description" content="A free match-3 puzzle in a tide pool. Twenty-five levels, five bosses, nothing to buy.">
 <meta property="og:url" content="https://evirtual.github.io/pebble-tide-3/">
 <meta property="og:image" content="https://evirtual.github.io/pebble-tide-3/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="css/ocean.css">
 </head>
 <body>
+<div id="sky" aria-hidden="true"></div>
 <div id="app">
   <header class="top">
     <div class="side l">
@@ -81,6 +82,8 @@
   </div>
 </dialog>
 
+<div id="warp" hidden aria-hidden="true"><i></i></div>
+
 <!-- level done: fills the screen -->
 <div id="cel" hidden role="dialog" aria-modal="true" aria-labelledby="celTitle">
   <div class="rays" aria-hidden="true"></div><canvas aria-hidden="true"></canvas>
@@ -126,7 +129,7 @@
       <div class="kcard"><h3>Specials</h3><div id="rSpecials"></div></div>
       <div class="kcard"><h3>Swap two specials</h3><div id="rCombos"></div></div>
       <div class="kcard"><h3>Powers</h3><div id="rPowers"></div></div>
-      <div class="kcard"><h3>Bosses</h3><p>One waits at the end of every water. Each piece you clear hits it, and its weak spot takes three times as much. Pieces on sand do no harm.</p><p>It strikes back every few moves, and then its weak spot changes.</p></div>
+      <div class="kcard"><h3>Bosses</h3><p>One waits at the end of every place. Each piece you clear hits it, and its weak spot takes three times as much. Pieces on sand do no harm.</p><p>It strikes back every few moves, and then its weak spot changes.</p></div>
       <div class="kcard"><h3>On the board</h3><div id="rBoard"></div></div>
       <div class="kcard"><h3>Stars</h3><p>Reaching the goals earns the first star. Points earn the other two. Moves you have left turn into tides at the end, so finishing early pays.</p></div>
       <div class="kcard"><h3>Free play</h3><p>No money, no ads, nothing to buy. Try a level as often as you like. Progress stays on this device.</p><p class="ver">Pebble Tide 3</p><p class="ver" id="ver"></p></div>

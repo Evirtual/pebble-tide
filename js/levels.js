@@ -1,4 +1,4 @@
-// Twenty levels in four areas, all laid out by hand for this game.
+// Two worlds: the sea (twenty levels in four areas) and space (five levels so far), a boss at the end of every area. All laid out by hand for this game.
 // Pieces: 0 shell, 1 sea star, 2 sea glass, 3 snail, 4 fish, 5 sand dollar.
 // Map letters are explained in engine.js. moves and stars were set by letting a bot play every level (npm run tune).
 (function (root) {
@@ -7,7 +7,9 @@ const AREAS = [
   { name: 'Sandy Flats', note: 'Wash the sand away' },
   { name: 'Driftwood Bay', note: 'Bring bottles ashore' },
   { name: 'Barnacle Reef', note: 'Barnacles and kelp' },
+  { name: 'Moon Harbour', note: 'Black holes turn the pieces', world: 1 },
 ];
+AREAS.forEach(a => { a.world ||= 0; });
 // Each area ends with a boss. Every piece cleared hits it; its weak kind hits three times as hard. It strikes every few moves.
 const BOSSES = [
   { name: 'Big Puff', kinds: [0, 1, 2, 4], moves: 16, goal: { boss: 320 }, stars: [18000, 26250], boss: { every: 4, strike: { net: 2 } },
@@ -22,6 +24,9 @@ const BOSSES = [
   { name: 'Old Lanternjaw', kinds: [0, 1, 2, 3, 4], moves: 24, goal: { boss: 680 }, stars: [25500, 29500], boss: { every: 3, strike: { rock: 1, net: 1, sand: 2 } },
     tip: 'The last boss uses every trick. Save your powers for it.',
     map: ['#......#', '........', '...rr...', '........', '........', '#......#'] },
+  { name: 'Grumblemoon', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 560 }, stars: [17500, 20750], boss: { every: 3, strike: { net: 2, rock: 1 } },
+    tip: 'Let the black hole carry its weak spot into your lines.',
+    map: ['#.....#', '.......', '.......', '...o...', '.......', '#.....#'] },
 ];
 const LEVELS = [
   { name: 'First Splash', kinds: [0, 1, 2, 4], moves: 12, goal: { score: 2000 }, stars: [6250, 10750],
@@ -87,6 +92,23 @@ const LEVELS = [
   { name: 'Full Moon Tide', kinds: [0, 1, 2, 3, 4], moves: 16, goal: { sand: 1, bottle: 2, rock: 1 }, atOnce: 1, stars: [15500, 21750],
     tip: 'Everything you know, all at once.',
     map: ['##.L..##', '#......#', '........', '.n....n.', 'r.SssS.r', 'r.SssS.r', '..ssss..', '#n.rr.n#', '##....##'] },
+
+  // space. o is a black hole; sand is moon dust here, barnacles are asteroids and kelp is frost
+  { name: 'Lift-Off', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { k: { 4: 20, 1: 20 } }, stars: [9250, 11750],
+    tip: 'After every move the black hole turns the pieces around it.',
+    map: ['#.....#', '.......', '.......', '...o...', '.......', '.......', '#.....#'] },
+  { name: 'Twin Spin', kinds: [0, 1, 2, 3, 4], moves: 12, goal: { score: 8000 }, stars: [10500, 13000],
+    tip: 'They always turn clockwise, so you can see what comes next.',
+    map: ['##....##', '........', '........', '.o....o.', '........', '........', '##....##'] },
+  { name: 'Moon Dust', kinds: [0, 1, 2, 3, 4], moves: 12, goal: { sand: 1 }, stars: [9250, 14250],
+    tip: 'Clear pieces that lie on moon dust and the dust blows away.',
+    map: ['.......', '.......', '..sss..', '..sos..', '..sss..', '.......', 's.....s', 'ss...ss'] },
+  { name: 'Asteroid Belt', kinds: [0, 1, 2, 3, 4], moves: 12, goal: { rock: 1, k: { 3: 26 } }, stars: [11500, 16250],
+    tip: 'Make a line right beside an asteroid to break it.',
+    map: ['........', 'R......R', '........', '..o..o..', '........', 'Rr....rR', '........', '#......#'] },
+  { name: 'Frozen Dock', kinds: [0, 1, 2, 3, 4], moves: 13, goal: { sand: 1, k: { 2: 26 } }, stars: [12500, 16750],
+    tip: 'Frost holds a piece still, even against a black hole.',
+    map: ['#.....#', '..n.n..', '.......', '.s.o.s.', '.s...s.', '.ss.ss.', '.SSSSS.', '##...##'] },
 ];
 LEVELS.forEach((l, i) => { l.id = i + 1; l.area = Math.floor(i / 5); l.label = `Level ${l.id}`; });
 BOSSES.forEach((l, i) => { l.id = 101 + i; l.area = i; l.label = 'Boss'; LEVELS.splice(5 + i * 6, 0, l); });   // own ids, so scores saved before there were bosses stay right

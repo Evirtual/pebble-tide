@@ -78,3 +78,18 @@
 .rp{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 4px var(--pc)}.rp svg{width:26px;height:26px}
 /* reduced motion and the tests: nothing here may move. Things that cross the water stand still where they can be seen */
 @media (prefers-reduced-motion:reduce){.life.swim{left:16%}.life.swim.r{right:16%}.bub{opacity:.4;bottom:30%}}
+
+/* ---------- the gate, and space behind it ---------- */
+#gate{position:relative;z-index:2;display:block;width:190px;margin:0 auto}#gate svg{display:block;width:100%;overflow:visible}#gate.open{filter:drop-shadow(0 0 22px #a877ee)}
+.zone>#gate:first-child{width:112px;margin:0 auto 20px}
+.whirl{transform-box:view-box;transform-origin:50% 55.7%;animation:whirl 7s linear infinite}@keyframes whirl{to{transform:rotate(360deg)}}
+#warp{position:fixed;inset:0;z-index:25;overflow:hidden;background:#1a0b4e}#warp i{position:absolute;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax;background:radial-gradient(#fff 0 3%,#c78bff 9%,transparent 42%),repeating-conic-gradient(#7a4df0 0 9deg,#1a0b4e 22deg 36deg,#7a4df0 45deg);-webkit-mask:linear-gradient(transparent 32%,#000 46%);mask:linear-gradient(transparent 32%,#000 46%);animation:whirl0 1.6s linear infinite}@keyframes whirl0{to{transform:rotate(360deg)}}
+#sky{position:fixed;inset:0;overflow:hidden}#sky svg{position:absolute;inset:0;width:100%;height:100%}#sky svg:first-child{height:60%;opacity:.7}
+.life.turned svg{transform:scaleX(-1) rotate(24deg)}
+.pit{z-index:1}.pit i{position:absolute;inset:-7%}.pit img{display:block;width:100%;height:100%;animation:whirl0 9s linear infinite}
+#card[data-area="4"] .card{background:linear-gradient(#4b3a8e,#1d1450)}[data-area="4"] .drawer{background:linear-gradient(#43347f,#170f42)}
+[data-area="4"] .pow i::before{background:#2a1a5e}[data-area="4"] .cell{background:#0c052a55}[data-area="4"] .cell.alt{background:#0c052a75}
+[data-area="4"] .lvl.lock .stone{background:radial-gradient(circle at 36% 26%,#8478b8,#574a8c 60%,#43376f)}
+#cScene .sky{position:absolute;inset:0;width:100%;height:100%}#cScene .ground{position:absolute;left:0;bottom:-1px;width:100%;height:32px}
+.life.fill{left:0!important;width:100%!important;height:88%;transform:none}.life.fill svg{height:100%}
+[data-z="4"] h2{background:#1d1048c9}[data-z="4"]>p{text-shadow:0 1px 4px #170d3f,0 0 10px #170d3f}

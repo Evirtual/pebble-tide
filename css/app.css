@@ -3,6 +3,7 @@
 [data-area="1"]{--top:#2a7185;--mid:#1c6480;--glow:#ffe2a0}
 [data-area="2"]{--top:#34508c;--mid:#1d4b73;--glow:#9fd0ff}
 [data-area="3"]{--top:#1b2557;--mid:#123d63;--glow:#dfe6ff}
+[data-area="4"]{--top:#21114d;--mid:#44206e;--glow:#d98aff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;text-wrap-style:pretty}
 button,button *,h1,h2,h3,label,dt,dd,.rule,.rule *,.kcard p,#say,#cNote,.fine{text-wrap-style:balance}
 [hidden]{display:none!important}

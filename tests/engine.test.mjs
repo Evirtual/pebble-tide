@@ -15,10 +15,10 @@ const board = (rows, opt = {}) => {
 const first = r => r.steps.find(s => s.t === 'clear');
 const full = st => st.c.every(c => c.h || c.rock || c.p);
 
-test('levels: twenty and four bosses, in four areas, even rows, mirror-shaped boards, reachable goals', () => {
-  assert.equal(LEVELS.length, 24); AREAS.forEach((a, n) => assert.deepEqual(LEVELS.filter(l => l.area === n).map(l => l.id), [1, 2, 3, 4, 5].map(i => n * 5 + i).concat(101 + n), a.name));
-  assert.equal(new Set(LEVELS.map(l => l.name)).size, 24);
-  assert.equal(new Set(LEVELS.map(l => l.map.join('/'))).size, 24, 'no two boards alike');
+test('levels: twenty-five and five bosses, in five areas, even rows, mirror-shaped boards, reachable goals', () => {
+  assert.equal(LEVELS.length, 30); AREAS.forEach((a, n) => assert.deepEqual(LEVELS.filter(l => l.area === n).map(l => l.id), [1, 2, 3, 4, 5].map(i => n * 5 + i).concat(101 + n), a.name));
+  assert.equal(new Set(LEVELS.map(l => l.name)).size, LEVELS.length);
+  assert.equal(new Set(LEVELS.map(l => l.map.join('/'))).size, LEVELS.length, 'no two boards alike');
   for (const l of LEVELS) {
     assert.ok(l.map.length <= 9 && l.map[0].length <= 8 && l.map.every(r => r.length === l.map[0].length), l.name);
     for (const r of l.map) assert.equal(r.replace(/[^#]/g, '.'), [...r].reverse().join('').replace(/[^#]/g, '.'), `${l.name}: the shape is symmetric`);
@@ -131,6 +131,25 @@ test('powers: only when full, then a move is free or everything counts double', 
   const lv = byId(2), go = p => { const st = E.start(lv, 7); if (p) { st.charge[p] = E.POWER[p].need - 1; assert.equal(E.usePower(st, p), false); st.charge[p]++; assert.equal(E.usePower(st, p), true); assert.equal(E.usePower(st, p), false); } const m = E.moves(st)[0]; E.swap(st, lv, m.a, m.b); return st; };
   const a = go(), b = go('swim'), c = go('gold'); assert.equal(a.moves, lv.moves - 1); assert.equal(b.moves, lv.moves); assert.equal(b.score, a.score); assert.equal(c.score, 2 * a.score); assert.equal(b.charge.swim, 0, 'does not fill while it runs'); assert.ok(a.charge.swim > 0);
 });
+test('a black hole turns the pieces around it one place clockwise after a move, and passes over what cannot move', () => {
+  const lv = byId(21), ring = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]], h = E.holes(lv)[0]; let seen = 0, frozen = 0;
+  assert.deepEqual(E.holes(lv).length, 1);
+  for (let s = 1; s <= 30; s++) {
+    const st = E.start(lv, s), [x, y] = E.xy(st, h), at = ring.map(([a, b]) => E.ix(st, x + a, y + b)); assert.equal(st.c[h].p, null);
+    if (s % 2) { st.c[at[2]].net = 1; }
+    const pos = new Map(st.c.flatMap((c, i) => c.p ? [[c.p.i, i]] : [])), m = E.moves(st)[0], a = st.c[m.a].p.i, b = st.c[m.b].p.i, r = E.swap(st, lv, m.a, m.b); pos.set(a, m.b); pos.set(b, m.a);
+    let net = !!(s % 2);
+    for (const q of r.steps) {
+      if (q.t === 'spin') {
+        const free = net ? at.filter(i => i !== at[2]) : at; assert.deepEqual(q.at.map(p => p.i).sort((a, b) => a - b), [...free].sort((a, b) => a - b));
+        for (const p of q.at) assert.equal(p.i, free[(free.indexOf(pos.get(p.id)) + 1) % free.length]); seen++; if (net) frozen++; break;
+      }
+      if (q.nets?.length) net = false;
+      q.gone?.forEach(g => pos.delete(g.id)); q.made?.forEach(g => pos.set(g.id, g.i)); q.paths?.forEach(p => { const e = p.p.at(-1); pos.set(p.id, E.ix(st, e[1], e[2])); });
+    }
+  }
+  assert.equal(seen, 30); assert.ok(frozen > 3);
+});
 test('stars: one for the goals, more for points', () => { const l = LEVELS[4]; assert.deepEqual([0, l.stars[0] - 1, l.stars[0], l.stars[1]].map(s => E.stars(l, s)), [1, 1, 2, 3]); });
 test('the steps of a move add up to the game: score, places and counts', () => {
   for (const lv of LEVELS) for (let s = 1; s <= 3; s++) {
@@ -140,7 +159,7 @@ test('the steps of a move add up to the game: score, places and counts', () => {
       assert.ok(r.ok);
       assert.equal(was.score + r.steps.reduce((a, q) => a + (q.pts || 0), 0), st.score, lv.name);
       const pos = new Map(was.c.flatMap((c, i) => c.p ? [[c.p.i, i]] : [])); const a = was.c[m.a].p.i, b = was.c[m.b].p.i; pos.set(a, m.b); pos.set(b, m.a);
-      for (const q of r.steps) { q.gone?.forEach(g => pos.delete(g.id)); q.got?.forEach(g => pos.delete(g.id)); if (q.t === 'strike') q.rocks.forEach(g => pos.delete(g.id)); q.made?.forEach(g => pos.set(g.id, g.i)); q.paths?.forEach(p => { const e = p.p.at(-1); pos.set(p.id, E.ix(st, e[1], e[2])); }); if (q.t === 'shuffle') q.at.forEach(g => pos.set(g.id, g.i)); }
+      for (const q of r.steps) { q.gone?.forEach(g => pos.delete(g.id)); q.got?.forEach(g => pos.delete(g.id)); if (q.t === 'strike') q.rocks.forEach(g => pos.delete(g.id)); q.made?.forEach(g => pos.set(g.id, g.i)); q.paths?.forEach(p => { const e = p.p.at(-1); pos.set(p.id, E.ix(st, e[1], e[2])); }); if (q.t === 'shuffle' || q.t === 'spin') q.at.forEach(g => pos.set(g.id, g.i)); }
       assert.deepEqual([...pos].sort((x, y) => x[0] - y[0]), st.c.flatMap((c, i) => c.p ? [[c.p.i, i]] : []).sort((x, y) => x[0] - y[0]), lv.name);
       assert.equal(E.groups(st).length, 0); assert.deepEqual(JSON.parse(JSON.stringify(st)), st, 'saves as JSON');
     }
@@ -148,6 +167,8 @@ test('the steps of a move add up to the game: score, places and counts', () => {
 });
 test('art: every picture is clean SVG; the page colours agree with the manifest', () => {
   const all = [0, 1, 2, 3, 4, 5].flatMap(k => ['', 'h', 'v', 'o', 'k'].map(s => Art.piece({ k, s }))).concat(Art.piece({ k: -1, s: 'p' }), Art.piece({ b: 1 }), Art.piece({ k: -3, s: 'O' }), Art.rock(1), Art.rock(2), Art.sand(1), Art.sand(2), Art.kelp(), Art.stone(), Art.star(1), Art.star(0), Art.score());
+  const pics = () => [0, 1, 2, 3, 4, 5].flatMap(k => ['', 'h', 'v', 'o', 'k'].map(s => Art.piece({ k, s }))).concat(Art.rock(1), Art.rock(2), Art.sand(1), Art.sand(2), Art.kelp());
+  Art.world(1); all.push(...pics(), Art.hole()); Art.world(0);
   assert.equal(new Set(all).size, all.length);
   for (const u of all) { const s = decodeURIComponent(u.split(',').slice(1).join(',')); assert.ok(!/undefined|NaN/.test(s)); for (const [, id] of s.matchAll(/url\(#(\w+)\)/g)) assert.ok(s.includes(`id="${id}"`), id); }
   const css = readFileSync(new URL('../css/app.css', import.meta.url), 'utf8'), man = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url))), html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
