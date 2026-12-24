@@ -46,7 +46,7 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 .mapend{margin:0;padding:18px 28px 30px;text-align:center;color:var(--dim);font-size:14px;font-weight:500}
 
 /* ---------- a level ---------- */
-#play{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#play{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px max(12px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 #hud{flex:none;display:grid;grid-template-columns:1fr 2.1fr 1fr;align-items:center;text-align:center;background:#0000003d;border:1px solid var(--line);border-radius:20px;padding:12px 8px 14px}
 #hud small{display:block;font:600 12px/1 Rubik;color:var(--dim)}
 #hud .col>b{display:block;margin-top:9px;font:400 clamp(19px,5.6vw,27px)/1.15 Bungee,sans-serif;white-space:nowrap}
