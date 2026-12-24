@@ -1,4 +1,4 @@
-// The rules of Pebble Tide 3, with no DOM. A game is plain data (it is saved as JSON), and every move returns the
+// The rules of Pebble Tide, with no DOM. A game is plain data (it is saved as JSON), and every move returns the
 // list of steps that happened, which the page plays back one by one.
 //
 // cell:  { h: hole, sand: 0-2, rock: 0-2, net: 0|1, p: piece or null }

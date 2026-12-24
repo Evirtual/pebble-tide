@@ -1,4 +1,4 @@
-# Pebble Tide 3 for Android
+# Pebble Tide for Android
 
 The same game as the website, packed inside an app with Capacitor 8. There is one copy of the game: `build-www.mjs` copies it from the folder above.
 What differs in the app: its two fonts are inside, the phone's back button works, it draws behind the phone's bars, and it asks for no permissions, not even the internet.

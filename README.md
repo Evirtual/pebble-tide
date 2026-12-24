@@ -1,4 +1,4 @@
-# Pebble Tide 3
+# Pebble Tide
 
 A free-play match-3 puzzle in a tide pool: slide shells, sea stars, sea glass, snails, fish and sand dollars into lines
 of three. Twenty levels lead from the shore at sunset down

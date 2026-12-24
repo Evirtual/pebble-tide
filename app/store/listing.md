@@ -1,7 +1,7 @@
 # Google Play listing (draft)
 
 **App name** (30 characters at most)
-Pebble Tide 3
+Pebble Tide
 
 **Short description** (80 at most)
 Match shells and sea stars, beat five bosses, and ride the tide into space.
@@ -9,7 +9,7 @@ Match shells and sea stars, beat five bosses, and ride the tide into space.
 **Full description** (4,000 at most)
 Slide shells, sea stars and fish into lines of three or more and let the tide do the rest.
 
-Pebble Tide 3 is a match-3 puzzle that starts in a tide pool at sunset and ends among the stars. Travel through 25 levels, meet a boss at the end of every place, and find out what is behind the last gate.
+Pebble Tide is a match-3 puzzle that starts in a tide pool at sunset and ends among the stars. Travel through 25 levels, meet a boss at the end of every place, and find out what is behind the last gate.
 
 WHAT YOU DO
 - Match four or five to make tides, bubbles and black pearls, then swap two of them for something bigger.

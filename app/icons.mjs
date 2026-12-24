@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const here = import.meta.dirname, res = path.join(here, 'android/app/src/main/res');
 const { chromium } = createRequire(path.join(here, '../node_modules/arcade-kit/package.json'))('playwright-core');
-const b = await chromium.launch({ channel: 'msedge' }), p = await b.newPage();
+const b = await chromium.launch(process.env.EXE ? { executablePath: process.env.EXE } : { channel: 'msedge' }), p = await b.newPage();
 const font = fs.readFileSync(path.join(here, 'node_modules/@fontsource/bungee/files/bungee-latin-400-normal.woff2')).toString('base64');
 await p.setContent(`<style>@font-face{font-family:Bungee;src:url(data:font/woff2;base64,${font})}</style>`);
 await p.addScriptTag({ path: path.join(here, '../js/art.js') });
@@ -22,7 +22,6 @@ const draw = (size, layer, k) => p.evaluate(async ([s, layer, k]) => {
     zoom(() => g.drawImage(shell, s * .2, s * .12, s * .6, s * .6)); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, s, s); g.globalCompositeOperation = 'destination-out';
     zoom(() => { g.beginPath(); g.arc(s * .5, s * .76, s * .165, 0, 7); g.fill(); }); g.globalCompositeOperation = 'source-over';
     zoom(() => { g.fillStyle = '#fff'; g.beginPath(); g.arc(s * .5, s * .76, s * .13, 0, 7); g.fill(); }); g.globalCompositeOperation = 'destination-out';
-    zoom(() => { g.font = `${s * .15}px Bungee`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('3', s * .5, s * .767); });
     return c.toDataURL('image/png');
   }
   if (front || layer === 'splash') zoom(() => { g.shadowColor = '#0008'; g.shadowBlur = s * .04 * k; g.shadowOffsetY = s * .02 * k; g.drawImage(shell, s * .2, s * .12, s * .6, s * .6); });
@@ -30,7 +29,7 @@ const draw = (size, layer, k) => p.evaluate(async ([s, layer, k]) => {
   if (front || layer === 'splash') zoom(() => {
     const o = g.createRadialGradient(s * .46, s * .73, 0, s * .5, s * .78, s * .13); o.addColorStop(0, '#fff3b0'); o.addColorStop(.6, '#ffc53d'); o.addColorStop(1, '#d97a12');
     g.fillStyle = o; g.beginPath(); g.arc(s * .5, s * .78, s * .125, 0, 7); g.fill();
-    g.fillStyle = '#47260a'; g.font = `${s * .15}px Bungee`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('3', s * .5, s * .787);
+    g.fillStyle = '#fffbe6cc'; g.beginPath(); g.ellipse(s * .465, s * .745, s * .035, s * .022, -.5, 0, Math.PI * 2); g.fill();   // a plain pearl, as on the web icon
   });
   return c.toDataURL('image/png');
 }, [size, layer, k]);
