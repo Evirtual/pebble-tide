@@ -97,3 +97,5 @@
 #map::after{content:"";position:sticky;z-index:4;bottom:0;display:block;height:124px;margin-top:-124px;pointer-events:none;background:linear-gradient(transparent,color-mix(in srgb,var(--nav) 12%,transparent) 25%,color-mix(in srgb,var(--nav) 42%,transparent) 50%,color-mix(in srgb,var(--nav) 80%,transparent) 75%,var(--nav) 96%)}
 #mapIn{padding-bottom:max(84px,env(safe-area-inset-bottom))}
 [data-z="4"] .mapend{padding:52px 34px 88px}   /* in the middle of the moon ground, not on its edge */
+/* wide windows have no such bar under them, so space can stay purple to the end */
+@media (min-width:768px){[data-area="4"]{--nav:#17103f}}
