@@ -64,8 +64,8 @@ const won = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, 
 const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, last: 1, game: null, ...o });
 
 (async () => {
-  await t('a first visit: twenty levels on the map, only the first open', async () => {
-    await open(412, 883); eq(qa('.lvl').length, 20, 'levels'); eq(qa('.lvl:not(.lock)').length, 1, 'open levels'); eq($('tSub').textContent, '0 of 60 stars', 'stars');
+  await t('a first visit: twenty levels and four bosses on the map, only the first open', async () => {
+    await open(412, 883); eq(qa('.lvl').length, 24, 'levels'); eq(qa('.lvl.boss').length, 4, 'bosses'); eq(qa('.lvl:not(.lock)').length, 1, 'open levels'); eq($('tSub').textContent, '0 of 72 stars', 'stars');
     await click(q('.lvl[data-id="4"]')); ok(/Clear level 3/.test($('cNote').textContent), 'says what opens it'); await click($('cYes')); ok(!$('card').open && !$('map').hidden, 'back on the map');
     fits(q('.lvl.now'), 'the open level');
   });
@@ -111,7 +111,26 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
   await t('a box of four makes a skipping stone, with motion on it hops and all ends in place', async () => {
     await open(412, 883, null, false); P().begin(17, 7); await sleep(700); const g = game(); g.c[11].p.s = 'k'; g.c[12].p.s = 'k'; P().sync(); await P().tryMove(11, 12); ok(!P().busy, 'finished'); await sleep(500); same('after the hops'); ok(P().heard.includes('skip'), 'sound'); ok(!qa('#app > img').length, 'no stone left hanging');
   });
-  await t('a damaged save does not break the game', async () => { for (const bad of ['{', '5', 'null', JSON.stringify(st({ game: { lv: 3, c: [] } })), JSON.stringify(st({ game: { lv: 99 }, best: null }))]) { await open(412, 883, bad); eq(P().screen, 'map', 'opens on the map'); eq(qa('.lvl').length, 20, 'levels'); } });
+  await t('a boss: every hit is on the health bar, it strikes, its weak spot moves, and beating it opens the next water', async () => {
+    await open(412, 883, st({ best: won(5), openTo: 0 })); eq(q('.lvl.now').dataset.id, '101', 'the boss is next'); ok(q('.lvl[data-id="6"]').matches('.lock'), 'level 6 waits');
+    await click(q('.lvl[data-id="6"]')); ok(/Beat Big Puff/.test($('cNote').textContent), 'says what opens it'); await click($('cYes')); await click(q('.lvl.now')); eq($('cYes').textContent, 'Fight', 'card'); ok($('cScene').querySelector('.bossart'), 'its picture'); await click($('cYes')); P().begin(101, 5); game().boss.wait = 2; P().sync(); P().hud();
+    let struck = 0; for (let i = 0; i < 6; i++) { const weak = game().boss.weak, wait = game().boss.wait, m = best(); await P().tryMove(m.a, m.b); if (!game()) break; same('move ' + i); const hp = Math.max(0, 320 - game().got.boss); eq(q('#goals span').textContent, String(hp), 'health'); ok(Math.abs(rect($('hp').firstChild).width / rect($('hp')).width - hp / 320) < .02, 'bar'); eq($('soon').textContent, String(game().boss.wait), 'countdown'); eq($('weak').dataset.k, String(game().boss.weak), 'weak spot'); if (wait === 1) { struck++; ok(weak !== game().boss.weak, 'the weak spot moved'); ok(P().heard.includes('roar'), 'roar'); } }
+    ok(struck, 'it struck'); if (!game()) P().begin(101, 4); game().got.boss = 319; P().sync(); const m = best(); await P().tryMove(m.a, m.b); eq($('celTitle').textContent, 'Victory!', 'won'); lone($('cel'), 'victory'); await click($('celNext')); eq($('cKick').textContent, 'Level 6', 'on to level 6');
+  });
+  await t('someone who was past a boss before there were bosses keeps every open level', async () => { const o = st({ best: won(7) }); await open(412, 883, o); for (const id of [6, 7, 8]) ok(!q(`.lvl[data-id="${id}"]`).matches('.lock'), id + ' is open'); eq(q('.lvl.now').dataset.id, '8', 'carries on at 8'); ok(!q('.lvl[data-id="101"]').matches('.lock') && q('.lvl[data-id="102"]').matches('.lock'), 'the first boss can be tried'); await open(412, 883, st({ best: won(5) })); ok(!q('.lvl[data-id="6"]').matches('.lock'), 'level 6 stays open'); });
+  await t('powers fill, last their seconds and stop; the clock waits for windows; a free swim costs no move', async () => {
+    await open(412, 883); P().begin(2, 11); const now = () => W.performance.now(); await click($('p-swim')); ok(!(game().on.swim > 0) && /to go/.test($('say').textContent), 'not yet');
+    game().charge.swim = 69; game().charge.gold = 49; let m = best(); await P().tryMove(m.a, m.b); ok($('p-swim').matches('.ready') && P().heard.includes('ready'), 'ready'); await click($('p-swim')); ok($('p-swim').matches('.on') && css($('play')).backgroundImage === 'none', 'on'); const left = game().moves; m = best(); await P().tryMove(m.a, m.b); eq(game().moves, left, 'no move spent'); same('swimming');
+    await click($('menuBtn')); const was = game().on.swim; await sleep(350); eq(game().on.swim, was, 'waits for the menu'); await click($('menuClose')); await sleep(350); ok(game().on.swim < was, 'runs again');
+    game().on.swim = 50; await sleep(350); ok(!$('p-swim').matches('.on') && /is over/.test($('say').textContent), 'over'); m = best(); await P().tryMove(m.a, m.b); eq(game().moves, left - 1, 'moves count again');
+    key('2'); ok(game().on.gold > 0, 'key 2'); ok(css($('play')).backgroundImage === 'none', 'the page keeps its look');
+    await open(412, 883, localStorage.getItem(KEY)); await sleep(300); ok(game().on.gold > 0 || game().charge.gold >= 0, 'a reload keeps the powers');
+  });
+  await t('with motion on, a win walks Nook to the next level before its card opens', async () => {
+    await open(412, 883, null, false); P().begin(1, 9); await sleep(600); game().score = 9500; P().sync(); game().moves = 1; const m = best(); await P().tryMove(m.a, m.b); await click($('celNext')); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; ok(calm || $('sub').getAnimations().length && !$('card').open, 'on the way');
+    for (let i = 0; i < 40 && !$('card').open; i++) await sleep(50); eq($('cKick').textContent, 'Level 2', 'arrived'); const n = rect($('sub')), s = rect(q('.lvl[data-id="2"]')); ok(Math.abs(n.left + n.right - s.left - s.right) < 3, 'over the level');
+  });
+  await t('a damaged save does not break the game', async () => { for (const bad of ['{', '5', 'null', JSON.stringify(st({ game: { lv: 3, c: [] } })), JSON.stringify(st({ game: { lv: 99 }, best: null }))]) { await open(412, 883, bad); eq(P().screen, 'map', 'opens on the map'); eq(qa('.lvl').length, 24, 'levels'); } });
   await t('Back keeps the game; the card offers to carry on; Start again asks first', async () => {
     await open(412, 883); P().begin(1, 3); const m = best(); await P().tryMove(m.a, m.b); await click($('backBtn')); eq(P().screen, 'map', 'map'); await click(q('.lvl[data-id="1"]')); eq($('cYes').textContent, 'Carry on', 'offer'); await click($('cYes')); eq(game().used, 1, 'the same game');
     await click($('menuBtn')); await click($('restart')); ok(!$('restartAsk').hidden && game().used === 1, 'asks'); await click($('restartNo')); eq(game().used, 1, 'kept'); await click($('restart')); await click($('restartYes')); eq(game().used, 0, 'started again'); ok(!$('menu').open, 'menu closed');
@@ -130,19 +149,21 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     const still = (e, m) => ok(!/auto|scroll/.test(css(e).overflowY) || e.scrollHeight <= e.clientHeight, `${m} scrolls: ${e.scrollHeight} in ${e.clientHeight}`);
     for (const [w, h] of [[355, 640], [412, 883]]) {
       await open(w, h, st({ best: won(19) }), false);
-      for (const id of [1, 9, 20]) { P().askLevel(id); const c = q('#card .card'), an = c.getAnimations()[0]; for (const ms of an ? [0, 60, 160, 240, 320] : [0]) { if (an) { an.pause(); an.currentTime = ms; } still($('card'), `level ${id} popup at ${ms} ms`); still(c, `level ${id} card at ${ms} ms`); } $('card').close(); }
+      for (const id of [1, 9, 20, 104]) { P().askLevel(id); const c = q('#card .card'), an = c.getAnimations()[0]; for (const ms of an ? [0, 60, 160, 240, 320] : [0]) { if (an) { an.pause(); an.currentTime = ms; } still($('card'), `level ${id} popup at ${ms} ms`); still(c, `level ${id} card at ${ms} ms`); } $('card').close(); }
       $('menuBtn').click(); const d = q('.drawer'), an = d.getAnimations()[0]; if (an) { an.pause(); an.currentTime = 0; } still($('menu'), 'menu'); $('menu').close();
     }
   });
-  await t('stats count, and Reset asks first', async () => { await open(412, 883, st({ best: won(3), tries: 7, wins: 4 })); await click($('menuBtn')); await click($('mt-stats')); ok(/3 of 20/.test($('statList').textContent) && /6 of 60/.test($('statList').textContent), 'stats'); await click($('reset')); eq(Object.keys(P().S.best).length, 3, 'still there'); await click($('resetYes')); eq(Object.keys(P().S.best).length, 0, 'gone'); eq(qa('.lvl:not(.lock)').length, 1, 'map'); });
+  await t('stats count, and Reset asks first', async () => { await open(412, 883, st({ best: won(3), tries: 7, wins: 4 })); await click($('menuBtn')); await click($('mt-stats')); ok(/3 of 24/.test($('statList').textContent) && /6 of 72/.test($('statList').textContent), 'stats'); await click($('reset')); eq(Object.keys(P().S.best).length, 3, 'still there'); await click($('resetYes')); eq(Object.keys(P().S.best).length, 0, 'gone'); eq(qa('.lvl:not(.lock)').length, 1, 'map'); });
   await t('when the browser refuses to save, the game says so', async () => { await open(412, 883); P().begin(2, 3); const pr = W.Storage.prototype, was = pr.setItem; pr.setItem = () => { throw new Error('full'); }; const m = best(); await P().tryMove(m.a, m.b); pr.setItem = was; ok(/not letting the game save/.test($('say').textContent), $('say').textContent); });
   for (const [w, h] of [[355, 640], [412, 883], [1280, 800]]) await t(`layout at ${w} x ${h}: nothing cut off, overlapping or lopsided, no word left alone`, async () => {
     await open(w, h, st({ best: won(19) })); lone($('map'), 'map'); const mid = W.innerWidth / 2;
-    ok(Math.abs(rect($('tTitle')).left + rect($('tTitle')).right - 2 * mid) < 2, 'title centred'); qa('.lvl,.zone h2,.deco').forEach(e => { const r = rect(e); ok(r.left >= 0 && r.right <= W.innerWidth, 'map item inside'); });
-    qa('.deco').forEach(d => qa('.lvl').forEach(l => { const a = rect(d), b = rect(l); ok(a.right < b.left + 8 || b.right - 8 < a.left || a.bottom < b.top || b.bottom < a.top, `a decoration covers level ${l.dataset.id}`); }));
+    ok(Math.abs(rect($('tTitle')).left + rect($('tTitle')).right - 2 * mid) < 2, 'title centred'); qa('.lvl,.zone h2').forEach(e => { const r = rect(e); ok(r.left >= 0 && r.right <= W.innerWidth, 'map item inside'); });
+    const L = qa('.lvl,.zone h2,.zone > p'); L.forEach((x, i) => L.slice(i + 1).forEach(y => { const a = rect(x), b = rect(y); ok(a.right < b.left + 2 || b.right < a.left + 2 || a.bottom < b.top + 2 || b.bottom < a.top + 2, `${x.dataset.id || x.textContent} and ${y.dataset.id || y.textContent} overlap on the map`); }));
     for (const lv of P().LEVELS) {
       P().askLevel(lv.id); fits(q('#card .card'), 'card'); lone($('card'), `card ${lv.id}`); $('card').close();
       P().begin(lv.id, 3); await sleep(20); const hud = rect($('hud')), b = rect($('board')), s = rect($('say')), n = rect($('nook'));
+      if (lv.boss) { const B = rect($('boss')), hp = rect($('hp')); ok(hud.bottom <= B.top && B.bottom <= b.top + 1 && Math.abs(hp.left + hp.right - 2 * mid) < 2.5, `${lv.name}: the boss has its own room`); lone($('boss'), lv.name); }
+      for (const p of ['p-swim', 'p-gold']) { const r = rect($(p)); ok(r.top >= s.bottom - 1 && r.bottom <= h + 1 && r.left >= 0 && r.right <= W.innerWidth && (r.right <= n.left + 1 || r.left >= n.right - 1), `${lv.name}: ${p} is clear of the rest`); fits($(p).querySelector('span'), p); }
       ok(hud.bottom <= b.top && b.bottom <= s.top + 1 && s.bottom <= n.top + 1 && n.bottom <= h + 1, `${lv.name}: in order, no overlap (${[hud.bottom, b.top, b.bottom, s.top, s.bottom, n.top, n.bottom].map(Math.round)})`);
       for (const r of [hud, b, n]) ok(Math.abs(r.left + r.right - 2 * mid) < 2.5, lv.name + ': centred'); ok(b.width / game().W >= 32, `${lv.name}: places are big enough to touch (${(b.width / game().W).toFixed(1)})`);
       ok($('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, lv.name + ': title fits'); qa('#goals .goal').forEach(g => ok(rect(g).left >= rect($('goals')).left - 1 && rect(g).right <= rect($('goals')).right + 1, lv.name + ': goals fit')); ok($('vScore').scrollWidth <= $('vScore').clientWidth + 1, 'score fits'); lone($('play'), lv.name);

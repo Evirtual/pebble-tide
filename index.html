@@ -8,10 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Pebble Tide 3">
-<meta name="description" content="Pebble Tide 3: a free-play match-3 puzzle in a tide pool. Twenty levels of shells, tides, bubbles and black pearls. Nothing to buy. Works offline.">
+<meta name="description" content="Pebble Tide 3: a free-play match-3 puzzle in a tide pool. Twenty levels and four bosses, with shells, tides, bubbles and black pearls. Nothing to buy. Works offline.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Pebble Tide 3">
-<meta property="og:description" content="A free match-3 puzzle in a tide pool. Twenty levels, nothing to buy.">
+<meta property="og:description" content="A free match-3 puzzle in a tide pool. Twenty levels, four bosses, nothing to buy.">
 <meta property="og:url" content="https://evirtual.github.io/pebble-tide-3/">
 <meta property="og:image" content="https://evirtual.github.io/pebble-tide-3/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -26,6 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/ocean.css">
 </head>
 <body>
 <div id="app">
@@ -50,8 +51,18 @@
       <div class="col"><small>Score</small><b id="vScore">0</b></div>
       <div id="bar" role="img"><i id="barFill"></i><img id="bs1" alt=""><img id="bs2" alt=""><img id="bs3" alt=""></div>
     </div>
+    <div id="boss" hidden>
+      <div class="bchip"><small>Weak spot</small><b id="weak"></b></div>
+      <div id="bossPic"></div>
+      <div class="bchip"><small>Strikes in</small><b id="soon"></b></div>
+      <div id="hp" role="img"><i></i></div>
+    </div>
     <div id="stage"><div id="board" tabindex="0" role="application" aria-label="Board. Arrow keys move, Enter picks a piece up, then an arrow key swaps it."></div></div>
-    <div id="talk"><p id="say" role="status" aria-live="polite"></p><button id="nook" aria-label="Nook the hermit crab: show me a move" title="Show me a move (H)"></button></div>
+    <div id="talk"><p id="say" role="status" aria-live="polite"></p><div id="crew">
+      <button class="pow" id="p-swim" title="Free swim (1)"><i><svg viewBox="0 0 24 24" fill="none" stroke="#6fe0ff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="17" cy="6.5" r="2.4" fill="#6fe0ff"/><path d="M3 12.5l6-5 5.5 5.5M2.5 16.5q2.4-2 4.75 0t4.75 0 4.75 0 4.75 0M2.5 20.5q2.4-2 4.75 0t4.75 0 4.75 0 4.75 0"/></svg></i><span>Free swim</span><b></b></button>
+      <button id="nook" aria-label="Nook the hermit crab: show me a move" title="Show me a move (H)"></button>
+      <button class="pow" id="p-gold" title="Golden tide (2)"><i><svg viewBox="0 0 24 24" fill="none" stroke="#ffd257" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.1 4.4 4.8.6-3.5 3.3.9 4.8-4.3-2.4-4.3 2.4.9-4.8-3.5-3.3 4.8-.6z" fill="#ffd257"/><path d="M2.5 20.5q2.4-2 4.75 0t4.75 0 4.75 0 4.75 0"/></svg></i><span>Golden tide</span><b></b></button>
+    </div></div>
   </section>
   <canvas id="fx" aria-hidden="true"></canvas>
   <div id="shout" aria-hidden="true"></div>
@@ -60,6 +71,7 @@
 <!-- before a level, and after running out of moves -->
 <dialog id="card" aria-labelledby="cTitle">
   <div class="card">
+    <div id="cScene" aria-hidden="true"></div>
     <p class="kick" id="cKick"></p>
     <h2 id="cTitle"></h2>
     <div class="stars" id="cStars"></div>
@@ -99,7 +111,7 @@
         <button class="opt" id="optSound" role="switch"><span><b>Sound</b><small>The speaker at the top does the same.</small></span><i></i></button>
         <button class="opt" id="optHints" role="switch"><span><b>Nudges</b><small>Two pieces wiggle when you pause for a while.</small></span><i></i></button>
       </div>
-      <div class="kcard"><h3>Keys</h3><p class="keys"><span class="nw"><kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd> move</span><span class="nw"><kbd>Enter</kbd> pick up</span><span class="nw"><kbd>H</kbd> show a move</span><span class="nw"><kbd>M</kbd> sound</span><span class="nw"><kbd>?</kbd> rules</span><span class="nw"><kbd>Esc</kbd> back</span></p></div>
+      <div class="kcard"><h3>Keys</h3><p class="keys"><span class="nw"><kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd> move</span><span class="nw"><kbd>Enter</kbd> pick up</span><span class="nw"><kbd>H</kbd> show a move</span><span class="nw"><kbd>1</kbd> <kbd>2</kbd> powers</span><span class="nw"><kbd>M</kbd> sound</span><span class="nw"><kbd>?</kbd> rules</span><span class="nw"><kbd>Esc</kbd> back</span></p></div>
     </section>
     <section class="dbody" id="tab-stats" role="tabpanel" aria-labelledby="mt-stats" hidden>
       <div class="kcard"><h3>So far</h3><dl id="statList"></dl></div>
@@ -113,6 +125,8 @@
       <div class="kcard"><h3>How to play</h3><p>Swap two neighbours to make a line of three or more of a kind, or a box of four. Reach every goal before your moves run out.</p></div>
       <div class="kcard"><h3>Specials</h3><div id="rSpecials"></div></div>
       <div class="kcard"><h3>Swap two specials</h3><div id="rCombos"></div></div>
+      <div class="kcard"><h3>Powers</h3><div id="rPowers"></div></div>
+      <div class="kcard"><h3>Bosses</h3><p>One waits at the end of every water. Each piece you clear hits it, and its weak spot takes three times as much. Pieces on sand do no harm.</p><p>It strikes back every few moves, and then its weak spot changes.</p></div>
       <div class="kcard"><h3>On the board</h3><div id="rBoard"></div></div>
       <div class="kcard"><h3>Stars</h3><p>Reaching the goals earns the first star. Points earn the other two. Moves you have left turn into tides at the end, so finishing early pays.</p></div>
       <div class="kcard"><h3>Free play</h3><p>No money, no ads, nothing to buy. Try a level as often as you like. Progress stays on this device.</p><p class="ver">Pebble Tide 3</p><p class="ver" id="ver"></p></div>
@@ -122,6 +136,7 @@
 <script src="js/engine.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/art.js"></script>
+<script src="js/ocean.js"></script>
 <script src="js/version.js"></script>
 <script src="js/app.js"></script>
 </body>

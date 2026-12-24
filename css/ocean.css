@@ -1,0 +1,82 @@
+/* ---------- the map: four waters, one under the other ---------- */
+#map{-webkit-mask:linear-gradient(transparent,#000 26px);mask:linear-gradient(transparent,#000 26px)}
+#mapIn{padding-bottom:0}
+@media (min-width:640px){#mapIn{-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}}
+.zone{padding:34px 0 0;overflow-x:clip;isolation:isolate}   /* what lies on a join hangs over into the water below, so each water is painted over the next */
+.zone+.zone{padding-top:84px}.zone[data-z="0"]{z-index:4}.zone[data-z="1"]{z-index:3}.zone[data-z="2"]{z-index:2}.zone[data-z="3"]{z-index:1;overflow:hidden}
+.zone[data-z="0"]{background:linear-gradient(#6b4279,#d2828a 13%,#ffbd8c 23%,#ffd9a0 25.5%,#3a9db0 25.6%,#1f7f98 60%,#1f6f86)}
+.zone[data-z="1"]{background:linear-gradient(#1f6f86,#2fa0ac 40%,#1f7f92 80%,#1c6480)}
+.zone[data-z="2"]{background:linear-gradient(#1c6480,#2a5c98 40%,#1f3f7c)}
+.zone[data-z="3"]{background:linear-gradient(#1f3f7c,#1c2360 34%,#10164a 70%,#072b40)}
+.zone h2,.zone>p,.trail{position:relative;z-index:2}
+.zone h2{background:#0b2c44b8;border-color:#ffffff55}.zone>p{color:#fff;text-shadow:0 1px 4px #0b2c44,0 0 10px #0b2c44}
+.trail{height:720px;margin-top:44px}
+.trail .way path{stroke-opacity:.75}
+.lvl{z-index:2}.stone{flex:none}
+.lvl.boss{width:120px;height:140px;margin-left:-60px}
+.lvl.boss .stone{width:112px;height:104px;background:radial-gradient(circle at 36% 26%,#ff9a86,#b3304a 55%,#5a0f2c);box-shadow:0 6px 0 #0000004d,0 0 0 5px #ffffff30,0 12px 24px #0006}
+.lvl.boss .stone svg{width:96px;height:78px;overflow:visible}
+.lvl.boss.lock .stone{background:radial-gradient(circle at 36% 26%,#6d93a3,#3f6c80 60%,#30566c)}.lvl.boss.lock .stone svg{filter:brightness(0) opacity(.45)}
+.lvl.boss.now .stone{box-shadow:0 6px 0 #5a0f2c,0 0 0 6px #ff9a8655,0 0 34px #ff6a5a}
+#sub{position:absolute;z-index:3;width:66px;margin:-86px 0 0 -33px;pointer-events:none}#sub svg{display:block;width:100%;overflow:visible;animation:subbob 2.4s ease-in-out infinite alternate}@keyframes subbob{from{transform:translateY(3px) rotate(-3deg)}to{transform:translateY(-5px) rotate(3deg)}}
+.lvl.boss+#sub{margin-top:-112px}
+.mapend{position:relative;z-index:2;padding:26px 34px 50px}
+.life{position:absolute;z-index:0;pointer-events:none;transform:translateX(-50%)}.life svg{display:block;width:100%;overflow:visible}
+.life.swim{left:100%;transform:none;opacity:.8;animation:swim var(--t) linear var(--d) infinite}@keyframes swim{to{transform:translateX(calc(-1 * (min(100vw,var(--appw)) + var(--w) + 20px)))}}
+.life.swim.r{left:auto;right:100%;animation-name:swimr}.life.swim.r svg{transform:scaleX(-1)}@keyframes swimr{to{transform:translateX(calc(min(100vw,var(--appw)) + var(--w) + 20px))}}
+.life.root{-webkit-mask:linear-gradient(#000 62%,transparent 96%);mask:linear-gradient(#000 62%,transparent 96%)}.life.beams{-webkit-mask:linear-gradient(transparent,#000 25%,#000 45%,transparent 96%);mask:linear-gradient(transparent,#000 25%,#000 45%,transparent 96%)}
+.life.floor{transform:translate(-50%,-100%);margin-top:78px}.life.join{transform:translate(-50%,-50%)}
+.flow{animation:flow 7s ease-in-out infinite alternate}@keyframes flow{from{transform:translateX(-50px)}to{transform:translateX(50px)}}
+.life.breathe svg{animation:breathe var(--t) ease-in-out infinite alternate}@keyframes breathe{from{transform:scale(.94)}to{transform:scale(1.06)}}
+.life.drift{opacity:.8}.life.drift svg{animation:driftj var(--t) ease-in-out var(--d) infinite alternate}@keyframes driftj{from{transform:translate(-8px,26px) rotate(-5deg)}to{transform:translate(10px,-30px) rotate(6deg)}}
+.life.rock svg,.life.glide svg{animation:rock var(--t) ease-in-out var(--d) infinite alternate}@keyframes rock{from{transform:translateY(2px) rotate(-5deg)}to{transform:translateY(-4px) rotate(5deg)}}
+.life g,.life path,.life circle,.bossart g{transform-box:fill-box}
+.blade{transform-origin:50% 100%;animation:blade 3.4s ease-in-out infinite alternate}@keyframes blade{from{transform:skewX(-9deg)}to{transform:skewX(9deg)}}
+.ray{animation:ray 6s ease-in-out infinite alternate}@keyframes ray{to{opacity:.02;transform:translateX(26px)}}
+.paddle{transform-origin:70% 50%;animation:paddle 1.5s ease-in-out infinite alternate}@keyframes paddle{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+.glow,.glowc,.tw{animation:glowy 2.6s ease-in-out infinite alternate}@keyframes glowy{from{opacity:.3}to{opacity:1}}.glowc{animation-name:glowb}@keyframes glowb{from{opacity:.55}to{opacity:.95}}
+.bub{position:absolute;z-index:1;bottom:-20px;width:var(--s);height:var(--s);border-radius:50%;border:1.5px solid #ffffff90;background:#ffffff22;animation:bub var(--t) linear var(--d) infinite}
+@keyframes bub{0%{transform:none;opacity:0}12%{opacity:.8}50%{transform:translate(12px,-290px)}88%{opacity:.7}100%{transform:translate(-8px,-590px);opacity:0}}
+.zone:not(.seen) *{animation-play-state:paused!important}   /* waters out of sight stand still, which saves the battery */
+
+/* ---------- bosses ---------- */
+.bossart{overflow:visible}
+.bossart .fin{transform-origin:100% 50%;animation:finl .9s ease-in-out infinite alternate}.bossart .fin.r{transform-origin:0 50%;animation-name:finr}@keyframes finl{from{transform:rotate(-6deg)}to{transform:rotate(9deg)}}@keyframes finr{from{transform:rotate(6deg)}to{transform:rotate(-9deg)}}
+.bossart .beye{transform-origin:50% 50%;animation:blink 3.8s infinite}.bossart .lampg{transform-origin:50% 0;animation:finl 1.6s ease-in-out infinite alternate}
+#boss{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;margin-top:12px;text-align:center}
+#bossPic{width:clamp(96px,16vh,150px)}#bossPic svg{display:block;width:100%;animation:bossbob 2.2s ease-in-out infinite alternate}@keyframes bossbob{from{transform:translateY(3px)}to{transform:translateY(-4px)}}
+.bchip small{display:block;font:600 13px/1.2 Rubik;color:var(--dim)}.bchip b{display:grid;place-items:center;height:42px;margin-top:5px;font:400 26px/1 Bungee}.bchip img{width:40px;height:40px}
+.bchip.soon b{color:#ffb0a0}
+#hp{grid-column:1/-1;position:relative;height:16px;margin:6px 34px 0;border-radius:8px;background:#0006;box-shadow:inset 0 0 0 1px #ffffff40;overflow:hidden}
+#hp i{position:absolute;inset:0;border-radius:8px;transform-origin:0 50%;background:linear-gradient(#ff9a86,#d8324f);transition:transform .35s ease-out}
+
+/* ---------- powers, either side of Nook ---------- */
+#crew{display:grid;grid-template-columns:86px auto 86px;gap:14px;align-items:center;justify-content:center}
+.pow{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;font:600 12.5px/1.15 Rubik;color:var(--dim)}
+.pow i{position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--pc) calc(var(--v) * 1%),#0006 0)}
+.pow i::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#0d3a55}
+.pow svg{position:relative;width:34px;height:34px;opacity:.5}
+.pow.ready{color:#fff}.pow.ready svg,.pow.on svg{opacity:1}.pow.ready i{box-shadow:0 0 18px var(--pc);animation:pready 1s ease-in-out infinite alternate}@keyframes pready{to{transform:scale(1.09)}}
+.pow.on i::before{background:color-mix(in srgb,var(--pc) 45%,#0d3a55)}.pow.on span{color:#fff}
+.pow b{position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);height:58px;display:none;place-items:center;font:400 22px/1 Bungee;color:#fff;text-shadow:0 2px 4px #000a}.pow.on b{display:grid}.pow.on svg{opacity:.28}
+#p-swim{--pc:#6fe0ff}#p-gold{--pc:#ffd257}
+#play.on-swim #board{box-shadow:0 0 0 3px #6fe0ff,0 0 34px #6fe0ff90;border-radius:18px}#play.on-gold #hud{box-shadow:0 0 0 2px #ffd257,0 0 26px #ffd25780}
+
+/* ---------- the card before a level ---------- */
+#card .card{padding-top:0}
+#cScene{position:relative;height:148px;margin:0 -22px 20px;border-radius:27px 27px 0 0;overflow:hidden;display:grid;place-items:center;background:linear-gradient(var(--top),color-mix(in srgb,var(--glow) 55%,var(--mid)) 58%,var(--mid))}
+#cScene .preview{position:relative;height:104px;margin-bottom:14px;max-width:60%;filter:drop-shadow(0 6px 8px #0006)}
+#cScene .bossart{position:relative;width:166px;margin-top:6px;animation:bossbob 1.6s ease-in-out infinite alternate}
+#cScene .who{position:relative;width:132px;margin-top:16px;line-height:0}#cScene .who svg{width:100%;overflow:visible}
+#cScene .who.sad .mouth{transform:scaleY(-1);transform-box:fill-box}
+.cw{position:absolute;left:0;bottom:-1px;width:200%;height:34px;fill:#22657f;animation:cw 7s linear infinite}.cw+.cw{bottom:4px;fill:#7fd4e855;animation-duration:11s;animation-direction:reverse}@keyframes cw{to{transform:translateX(-50%)}}
+#card[open] .pv{transform-box:fill-box;transform-origin:50% 50%;animation:pv .4s cubic-bezier(.2,1.7,.4,1) both}@keyframes pv{from{transform:scale(0);opacity:0}}
+#card[open] .gline{animation:gl .4s .2s cubic-bezier(.2,1.4,.4,1) both}#card[open] .gline+.gline{animation-delay:.3s}@keyframes gl{from{transform:translateX(-30px);opacity:0}}
+#card[open] .gline img{animation:float 1.2s ease-in-out infinite alternate}
+#cScene .bub{animation-name:bubs;bottom:-14px}@keyframes bubs{0%{transform:none;opacity:0}20%{opacity:.8}100%{transform:translate(8px,-170px);opacity:0}}
+#cYes{animation:none}#card[open] #cYes{animation:invite 1.6s ease-in-out 1s infinite}@keyframes invite{0%,70%,100%{transform:none}85%{transform:scale(1.04)}}
+@media (max-height:700px){#cScene{height:112px;margin-bottom:14px}#cScene .preview{height:76px;margin-bottom:10px}#cScene .bossart{width:128px}#cScene .who{width:100px}#boss{margin-top:8px}#hp{height:12px;margin-top:3px}.bchip b{height:34px;margin-top:2px;font-size:22px}.bchip img{width:32px;height:32px}#bossPic{width:88px}
+.pow i{width:46px;height:46px}.pow svg{width:27px;height:27px}.pow b{height:46px;font-size:18px}.pow{gap:3px}#crew{gap:10px}}
+.rp{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 4px var(--pc)}.rp svg{width:26px;height:26px}
+/* reduced motion and the tests: nothing here may move. Things that cross the water stand still where they can be seen */
+@media (prefers-reduced-motion:reduce){.life.swim{left:16%}.life.swim.r{right:16%}.bub{opacity:.4;bottom:30%}}

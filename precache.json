@@ -7,9 +7,11 @@
  "icon-512.png",
  "icon-maskable-512.png",
  "css/app.css",
+ "css/ocean.css",
  "js/app.js",
  "js/art.js",
  "js/engine.js",
  "js/levels.js",
+ "js/ocean.js",
  "js/version.js"
 ]

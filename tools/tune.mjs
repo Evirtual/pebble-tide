@@ -7,9 +7,10 @@ import { Worker, isMainThread, workerData, parentPort } from 'node:worker_thread
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
-const { Engine: E } = require('../js/engine.js'), { LEVELS } = require('../js/levels.js');
+const { Engine: E } = require('../js/engine.js'), { LEVELS, byId } = require('../js/levels.js');
 
 export function botMove(st, lv, salt, smart = true) {
+  if (smart) for (const p in E.POWER) if (E.usePower(st, p)) st.on[p] = p === 'swim' ? 4 : 5;   // counted in moves here: about what a quick player gets out of the seconds
   const list = E.moves(st).sort((a, b) => b.v - a.v);
   if (!smart) return list[Math.floor((Math.sin(salt * 12.9898) * 43758.5453 % 1 + 1) % 1 * list.length)];
   const cand = list.length > 14 ? [...list.slice(0, 8), ...list.slice(8).filter((_, i) => (i + salt) % 2 === 0).slice(0, 8)] : list;
@@ -31,8 +32,8 @@ export function botMove(st, lv, salt, smart = true) {
 }
 export function play(lv, seed, smart = true) {
   const st = E.start(lv, seed);
-  while (!st.over) { const m = botMove(st, lv, seed * 131 + st.used, smart); if (!E.swap(st, lv, m.a, m.b).ok) throw new Error('bot made a bad move'); }
-  const spare = st.moves;
+  while (!st.over) { const m = botMove(st, lv, seed * 131 + st.used, smart); if (!E.swap(st, lv, m.a, m.b).ok) throw new Error('bot made a bad move'); for (const p in st.on) if (st.on[p] > 0) st.on[p]--; }
+  const spare = st.moves; st.on = { swim: 0, gold: 0 };
   if (st.over === 'won') E.finale(st);
   return { won: st.over === 'won', spare, score: st.score, st };
 }
@@ -43,7 +44,7 @@ function report(lv, n) {
   return `${String(lv.id).padStart(2)} ${lv.name.padEnd(18)} ${String(lv.moves).padStart(5)} ${String(Math.round(100 * w.length / n)).padStart(8)}% ${(w.reduce((s, x) => s + x.spare, 0) / (w.length || 1)).toFixed(1).padStart(6)} ${String(Math.round(100 * rw / n)).padStart(12)}% ${String(q(.3)).padStart(22)} ${String(q(.5)).padStart(7)} ${String(q(.75)).padStart(6)}`;
 }
 const wins = (lv, n) => Array.from({ length: n }, (_, i) => play(lv, 500 + i)).filter(r => r.won).length;
-export { LEVELS };
+export { LEVELS, byId };
 export async function overLevels(job, ids, n) {   // one level per worker at a time, leaving some of the computer free
   const todo = [...ids], out = {};
   await Promise.all(Array.from({ length: Math.min(todo.length, Math.max(1, availableParallelism() >> 1)) }, () => new Promise((res, rej) => {
@@ -53,10 +54,10 @@ export async function overLevels(job, ids, n) {   // one level per worker at a t
   })));
   return out;
 }
-if (!isMainThread && workerData?.tune) parentPort.on('message', ({ id, n, job }) => parentPort.postMessage({ id, r: (job === 'wins' ? wins : report)(LEVELS[id - 1], n) }));
+if (!isMainThread && workerData?.tune) parentPort.on('message', ({ id, n, job }) => parentPort.postMessage({ id, r: (job === 'wins' ? wins : report)(byId(id), n) }));
 else if (process.argv[1]?.endsWith('tune.mjs')) {
-  const [n = 40, a = 1, b = LEVELS.length] = process.argv.slice(2).map(Number);
-  const lines = await overLevels('report', LEVELS.slice(a - 1, b).map(l => l.id), n);
+  const [n = 40, a = 1, b = 999] = process.argv.slice(2).map(Number);
+  const lines = await overLevels('report', LEVELS.map(l => l.id).filter(id => id >= a && id <= b), n);
   console.log('level                 moves  bot wins  spare   random wins   score when won: 30%  median  75%');
   for (const l of Object.values(lines)) console.log(l);
 }

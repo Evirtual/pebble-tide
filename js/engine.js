@@ -26,7 +26,7 @@ const bottle = st => ({ i: ++st.id, k: -2, s: 0, b: 1 });
 const SAND = { s: 1, S: 2, N: 1, x: 1 }, ROCK = { r: 1, R: 2, x: 1 }, NET = { n: 1, N: 1 };
 function start(lv, seed) {
   const st = { lv: lv.id, r: seed | 0, id: 0, W: lv.map[0].length, H: lv.map.length, kinds: lv.kinds, moves: lv.moves, used: 0, score: 0,
-    got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0 }, toCome: 0, onBoard: lv.atOnce || 1, goal: lv.goal, over: '' };
+    got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0, boss: 0 }, charge: { swim: 0, gold: 0 }, on: { swim: 0, gold: 0 }, toCome: 0, onBoard: lv.atOnce || 1, goal: lv.goal, over: '' };
   const chars = lv.map.join('');
   const cells = () => [...chars].map(c => ({ h: c === '#' ? 1 : 0, sand: SAND[c] || 0, rock: ROCK[c] || 0, net: NET[c] || 0, p: null }));
   for (let n = 0; n < 500; n++) {
@@ -41,11 +41,13 @@ function start(lv, seed) {
     });
     if (moves(st).length) break;
   }
+  if (lv.boss) st.boss = { weak: pick(st, st.kinds), wait: lv.boss.every };
   st.toCome = Math.max(0, (lv.goal.bottle || 0) - [...chars].filter(c => c === 'L').length);
   return st;
 }
 const goals = lv => {   // what a level asks for, in the order it is shown
   const g = lv.goal, out = [];
+  if (g.boss) out.push({ t: 'boss', n: g.boss });
   if (g.score) out.push({ t: 'score', n: g.score });
   if (g.sand) out.push({ t: 'sand', n: lv.map.join('').split('').reduce((a, c) => a + (SAND[c] || 0), 0) });
   if (g.rock) out.push({ t: 'rock', n: lv.map.join('').split('').filter(c => ROCK[c]).length });
@@ -101,7 +103,7 @@ function makes(g) {
 
 // ---------- clearing ----------
 function clearing(st, chain) {
-  const step = { t: 'clear', chain, gone: [], made: [], fx: [], sand: [], rocks: [], nets: [], pts: 0 };
+  const step = { t: 'clear', chain, gone: [], made: [], fx: [], sand: [], rocks: [], nets: [], pts: 0, dmg: 0 };
   const done = new Set();
   const pts = n => { step.pts += n; };
   const knock = i => { const c = st.c[i]; c.rock--; if (!c.rock) st.got.rock++; pts(PTS.rock); step.rocks.push({ i, n: c.rock }); };
@@ -109,6 +111,7 @@ function clearing(st, chain) {
     const c = st.c[i], p = c.p;
     c.p = null; done.add(i); step.gone.push({ i, id: p.i, k: p.k, s: p.s });
     if (p.k >= 0) st.got.k[p.k]++;
+    if (st.boss && p.k >= 0 && !c.sand) step.dmg += (p.k === st.boss.weak ? 3 : 1) * (st.on?.gold > 0 ? 2 : 1);   // sand shields the boss
     pts(PTS.piece * Math.max(1, chain));
     if (c.sand) { c.sand--; st.got.sand++; pts(PTS.sand); step.sand.push({ i, n: c.sand }); }
     return p;
@@ -138,6 +141,7 @@ function clearing(st, chain) {
     if (c.rock) v += g.rock ? 10 : 4;
     if (c.sand && g.sand && !c.net) v += 9 + c.sand;
     if (c.net) v += 5;
+    if (st.boss && c.p && !c.net) v += c.sand ? 6 : c.p.k === st.boss.weak ? 8 : 0;
     if (c.p && !c.net && g.k?.[c.p.k] > st.got.k[c.p.k]) v += 8;
     if (g.bottle) { const [x, y] = xy(st, i); for (let b = y - 1; b >= 0; b--) if (st.c[ix(st, x, b)].p?.b) { v += 9; break; } }
     return v;
@@ -152,7 +156,7 @@ function clearing(st, chain) {
     if (p.s === 'k') skip(i, 3);
     if (p.s === 'p') pearl(i, common());
   }
-  const finish = steps => { st.score += step.pts; steps.push(step); return step; };
+  const finish = steps => { if (st.on?.gold > 0) step.pts *= 2; st.got.boss += step.dmg; st.score += step.pts; steps.push(step); return step; };
   return { step, hit, remove, row, col, burst, arm, pearl, ofKind, targets, skip, knock, done, pts, finish };
 }
 
@@ -308,18 +312,42 @@ function runCombo(st, a, b, steps) {   // a was carried onto b
   C.finish(steps);
 }
 
+// A boss strikes every few moves: kelp, sand or barnacles land on the board, and its weak spot moves
+function strike(st, lv, steps) {
+  const step = { t: 'strike', nets: [], sand: [], rocks: [], weak: 0 };
+  const free = () => st.c.flatMap((c, i) => plain(c) && !c.sand ? [i] : []);
+  const room = () => st.c.filter(c => c.rock || c.net).length < 12;
+  for (const [what, n] of Object.entries(lv.boss.strike)) for (let q = 0; q < n; q++) {
+    const f = free(); if (!f.length || what !== 'sand' && !room()) continue;
+    const i = pick(st, f), c = st.c[i];
+    if (what === 'net') { c.net = 1; step.nets.push(i); }
+    if (what === 'sand') { c.sand = 1; step.sand.push({ i, n: 1 }); }
+    if (what === 'rock') { step.rocks.push({ i, id: c.p.i }); c.p = null; c.rock = 1; }
+  }
+  st.boss.weak = step.weak = pick(st, st.kinds.filter(k => k !== st.boss.weak)); st.boss.wait = lv.boss.every;
+  steps.push(step);
+}
+// Powers fill up as pieces are cleared and then last a few seconds. The page runs their clock (st.on, in ms).
+const POWER = { swim: { need: 70, ms: 8000 }, gold: { need: 50, ms: 10000 } };
+const usePower = (st, p) => { if (st.over || st.on[p] > 0 || st.charge[p] < POWER[p].need) return false; st.charge[p] = 0; st.on[p] = POWER[p].ms; return true; };
 // One move. ok is false (and nothing changes) when the two pieces make nothing.
 function swap(st, lv, a, b) {
   const steps = [];
   if (st.over || !near(st, a).includes(b) || !movable(st.c[a]) || !movable(st.c[b]) || !worth(st, a, b)) return { ok: false, steps };
   const both = combo(st.c[a].p, st.c[b].p);
-  flip(st, a, b); st.moves--; st.used++;
+  const swim = st.on?.swim > 0;   // a free swim: no move is spent and a boss does not count it
+  flip(st, a, b); if (!swim) st.moves--; st.used++;
   let chain = 0;
   if (both) { runCombo(st, a, b, steps); chain = 1; }
   chain = settle(st, steps, chain, [b, a]);
   if (met(st, lv)) st.over = 'won';
   else if (st.moves <= 0) st.over = 'lost';
-  else if (!moves(st).length) shuffle(st, steps);
+  else {
+    if (st.boss && !swim && --st.boss.wait <= 0) strike(st, lv, steps);
+    if (!moves(st).length) shuffle(st, steps);
+  }
+  const n = steps.reduce((s, q) => s + (q.gone ? q.gone.filter(g => g.k >= 0).length : 0), 0);
+  if (st.charge) for (const p in POWER) if (!(st.on[p] > 0)) st.charge[p] = Math.min(POWER[p].need, st.charge[p] + n);
   return { ok: true, steps, chain };
 }
 // Spring tide: every move left over turns a piece into a tide, then every special on the board goes
@@ -342,5 +370,5 @@ function finale(st) {
   return steps;
 }
 
-root.Engine = { PTS, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
+root.Engine = { PTS, POWER, usePower, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

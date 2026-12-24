@@ -1,7 +1,7 @@
 {
   "name": "pebble-tide-3",
   "private": true,
-  "description": "Pebble Tide 3: free-play match-3 puzzle PWA in a tide pool. Twenty levels, nothing to buy.",
+  "description": "Pebble Tide 3: free-play match-3 puzzle PWA in a tide pool. Twenty levels, four bosses, nothing to buy.",
   "scripts": {
     "test": "node --test tests/engine.test.mjs tests/levels.test.mjs",
     "test:ui": "arcade-kit test-ui",

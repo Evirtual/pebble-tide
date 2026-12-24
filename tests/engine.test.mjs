@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
-const { Engine: E } = require('../js/engine.js'), { LEVELS, AREAS } = require('../js/levels.js'), { Art } = require('../js/art.js');
+const { Engine: E } = require('../js/engine.js'), { LEVELS, AREAS, byId } = require('../js/levels.js'), { Art } = require('../js/art.js');
 
 // a small board from letters: a-f kinds 0-5, # hole; free level with a goal it never reaches
 const board = (rows, opt = {}) => {
@@ -15,10 +15,10 @@ const board = (rows, opt = {}) => {
 const first = r => r.steps.find(s => s.t === 'clear');
 const full = st => st.c.every(c => c.h || c.rock || c.p);
 
-test('levels: twenty, numbered, in four areas of five, even rows, mirror-shaped boards, reachable goals', () => {
-  assert.equal(LEVELS.length, 20); assert.deepEqual(AREAS.map(a => a.from), [1, 6, 11, 16]);
-  assert.equal(new Set(LEVELS.map(l => l.name)).size, 20);
-  assert.equal(new Set(LEVELS.map(l => l.map.join('/'))).size, 20, 'no two boards alike');
+test('levels: twenty and four bosses, in four areas, even rows, mirror-shaped boards, reachable goals', () => {
+  assert.equal(LEVELS.length, 24); AREAS.forEach((a, n) => assert.deepEqual(LEVELS.filter(l => l.area === n).map(l => l.id), [1, 2, 3, 4, 5].map(i => n * 5 + i).concat(101 + n), a.name));
+  assert.equal(new Set(LEVELS.map(l => l.name)).size, 24);
+  assert.equal(new Set(LEVELS.map(l => l.map.join('/'))).size, 24, 'no two boards alike');
   for (const l of LEVELS) {
     assert.ok(l.map.length <= 9 && l.map[0].length <= 8 && l.map.every(r => r.length === l.map[0].length), l.name);
     for (const r of l.map) assert.equal(r.replace(/[^#]/g, '.'), [...r].reverse().join('').replace(/[^#]/g, '.'), `${l.name}: the shape is symmetric`);
@@ -116,6 +116,21 @@ test('the end: goals met wins at once, moves used up loses, the spring tide spen
   assert.equal(st.over, 'won'); const s0 = st.score, left = st.moves; E.finale(st); assert.equal(st.moves, 0); assert.ok(st.score >= s0 + left * E.PTS.move);
   st = E.start(LEVELS[1], 3); st.moves = 1; m = E.moves(st)[0]; E.swap(st, LEVELS[1], m.a, m.b); assert.equal(st.over, 'lost'); assert.equal(E.swap(st, LEVELS[1], m.a, m.b).ok, false);
 });
+test('a boss: pieces hit it, the weak spot three times as hard, sand shields it, it strikes on time', () => {
+  const lv = byId(101); let st = E.start(lv, 5);
+  for (let n = 1; n <= 8 && !st.over; n++) {
+    const m = E.moves(st)[0], was = structuredClone(st), r = E.swap(st, lv, m.a, m.b), dmg = r.steps.reduce((a, s) => a + (s.dmg || 0), 0), strike = r.steps.find(s => s.t === 'strike');
+    assert.ok(dmg >= 3); assert.equal(st.got.boss, was.got.boss + dmg); assert.equal(!!strike, was.boss.wait === 1 && !st.over);
+    const plain = r.steps.flatMap(s => s.gone || []).reduce((a, g) => a + (g.k < 0 ? 0 : g.k === was.boss.weak ? 3 : 1), 0); assert.equal(dmg, plain, 'no sand on this board');
+    if (strike) { assert.ok(strike.weak !== was.boss.weak && strike.nets.length === 2); assert.equal(st.boss.wait, lv.boss.every); }
+  }
+  const [b, l] = board(['aabd', 'cdac', 'bdcb', 'cbdc'], { goal: { boss: 99 } }); b.boss = { weak: 5, wait: 9 }; for (const c of b.c) c.sand = 2; E.swap(b, l, 2, 6);
+  assert.equal(b.c.some(c => c.sand < 2), true); const dry = b.got.boss; assert.ok(dry >= 0 && dry < 3, 'the first line was all on sand');
+});
+test('powers: only when full, then a move is free or everything counts double', () => {
+  const lv = byId(2), go = p => { const st = E.start(lv, 7); if (p) { st.charge[p] = E.POWER[p].need - 1; assert.equal(E.usePower(st, p), false); st.charge[p]++; assert.equal(E.usePower(st, p), true); assert.equal(E.usePower(st, p), false); } const m = E.moves(st)[0]; E.swap(st, lv, m.a, m.b); return st; };
+  const a = go(), b = go('swim'), c = go('gold'); assert.equal(a.moves, lv.moves - 1); assert.equal(b.moves, lv.moves); assert.equal(b.score, a.score); assert.equal(c.score, 2 * a.score); assert.equal(b.charge.swim, 0, 'does not fill while it runs'); assert.ok(a.charge.swim > 0);
+});
 test('stars: one for the goals, more for points', () => { const l = LEVELS[4]; assert.deepEqual([0, l.stars[0] - 1, l.stars[0], l.stars[1]].map(s => E.stars(l, s)), [1, 1, 2, 3]); });
 test('the steps of a move add up to the game: score, places and counts', () => {
   for (const lv of LEVELS) for (let s = 1; s <= 3; s++) {
@@ -125,7 +140,7 @@ test('the steps of a move add up to the game: score, places and counts', () => {
       assert.ok(r.ok);
       assert.equal(was.score + r.steps.reduce((a, q) => a + (q.pts || 0), 0), st.score, lv.name);
       const pos = new Map(was.c.flatMap((c, i) => c.p ? [[c.p.i, i]] : [])); const a = was.c[m.a].p.i, b = was.c[m.b].p.i; pos.set(a, m.b); pos.set(b, m.a);
-      for (const q of r.steps) { q.gone?.forEach(g => pos.delete(g.id)); q.got?.forEach(g => pos.delete(g.id)); q.made?.forEach(g => pos.set(g.id, g.i)); q.paths?.forEach(p => { const e = p.p.at(-1); pos.set(p.id, E.ix(st, e[1], e[2])); }); if (q.t === 'shuffle') q.at.forEach(g => pos.set(g.id, g.i)); }
+      for (const q of r.steps) { q.gone?.forEach(g => pos.delete(g.id)); q.got?.forEach(g => pos.delete(g.id)); if (q.t === 'strike') q.rocks.forEach(g => pos.delete(g.id)); q.made?.forEach(g => pos.set(g.id, g.i)); q.paths?.forEach(p => { const e = p.p.at(-1); pos.set(p.id, E.ix(st, e[1], e[2])); }); if (q.t === 'shuffle') q.at.forEach(g => pos.set(g.id, g.i)); }
       assert.deepEqual([...pos].sort((x, y) => x[0] - y[0]), st.c.flatMap((c, i) => c.p ? [[c.p.i, i]] : []).sort((x, y) => x[0] - y[0]), lv.name);
       assert.equal(E.groups(st).length, 0); assert.deepEqual(JSON.parse(JSON.stringify(st)), st, 'saves as JSON');
     }
