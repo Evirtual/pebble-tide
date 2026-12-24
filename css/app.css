@@ -12,6 +12,10 @@ html{touch-action:pan-x pan-y;-webkit-touch-callout:none;-webkit-text-size-adjus
 html,dialog,dialog:modal{-webkit-user-select:none;user-select:none}   /* Chrome makes an open dialog selectable again, so it is named too */
 img{-webkit-user-drag:none;pointer-events:none}
 body{overflow:hidden;color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;background:linear-gradient(var(--top),color-mix(in srgb,var(--top) 80%,transparent) 50px,transparent 130px),radial-gradient(75% 24% at 50% 15%,color-mix(in srgb,var(--glow) 60%,transparent),transparent),linear-gradient(var(--top) 40px,var(--mid) 45%,var(--nav) 96%),var(--nav);transition:background .4s}
+/* the colour at the top follows the map as it scrolls; it is set on the page background and the header alone, because a
+   colour set on the whole page made the phone restyle every one of the map's thousands of shapes on every scroll step */
+@property --scroll{syntax:"<color>";inherits:false;initial-value:#0000}
+body.tinted{background:linear-gradient(var(--scroll),color-mix(in srgb,var(--scroll) 80%,transparent) 50px,transparent 130px),radial-gradient(75% 24% at 50% 15%,color-mix(in srgb,var(--glow) 60%,transparent),transparent),linear-gradient(var(--scroll) 40px,var(--mid) 45%,var(--nav) 96%),var(--nav)}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none;padding:0}
 button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #board:focus-visible{border-radius:18px}
@@ -69,8 +73,8 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 .sand{padding:1.5px}.sand img,.over img{width:100%;height:100%;display:block}
 .shore::after{content:"";position:absolute;left:12%;right:12%;bottom:-7px;height:5px;border-radius:3px;background:#d9fbff;opacity:.85}
 .pc{will-change:transform;z-index:2}
-.pc img{position:absolute;inset:5%;width:90%;height:90%;filter:drop-shadow(0 2px 1.5px #0007)}
-.pc.sp img{inset:2%;width:96%;height:96%}
+.pc img{position:absolute;inset:-2.2%;width:104.4%;height:104.4%}   /* the shadow is in the picture, which has room around the piece */
+.pc.sp img{inset:-5.68%;width:111.36%;height:111.36%}
 .over{z-index:3;padding:2%;pointer-events:none}
 .pc.sel img{animation:sel .5s ease-in-out infinite alternate}@keyframes sel{to{transform:scale(1.13)}}
 .pc.sel::before,#cursor{content:"";position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 0 3px #fff,0 0 14px #fff8}

@@ -96,7 +96,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     for (const lv of P().LEVELS) { P().begin(lv.id, 100 + lv.id); same(lv.name); fits($('board'), lv.name); eq(qa('#goals .goal').length, P().E.goals(lv).length, lv.name + ': goals'); eq($('tTitle').textContent, lv.name.toUpperCase(), 'title'); for (let i = 0; i < 5; i++) { const m = best(); await P().tryMove(m.a, m.b); if (!game() || !$('cel').hidden) break; same(`${lv.name} move ${i + 1}`); } if (!$('cel').hidden) await click($('celMap')); if ($('card').open) await click($('cNo')); }
   });
   await t('winning: full-screen celebration, black status bar, stars and score saved, the next level opens', async () => {
-    await open(412, 883); const top = q('meta[name=theme-color]').content; eq(top, css(W.document.documentElement).getPropertyValue('--top').trim(), 'status bar matches the page');
+    await open(412, 883); const top = q('meta[name=theme-color]').content; eq(top, css(q('.top')).getPropertyValue('--top').trim(), 'status bar matches the page');
     P().begin(1, 9); game().score = 9500; P().sync(); P().hud(); const m = best(); await P().tryMove(m.a, m.b);
     ok(!$('cel').hidden, 'celebration'); eq(q('meta[name=theme-color]').content, '#000000', 'status bar'); const r = rect($('cel')); ok(r.left === 0 && r.top === 0 && Math.abs(r.width - W.innerWidth) < 1 && Math.abs(r.height - W.innerHeight) < 1, 'covers the screen');
     const b = P().S.best[1]; eq(b.stars, 3, 'stars'); eq($('celScore').textContent, b.score.toLocaleString('en-US'), 'score shown is the score saved'); eq(JSON.parse(localStorage.getItem(KEY)).best[1].score, b.score, 'saved'); eq(JSON.parse(localStorage.getItem(KEY)).game, null, 'no game left over');
@@ -144,7 +144,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     for (const fast of [true, false]) {
       await open(412, 883, st({ best: { ...won(20), 101: { score: 1, stars: 1 }, 102: { score: 1, stars: 1 }, 103: { score: 1, stars: 1 } } }), fast); eq(q('.lvl.now').dataset.id, '104', 'the last boss is next'); P().begin(104, 4); game().got.boss = 679; P().sync(); const m = best(); await P().tryMove(m.a, m.b);
       eq($('celNext').textContent, 'To the gate', 'button'); await click($('celNext')); for (let i = 0; i < 100 && (q('.lvl')?.dataset.id !== '21' || !$('warp').hidden); i++) await sleep(50);
-      eq(qa('.lvl').map(e => e.dataset.id).join(), '21,22,23,24,25,105', 'the levels of space'); eq(q('.lvl.now').dataset.id, '21', 'the first is open'); eq(qa('.lvl:not(.lock)').length, 1, 'only that'); ok($('warp').hidden && $('sub'), 'arrived'); eq(q('meta[name=theme-color]').content, css(W.document.documentElement).getPropertyValue('--top').trim(), 'status bar'); ok(P().heard.includes('gate'), 'sound');
+      eq(qa('.lvl').map(e => e.dataset.id).join(), '21,22,23,24,25,105', 'the levels of space'); eq(q('.lvl.now').dataset.id, '21', 'the first is open'); eq(qa('.lvl:not(.lock)').length, 1, 'only that'); ok($('warp').hidden && $('sub'), 'arrived'); eq(q('meta[name=theme-color]').content, css(q('.top')).getPropertyValue('--top').trim(), 'status bar'); ok(P().heard.includes('gate'), 'sound');
     }
     P().fast = true; await click($('gate')); await sleep(60); eq(qa('.lvl').length, 24, 'back in the sea'); ok($('gate').matches('.open') && $('sub'), 'the gate is open'); await click($('gate')); await sleep(60); eq(qa('.lvl').length, 6, 'and to space again');
     await open(412, 883, localStorage.getItem(KEY)); eq(qa('.lvl').length, 6, 'a reload stays in space');

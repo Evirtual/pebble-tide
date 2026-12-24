@@ -31,6 +31,16 @@ const ART = {
   boulders: s('0 0 160 90', [[34, 40, 26, 0], [96, 24, 15, 60], [128, 60, 20, 200]].map(([x, y, r, a]) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${r / 28})" style="transform-box:view-box"><path d="M-14 -26C0 -31 16 -26 23 -14C30 0 26 18 12 25C-4 31 -22 24 -27 8C-30 -8 -26 -20 -14 -26Z" fill="#7d6a86"/><path d="M-27 8C-22 24 -4 31 12 25C22 20 27 10 26 -2C16 12 -8 18 -27 8Z" fill="#54446a"/><ellipse cx="-8" cy="-8" rx="7" ry="5.500" fill="#54446a"/><ellipse cx="10" cy="-12" rx="4" ry="3" fill="#54446a"/></g>`).join('')),
   moonbed: s('0 0 400 210', `<defs><linearGradient id="mbd" gradientUnits="userSpaceOnUse" x1="0" y1="54" x2="0" y2="209"><stop offset="0" stop-color="#4b4488"/><stop offset=".52" stop-color="#443d7e"/><stop offset="1" style="stop-color:var(--nav)"/></linearGradient></defs><path d="M-1300 34C-900 6 -260 50 40 28C110 23 150 7 212 12C280 18 340 34 430 28C780 5 1200 44 1700 20V150H-1300Z" fill="#7a6fb8"/><path d="M-1300 66C-900 40 -240 76 60 57C150 51 240 58 330 62C540 71 900 40 1700 60V210H-1300Z" fill="url(#mbd)"/><g fill="#5f559e"><ellipse cx="64" cy="44" rx="17" ry="5"/><ellipse cx="212" cy="32" rx="22" ry="6"/><ellipse cx="338" cy="44" rx="14" ry="4"/></g><g fill="#2d2c62" opacity=".7"><ellipse cx="130" cy="78" rx="24" ry="6"/><ellipse cx="286" cy="84" rx="18" ry="5"/></g>`),
 };
+// Twinkling dots: each used to fade on its own inside its picture, which made the phone redo the whole page's layout
+// every frame. They now sit in three see-through copies of the picture, a third in each, and each copy fades as a whole,
+// which the graphics chip does on its own. Three phases instead of thirty-four, at the same pace.
+const twinkle = svg => {
+  const tw = [], base = svg.replace(/<circle class="tw" style="[^"]*"/g, m => (tw.push(1), '<circle class="tw-x"'));
+  if (!tw.length) return svg;
+  const open = svg.match(/^<svg[^>]*>/)[0].replace(/ class="[^"]*"/, ''), dots = [...svg.matchAll(/<circle class="tw" style="[^"]*"([^>]*)\/>/g)].map(m => `<circle${m[1]}/>`);
+  return base.replace(/<circle class="tw-x"[^>]*\/>/g, '') + [0, 1, 2].map(g => open.replace('<svg', `<svg data-tw="${g}"`) + dots.filter((_, i) => i % 3 === g).join('') + '</svg>').join('');
+};
+for (const k of ['plankton', 'stars']) ART[k] = twinkle(ART[k]);
 // Where one water ends the sea floor drops away: two banks with a gap between them, and the way down goes through the gap.
 // The banks run on past both sides for wide screens and dissolve into the deeper water below.
 const nest = (a, x, y, w, h) => ART[a].replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" `);

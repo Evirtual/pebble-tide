@@ -33,7 +33,10 @@
 .blade{transform-origin:50% 100%;animation:blade 3.4s ease-in-out infinite alternate}@keyframes blade{from{transform:skewX(-9deg)}to{transform:skewX(9deg)}}
 .ray{animation:ray 6s ease-in-out infinite alternate}@keyframes ray{to{opacity:.02;transform:translateX(26px)}}
 .paddle{transform-origin:70% 50%;animation:paddle 1.5s ease-in-out infinite alternate}@keyframes paddle{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
-.glow,.glowc,.tw{animation:glowy 2.6s ease-in-out infinite alternate}@keyframes glowy{from{opacity:.3}to{opacity:1}}.glowc{animation-name:glowb}@keyframes glowb{from{opacity:.55}to{opacity:.95}}
+.glow,.glowc,.tw{animation:glowy 2.6s ease-in-out infinite alternate}
+[data-tw]{position:absolute;left:0;top:0;width:100%;height:100%;animation:glowy 2.6s ease-in-out infinite alternate}.life svg[data-tw]{position:absolute;height:100%}[data-tw="1"]{animation-delay:-1.73s}[data-tw="2"]{animation-delay:-3.47s}
+/* things on the map that are out of sight, and Nook and the boss while a move plays out, hold still: their moving parts are inside their pictures, which costs the phone a layout every frame */
+.far,.far *,#map.scrolling svg *,#play.moving #nook *,#play.moving #bossPic svg *{animation-play-state:paused!important}@keyframes glowy{from{opacity:.3}to{opacity:1}}.glowc{animation-name:glowb}@keyframes glowb{from{opacity:.55}to{opacity:.95}}
 .bub{position:absolute;z-index:1;bottom:-20px;width:var(--s);height:var(--s);border-radius:50%;border:1.5px solid #ffffff90;background:#ffffff22;animation:bub var(--t) linear var(--d) infinite}
 @keyframes bub{0%{transform:none;opacity:0}12%{opacity:.8}50%{transform:translate(12px,-290px)}88%{opacity:.7}100%{transform:translate(-8px,-590px);opacity:0}}
 .zone:not(.seen) *{animation-play-state:paused!important}   /* waters out of sight stand still, which saves the battery */

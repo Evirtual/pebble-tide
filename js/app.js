@@ -110,14 +110,18 @@ function dress(w) {   // the pieces, the words and Nook's clothes of a world
   world = w; K = Art.world(w); T = TALK[w]; $('nook').innerHTML = Art.nook(); drawRules(); drawSky();
 }
 function drawSky() { $('sky').innerHTML = world ? Ocean.art.nebula + Ocean.art.stars : ''; $('sky').querySelectorAll('svg').forEach(s => s.setAttribute('preserveAspectRatio', 'xMidYMid slice')); }
-function look(a) { dress(AREAS[a].world); document.documentElement.dataset.area = a; document.documentElement.style.removeProperty('--top'); bar(topColour()); }
+function look(a) { dress(AREAS[a].world); document.documentElement.dataset.area = a; tintTop(''); bar(topColour()); }
+function tintTop(c) { const b = document.body, t = document.querySelector('.top'); b.classList.toggle('tinted', !!c); if (c) { b.style.setProperty('--scroll', c); t.style.setProperty('--top', c); } else { b.style.removeProperty('--scroll'); t.style.removeProperty('--top'); } }
 function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitText($('tTitle'), 9); }
 function fitText(e, min) { e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && f > min) e.style.fontSize = (f -= .5) + 'px'; }
 
 // ---------- map: the places of one world under each other, with things that live in them (ocean.js), and the gate to the other ----------
 const seen = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('seen', e.isIntersecting)));
+// While the map scrolls, the moving parts inside its pictures hold still, so the phone only has to slide the page
+let scrollT = 0; $('map').addEventListener('scroll', () => { $('map').classList.add('scrolling'); clearTimeout(scrollT); scrollT = setTimeout(() => $('map').classList.remove('scrolling'), 250); }, { passive: true });
+const near = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('far', !e.isIntersecting)), { rootMargin: '120px 0px' });
 function drawMap() {
-  const here = LEVELS.filter(l => AREAS[l.area].world === world), now = current(), stand = worldOf(now) === world ? now : here.at(-1).id, box = $('mapIn'); seen.disconnect(); box.replaceChildren();
+  const here = LEVELS.filter(l => AREAS[l.area].world === world), now = current(), stand = worldOf(now) === world ? now : here.at(-1).id, box = $('mapIn'); seen.disconnect(); near.disconnect(); box.replaceChildren();
   AREAS.forEach((a, n) => {
     if (a.world !== world) return;
     const lv = LEVELS.filter(l => l.area === n), got = lv.reduce((t, l) => t + (S.best[l.id]?.stars || 0), 0);
@@ -135,7 +139,7 @@ function drawMap() {
       tr.append(b);
       if (l.id === stand) { const d = el('', Ocean.own(Art.nook())); d.id = 'sub'; d.style.left = x + '%'; d.style.top = y + 'px'; tr.append(d); }
     });
-    box.append(z); seen.observe(z);
+    box.append(z); seen.observe(z); z.querySelectorAll('.life:not(.swim),.lvl').forEach(e => near.observe(e));
     if (n === area(here.at(-1).id)) {
       const p = document.createElement('p'); p.className = 'mapend';
       p.textContent = !world ? (gateOpen() ? 'The gate is open. Tap it to go through.' : 'A gate on the sea floor. It opens when Old Lanternjaw is beaten.') : LEVELS.every(l => S.best[l.id]) ? 'You have cleared every level and beaten every boss. There are no more for now.' : 'Five levels and one boss in space so far. This is where the map ends for now.';
@@ -192,7 +196,7 @@ function walk(id) {
 const starSum = () => Object.values(S.best).reduce((a, b) => a + b.stars, 0);
 function goMap(at) {
   at ||= worldOf(current()) && !S.through ? 104 : current();   // the first time to space goes through the gate
-  epoch++; screen = 'map'; busy = false; stopNudge();
+  epoch++; screen = 'map'; busy = false; $('play').classList.remove('moving'); stopNudge();
   $('play').hidden = true; $('map').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = true;
   look(area(at)); title('PEBBLE TIDE');   // the stars are counted place by place on the map, and in all under Stats
   drawMap(); paintSea();
@@ -207,7 +211,7 @@ function tint() {   // scrolling down the map goes from the sunset into the deep
   if (+document.documentElement.dataset.area !== a) look(a);
   const under = document.querySelector('.top').getBoundingClientRect().bottom;   // a sign fades away whole, it is never cut by the header
   document.querySelectorAll('.zone h2,.zone h2+p,.zone .zst').forEach(e => { e.style.opacity = Math.max(0, Math.min(1, (e.getBoundingClientRect().top - under - 4) / 26)).toFixed(2); });
-  if (depth.length) { const c = barAt($('map').scrollTop + 20); document.documentElement.style.setProperty('--top', c); if ($('cel').hidden && !document.querySelector('dialog[open]')) bar(c); }
+  if (depth.length) { const c = barAt($('map').scrollTop + 20); tintTop(c); if ($('cel').hidden && !document.querySelector('dialog[open]')) bar(c); }
 }
 $('map').addEventListener('scroll', tint, { passive: true });
 
@@ -255,7 +259,7 @@ function begin(id, seed) {
   save(); enter();
 }
 function enter() {
-  epoch++; screen = 'play'; busy = false; sel = -1;
+  epoch++; screen = 'play'; busy = false; $('play').classList.remove('moving'); sel = -1;
   const lv = LV();
   $('map').hidden = true; $('play').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = false;
   look(area(lv.id)); title(lv.name.toUpperCase(), lv.label);
@@ -299,7 +303,7 @@ function pc(p, i) {
   let e = pcs.get(p.id ?? p.i);
   if (!e) { e = el('pc', '<img alt="">'); pcs.set(p.id ?? p.i, e); $('board').append(e); }
   const key = `${p.k}${p.s}${p.b || ''}`;
-  if (e.dataset.key !== key) { e.dataset.key = key; e.className = 'pc' + (p.s ? ` sp s-${p.s}` : ''); e.firstChild.src = Art.piece(p); }
+  if (e.dataset.key !== key) { e.dataset.key = key; e.className = 'pc' + (p.s ? ` sp s-${p.s}` : ''); e.firstChild.src = Art.onBoard(p); }
   if (i !== undefined) at(e, i);
   return e;
 }
@@ -352,7 +356,7 @@ async function power(p) {
   const g = S.game; if (!g || screen !== 'play' || g.over || busy) return;
   const lv = LV(), mine = epoch, r = E.usePower(g, lv, p);
   if (!r.ok) { SND.nope(); say(`${PNAME[p][0]} fills up as you clear pieces. ${num(Math.max(0, E.POWER[p].need - g.charge[p]))} to go.`); return; }
-  busy = true; pick(-1); stopNudge(); told[p] = 0;
+  busy = true; $('play').classList.add('moving'); pick(-1); stopNudge(); told[p] = 0;
   SND.power(); nook('hop'); say(`${PNAME[p][0]}: ${PNAME[p][1]}.`); drawPowers(); pop($('p-' + p));
   await playOut(g, lv, r, mine);
 }
@@ -562,13 +566,13 @@ async function tryMove(a, b) {
     if (e && !calm()) e.firstChild.animate([{ transform: 'none' }, { transform: 'translateX(8%)' }, { transform: 'translateX(-8%)' }, { transform: 'none' }], { duration: 200 });
     return;
   }
-  busy = true; pick(-1); stopNudge(); nook('');
+  busy = true; $('play').classList.add('moving'); pick(-1); stopNudge(); nook('');
   const ea = pcs.get(st.c[a].p.i), eb = pcs.get(st.c[b].p.i), ta = ea.style.transform, tb = eb.style.transform;
   const r = E.swap(st, lv, a, b);
   if (!r.ok) {
     SND.nope(); say('Those two make no line.');
     if (!calm()) { ea.animate([{ transform: ta }, { transform: tb }, { transform: ta }], { duration: 300, easing: 'ease-in-out' }); eb.animate([{ transform: tb }, { transform: ta }, { transform: tb }], { duration: 300, easing: 'ease-in-out' }); }
-    await sleep(300); if (mine === epoch) { busy = false; restNudge(); } return;
+    await sleep(300); if (mine === epoch) { busy = false; $('play').classList.remove('moving'); restNudge(); } return;
   }
   await playOut(st, lv, r, mine, async () => {
     SND.swap();
@@ -599,7 +603,7 @@ async function playOut(st, lv, r, mine, first) {
   else if (first && st.moves === 5) say('Five moves left.'); else if (r.chain > 3) say('That was some wave!');
   for (const p in E.POWER) if (st.charge[p] >= E.POWER[p].need && !(told[p] >= E.POWER[p].need)) { SND.ready(); pop($('p-' + p)); if (!saveFailed) say(`${PNAME[p][0]} is ready. Tap it when you like.`); }
   told = { ...st.charge };
-  busy = false; restNudge();
+  busy = false; $('play').classList.remove('moving'); restNudge();
 }
 function lost(lv, list) {
   nook('sad'); SND.lose();
