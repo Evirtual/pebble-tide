@@ -129,7 +129,7 @@ function drawMap() {
       const b = document.createElement('button'), best = S.best[l.id], ok = open(l.id), [x, y] = Ocean.NODES[n][i];
       b.className = 'lvl' + (l.boss ? ' boss' : '') + (ok ? '' : ' lock') + (l.id === now && ok && !best ? ' now' : ''); b.dataset.id = l.id;
       b.style.left = x + '%'; b.style.top = y - (l.boss ? 52 : 31) + 'px';
-      b.innerHTML = `<span class="stone">${l.boss ? Ocean.boss(n) : l.id}</span><span class="st">${best ? [1, 2, 3].map(q => `<img src="${Art.star(q <= best.stars)}" alt="">`).join('') : ''}</span>`;
+      b.innerHTML = `<span class="stone"${l.boss && best ? ' data-mood="sleep"' : ''}>${l.boss ? Ocean.boss(n) : l.id}</span><span class="st">${best ? [1, 2, 3].map(q => `<img src="${Art.star(q <= best.stars)}" alt="">`).join('') : ''}</span>`;
       b.setAttribute('aria-label', `${l.label}, ${l.name}${best ? `, ${plural(best.stars, 'star')}` : ok ? '' : ', not open yet'}`);
       b.onclick = () => { SND.tap(); ok ? askLevel(l.id) : lockedNote(l.id); };
       tr.append(b);
@@ -262,7 +262,7 @@ function enter() {
   $('boss').hidden = !lv.boss; if (lv.boss) $('bossPic').innerHTML = Ocean.boss(lv.area);
   told = { ...S.game.charge };
   cur = S.game.c.findIndex(c => c.p);
-  build(); sync(); hud(true); fit();   // the panel first: three goals make it taller, and the board gets the room that is left
+  build(); sync(); hud(true); fit(); setMood(baseMood());   // the panel first: three goals make it taller, and the board gets the room that is left
   say(lv.tip, true); arrive(); restNudge();
 }
 function fit() {
@@ -423,6 +423,18 @@ function flyToGoal(e, i, type, k) {   // what a goal asks for flies up to it
 }
 
 // ---------- playing a move back, step by step ----------
+// A boss's face: calm until something happens. A hit hurts, a move that misses it makes it smug, it gets angry the move
+// before it strikes and while it does, worried when it is nearly beaten, and it falls asleep when it is.
+let moodT = 0;
+function baseMood() {
+  if (!shown?.boss) return ''; const n = LV().goal.boss, left = n - shown.got.boss;
+  return left <= 0 ? 'sleep' : left <= n * .3 ? 'worry' : shown.boss.wait === 1 ? 'angry' : '';
+}
+function setMood(m, ms) {
+  clearTimeout(moodT); moodT = 0; const e = $('bossPic');
+  if (m) e.dataset.mood = m; else delete e.dataset.mood;
+  if (ms) moodT = setTimeout(() => { moodT = 0; setMood(baseMood()); }, ms);
+}
 async function play(steps, mine) {
   for (const s of steps) {
     if (mine !== epoch) return false;
@@ -495,7 +507,7 @@ async function play(steps, mine) {
       if (s.made.some(m => m.from)) SND.made();
       if (!toldStone && s.made.some(m => m.s === 'k')) { toldStone = true; say('A skipping stone! Use it in a line to send it hopping.'); }
       shown.score += s.pts; s.gone.forEach(g => { if (g.k >= 0) shown.got.k[g.k]++; }); shown.got.sand += s.sand.length; shown.got.rock += s.rocks.filter(q => !q.n).length;
-      if (shown.boss && s.dmg) { shown.got.boss += s.dmg; SND.hurt(); if (!calm()) $('bossPic').animate([{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-5deg)', filter: 'brightness(1.9)' }, { transform: 'translateX(6px) rotate(4deg)' }, { transform: 'none' }], { duration: 260 }); }
+      if (shown.boss && s.dmg) { shown.got.boss += s.dmg; SND.hurt(); setMood(shown.got.boss >= LV().goal.boss ? 'sleep' : 'hurt', 650); if (!calm()) $('bossPic').animate([{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-5deg)', filter: 'brightness(1.9)' }, { transform: 'translateX(6px) rotate(4deg)' }, { transform: 'none' }], { duration: 260 }); }
       hud();
       const m = s.gone[Math.floor(s.gone.length / 2)]; if (m) plus(m.i, s.pts);
       const w = T.words[Math.min(s.chain, T.words.length - 1)]; if (w && s.chain > 2) { shout(w); nook('hop'); } else if (s.combo || s.made.length) nook('hop');
@@ -524,12 +536,12 @@ async function play(steps, mine) {
       shown.got.bottle += s.got.length; shown.score += s.pts; hud(); await sleep(420);
     }
     if (s.t === 'strike') {
-      SND.roar(); say(`${LV().name} strikes back! Its weak spot is now ${K[s.weak].many}.`); shown.boss = { ...S.game.boss };
+      SND.roar(); setMood('angry'); say(`${LV().name} strikes back! Its weak spot is now ${K[s.weak].many}.`); shown.boss = { ...S.game.boss };
       if (!calm()) { $('bossPic').animate([{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.12)', offset: .35 }, { transform: 'translateY(26px) scale(1.25)', offset: .55 }, { transform: 'none' }], { duration: 620, easing: 'ease-in-out' }); await sleep(330); if (mine !== epoch) return false; quake(); }
       s.nets.forEach(i => { ground(i, cells[i].sn, 0, 1); splash(i, T.col.net, 7); });
       s.sand.forEach(q => { ground(q.i, q.n, 0, 0); splash(q.i, T.col.sand, 7); });
       s.rocks.forEach(q => { const e = pcs.get(q.id); pcs.delete(q.id); e?.remove(); ground(q.i, cells[q.i].sn, 1, 0); splash(q.i, T.col.rock, 9); });
-      hud(); await sleep(380);
+      hud(); setMood('smug', 1300); await sleep(380);
     }
     if (s.t === 'shuffle') {
       say(T.stir); SND.tide();
@@ -562,7 +574,7 @@ async function tryMove(a, b) {
     SND.swap();
     ea.style.transform = tb; eb.style.transform = ta;
     if (!calm()) { const o = { duration: 170, easing: 'ease-in-out' }; ea.animate([{ transform: ta }, { transform: tb }], o); eb.animate([{ transform: tb }, { transform: ta }], o); }
-    shown.moves--; if (shown.boss) shown.boss.wait = Math.max(0, shown.boss.wait - 1); hud(); await sleep(170);
+    shown.moves--; if (shown.boss) { shown.boss.wait = Math.max(0, shown.boss.wait - 1); if (!moodT) setMood(baseMood()); } hud(); await sleep(170);
   });
 }
 // After a move or a helper: save, play the steps back, then the win, the loss or the next turn
@@ -575,8 +587,10 @@ async function playOut(st, lv, r, mine, first) {
     end = { fin, stars };
   }
   const save1 = S.game; if (st.over) S.game = null; save(); S.game = save1;   // on screen until it has played out
+  const hp = shown?.boss ? shown.got.boss : -1;
   if (first) await first();
   if (mine !== epoch || !await play(r.steps, mine)) return;
+  if (hp >= 0) { if (st.over === 'won') setMood('sleep'); else if (shown.got.boss === hp && !moodT) setMood('smug', 1100); }
   if (end) { say('Every goal reached!'); nook('hop'); await sleep(350); if (mine !== epoch || !await play(end.fin, mine)) return; }
   sync(); hud(); drawPowers();
   if (st.over === 'won') { await sleep(400); if (mine !== epoch) return; S.game = null; return celebrate(lv, st.score, end.stars, before); }
@@ -589,7 +603,7 @@ async function playOut(st, lv, r, mine, first) {
 }
 function lost(lv, list) {
   nook('sad'); SND.lose();
-  card({ kick: `${lv.label}, ${lv.name}`, head: 'Out of moves', scene: lv.boss ? Ocean.boss(lv.area) : `<div class="who sad">${Ocean.own(Art.nook())}</div>`, at: lv.area, goals: goalLines(lv, list.filter(g => g.left).map(g => ({ ...g, n: g.left }))),
+  card({ kick: `${lv.label}, ${lv.name}`, head: 'Out of moves', scene: lv.boss ? `<div data-mood="smug" style="display:contents">${Ocean.boss(lv.area)}</div>` : `<div class="who sad">${Ocean.own(Art.nook())}</div>`, at: lv.area, goals: goalLines(lv, list.filter(g => g.left).map(g => ({ ...g, n: g.left }))),
     note: 'That is what was still to do. Try as often as you like.', yes: 'Try again', no: 'Map', onYes: () => begin(lv.id), onNo: () => goMap(lv.id) });
 }
 

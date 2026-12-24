@@ -82,8 +82,12 @@ function trail(n) {
 }
 
 // ---------- bosses ----------
+// Every boss has a body and a face. The face comes in moods; the page shows one by data-mood on something around it:
+// none for calm, then hurt, angry, smug, worry and sleep. A boss starts calm and only shows feelings when something happens.
 const eye = (x, y, r, look = 0) => `<g class="beye"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x + look}" cy="${y + r * .15}" r="${r * .52}" fill="#1a1030"/><circle cx="${x + look - r * .18}" cy="${y - r * .1}" r="${r * .16}" fill="#fff"/></g>`;
-const brow = (x, y, w, up) => `<path d="M${x - w} ${y + up}L${x + w} ${y - up}" stroke="#1a1030" stroke-width="5" stroke-linecap="round"/>`;
+const INK = '#1a1030';
+const line = (d, w = 5, col = INK) => `<path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const brow = (x, y, w, up, k = 5) => line(`M${x - w} ${y + up}L${x + w} ${y - up}`, k);
 // A mouth with teeth that grow out of its lips: they follow both curves, are cut to the mouth, and the lips cover their roots
 const jaws = (() => {
   const A = [25, 68], B = [104, 70], up = [64, 60], low = [66, 122], on = (c, t) => [0, 1].map(i => (1 - t) ** 2 * A[i] + 2 * t * (1 - t) * c[i] + t * t * B[i]);
@@ -91,19 +95,56 @@ const jaws = (() => {
   const d = `M${A}Q${up} ${B}Q${low} ${A}Z`;
   return `<clipPath id="maw"><path d="${d}"/></clipPath><path d="${d}" fill="#12082a"/><g clip-path="url(#maw)"><ellipse cx="66" cy="99" rx="24" ry="9" fill="#a83a6a"/>${row(low, 6, 12, -1, .5)}${row(up, 7, 17, 1, .5)}</g><path d="${d}" fill="none" stroke="#5c6ac0" stroke-width="5" stroke-linejoin="round"/>`;
 })();
+// the parts of a face, by mood. side is -1 for an eye on the left of the face, 1 on the right
+const EYES = {
+  calm: (x, y, r, side) => eye(x, y, r, -side * r * .12),
+  hurt: (x, y, r, side) => line(`M${x + side * r * .55} ${y - r * .6}L${x - side * r * .5} ${y}L${x + side * r * .55} ${y + r * .6}`, r * .36),
+  angry: (x, y, r, side) => `<ellipse cx="${x}" cy="${y + r * .18}" rx="${r}" ry="${r * .74}" fill="#fff"/><circle cx="${x - side * r * .1}" cy="${y + r * .28}" r="${r * .44}" fill="${INK}"/><circle cx="${x - side * r * .24}" cy="${y + r * .14}" r="${r * .13}" fill="#fff"/>`,
+  smug: (x, y, r, side) => `<path d="M${x - r} ${y}A${r} ${r * .82} 0 0 0 ${x + r} ${y}Z" fill="#fff"/><circle cx="${x + r * .38}" cy="${y + r * .3}" r="${r * .4}" fill="${INK}"/>${line(`M${x - r - 1} ${y}H${x + r + 1}`, r * .3)}`,
+  worry: (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r * 1.06}" fill="#fff"/><circle cx="${x}" cy="${y + r * .22}" r="${r * .3}" fill="${INK}"/><circle cx="${x - r * .08}" cy="${y + r * .12}" r="${r * .1}" fill="#fff"/>`,
+  sleep: (x, y, r) => line(`M${x - r * .8} ${y + r * .05}Q${x} ${y + r * .8} ${x + r * .8} ${y + r * .05}`, r * .32),
+};
+const BROWS = {
+  calm: () => '',
+  hurt: (x, y, w, side) => brow(x, y - 5, w, -3 * side),
+  angry: (x, y, w, side) => brow(x, y + 4, w, 6 * side, 6),
+  smug: (x, y, w, side) => side < 0 ? line(`M${x - w} ${y + 1}Q${x} ${y - 9} ${x + w} ${y}`) : brow(x, y + 5, w, 0),
+  worry: (x, y, w, side) => brow(x, y - 3, w, -5 * side),
+  sleep: () => '',
+};
+const MOUTHS = {
+  calm: (x, y, w, col) => line(`M${x - w * .28} ${y}Q${x} ${y + w * .1} ${x + w * .28} ${y}`, 4.5, col),
+  hurt: (x, y, w, col) => `<ellipse cx="${x}" cy="${y + 2}" rx="${w * .3}" ry="${w * .36}" fill="${col}"/><ellipse cx="${x}" cy="${y + 2 + w * .2}" rx="${w * .17}" ry="${w * .1}" fill="#e2557a"/>`,
+  angry: (x, y, w, col) => `<rect x="${x - w * .48}" y="${y - w * .17}" width="${w * .96}" height="${w * .34}" rx="${w * .1}" fill="${col}"/><rect x="${x - w * .4}" y="${y - w * .1}" width="${w * .8}" height="${w * .2}" rx="${w * .04}" fill="#fff"/>${range(4).map(i => `<path d="M${(x - w * .4 + w * .16 * (i + 1)).toFixed(1)} ${y - w * .1}v${w * .2}" stroke="${col}" stroke-width="1.6"/>`).join('')}`,
+  smug: (x, y, w, col) => line(`M${x - w * .42} ${y}Q${x} ${y + w * .26} ${x + w * .46} ${y - w * .2}`, 4.5, col),
+  worry: (x, y, w, col) => line(`M${x - w * .42} ${y + 1}Q${x - w * .21} ${y - w * .14} ${x} ${y + 1}T${x + w * .42} ${y + 1}`, 4, col),
+  sleep: (x, y, w, col) => `<ellipse cx="${x}" cy="${y + 1}" rx="${w * .11}" ry="${w * .14}" fill="${col}"/>`,
+};
+const ZZZ = `<g class="zzz">${[[122, 14, 7], [134, 0, 9], [148, -14, 11]].map(([x, y, k], i) => `<path style="--i:${i}" d="M${x} ${y}h${k}l-${k} ${k}h${k}" stroke="#e9f6ff" stroke-width="${2 + k / 6}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</g>`;
+const SWEAT = (x, y) => `<path d="M${x} ${y}q5 8 0 11q-5 -3 0 -11Z" fill="#bfefff" stroke="#5ab8e0" stroke-width="1.2"/>`;
+const face = (f, m) => {
+  const [cx] = f.eyes.length > 1 ? [(f.eyes[0][0] + f.eyes[1][0]) / 2] : [999];
+  return f.eyes.map(([x, y, r]) => { const side = x < cx ? -1 : 1; return EYES[m](x, y, r, side) + BROWS[m](x, f.brow, r, side); }).join('')
+    + (f.mouth ? MOUTHS[m](...f.mouth) : '') + (m === 'worry' ? SWEAT(...f.sweat) : '') + (m === 'sleep' ? (f.z ? `<g transform="translate(${f.z})">${ZZZ}</g>` : ZZZ) : '');
+};
+const MOODS = ['calm', 'hurt', 'angry', 'smug', 'worry', 'sleep'];
 const BOSS = [
-  // Big Puff, a pufferfish in a very bad mood
-  `<defs>${G('b0', '#fff2b8', '#f2b13c', '#b35f12')}</defs>${range(16).map(i => { const a = i / 16 * Math.PI * 2; return `<path d="M${(80 + 44 * Math.cos(a - .13)).toFixed(1)} ${(62 + 40 * Math.sin(a - .13)).toFixed(1)}L${(80 + 61 * Math.cos(a)).toFixed(1)} ${(62 + 56 * Math.sin(a)).toFixed(1)}L${(80 + 44 * Math.cos(a + .13)).toFixed(1)} ${(62 + 40 * Math.sin(a + .13)).toFixed(1)}Z" fill="#d9822a"/>`; }).join('')}<g class="fin l"><path d="M34 62Q8 44 10 66Q8 84 36 74Z" fill="#e58a2c"/></g><g class="fin r"><path d="M126 62Q152 44 150 66Q152 84 124 74Z" fill="#e58a2c"/></g><ellipse cx="80" cy="62" rx="50" ry="45" fill="url(#b0)"/><clipPath id="tum"><ellipse cx="80" cy="62" rx="50" ry="45"/></clipPath><ellipse cx="80" cy="108" rx="44" ry="24" fill="#fff3d0" opacity=".85" clip-path="url(#tum)"/>${eye(60, 52, 13, 2)}${eye(100, 52, 13, -2)}${brow(60, 35, 13, -5)}${brow(100, 35, 13, 5)}<path d="M66 82Q80 72 94 82Q80 92 66 82Z" fill="#7a2a10"/><path d="M75 78H85V83H75Z" fill="#fff"/>`,
-  // Duke Ray, who thinks the sand is his
-  `<defs>${G('b1', '#e6d6b4', '#a8875a', '#5a4022')}</defs><path class="btail" d="M80 92Q88 112 76 120" stroke="#7a5c36" stroke-width="7" fill="none" stroke-linecap="round"/><g class="fin l"><path d="M80 18Q40 22 4 70Q38 70 80 98Z" fill="url(#b1)"/></g><g class="fin r"><path d="M80 18Q120 22 156 70Q122 70 80 98Z" fill="url(#b1)"/></g><path d="M80 14Q108 24 104 62Q98 94 80 100Q62 94 56 62Q52 24 80 14Z" fill="url(#b1)"/>${[[34, 58], [46, 46], [126, 58], [114, 46], [28, 66], [132, 66]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#fff0c8" opacity=".7"/>`).join('')}${eye(66, 49, 11, 2)}${eye(94, 49, 11, -2)}${brow(66, 34, 11, -4)}${brow(94, 34, 11, 4)}<path d="M66 75Q80 67 94 75" stroke="#3a2610" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M60 25L61 5L71 14L80 0L89 14L99 5L100 25Q80 16 60 25Z" fill="#ffd257" stroke="#a8620e" stroke-width="2" stroke-linejoin="round"/><path d="M61 20Q80 11 99 20" fill="none" stroke="#fff0b0" stroke-width="2.5"/><circle cx="80" cy="10" r="2.6" fill="#e8425c"/>`,
+  // Big Puff, a pufferfish who takes everything personally
+  { body: `<defs>${G('b0', '#fff2b8', '#f2b13c', '#b35f12')}</defs>${range(16).map(i => { const a = i / 16 * Math.PI * 2; return `<path d="M${(80 + 44 * Math.cos(a - .13)).toFixed(1)} ${(62 + 40 * Math.sin(a - .13)).toFixed(1)}L${(80 + 61 * Math.cos(a)).toFixed(1)} ${(62 + 56 * Math.sin(a)).toFixed(1)}L${(80 + 44 * Math.cos(a + .13)).toFixed(1)} ${(62 + 40 * Math.sin(a + .13)).toFixed(1)}Z" fill="#d9822a"/>`; }).join('')}<g class="fin l"><path d="M34 62Q8 44 10 66Q8 84 36 74Z" fill="#e58a2c"/></g><g class="fin r"><path d="M126 62Q152 44 150 66Q152 84 124 74Z" fill="#e58a2c"/></g><ellipse cx="80" cy="62" rx="50" ry="45" fill="url(#b0)"/><clipPath id="tum"><ellipse cx="80" cy="62" rx="50" ry="45"/></clipPath><ellipse cx="80" cy="108" rx="44" ry="24" fill="#fff3d0" opacity=".85" clip-path="url(#tum)"/>`,
+    eyes: [[60, 52, 13], [100, 52, 13]], brow: 35, mouth: [80, 82, 30, '#7a2a10'], sweat: [118, 30] },
+  // Duke Ray, who thinks the sand is his: a wide head with his eyes far apart, the way a ray's are
+  { body: `<defs>${G('b1', '#e6d6b4', '#a8875a', '#5a4022')}</defs><path class="btail" d="M80 92Q88 112 76 120" stroke="#7a5c36" stroke-width="7" fill="none" stroke-linecap="round"/><g class="fin l"><path d="M80 18Q40 22 4 70Q38 70 80 98Z" fill="url(#b1)"/></g><g class="fin r"><path d="M80 18Q120 22 156 70Q122 70 80 98Z" fill="url(#b1)"/></g><path d="M80 14Q116 22 112 58Q104 92 80 100Q56 92 48 58Q44 22 80 14Z" fill="url(#b1)"/>${[[34, 58], [40, 48], [126, 58], [120, 48], [26, 66], [134, 66]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#fff0c8" opacity=".7"/>`).join('')}<ellipse cx="80" cy="78" rx="18" ry="8" fill="#fff0c8" opacity=".35"/><path d="M60 25L61 5L71 14L80 0L89 14L99 5L100 25Q80 16 60 25Z" fill="#ffd257" stroke="#a8620e" stroke-width="2" stroke-linejoin="round"/><path d="M61 20Q80 11 99 20" fill="none" stroke="#fff0b0" stroke-width="2.5"/><circle cx="80" cy="10" r="2.6" fill="#e8425c"/>`,
+    eyes: [[62, 48, 10.5], [98, 48, 10.5]], brow: 34, mouth: [80, 74, 26, '#3a2610'], sweat: [112, 28] },
   // Baron Ink, an octopus with a hat
-  `<defs>${G('b2', '#ffc6e0', '#c9447f', '#6a1448')}</defs>${[[44, 'l'], [60, 'l'], [100, 'r'], [116, 'r']].map(([x, c], i) => `<g class="fin ${c}"><path d="M${x} 74Q${x + (x < 80 ? -26 : 26)} 88 ${x + (x < 80 ? -20 : 20) * (i % 3 ? .6 : 1.3)} 116" stroke="#b23a70" stroke-width="13" fill="none" stroke-linecap="round"/></g>`).join('')}<path d="M72 80Q66 104 74 116M88 80Q94 104 86 116" stroke="#9a2c60" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M80 22C112 22 124 48 116 72C110 92 50 92 44 72C36 48 48 22 80 22Z" fill="url(#b2)"/><path d="M42 27Q80 40 118 27L112 21H48Z" fill="#241a3e"/><path d="M56 22L59 -4H101L104 22Q80 28 56 22Z" fill="#352857"/><path d="M57 15Q80 21 103 15L104 22Q80 28 56 22Z" fill="#ffd257"/>${eye(65, 52, 12, 2)}${eye(95, 52, 12, -2)}<circle cx="95" cy="52" r="15" fill="none" stroke="#ffd257" stroke-width="3"/>${brow(65, 37, 11, -4)}<path d="M66 76Q80 68 94 76" stroke="#4a0c30" stroke-width="5" fill="none" stroke-linecap="round"/>`,
-  // Old Lanternjaw, from where no light comes down
-  `<defs>${G('b3', '#8a9be0', '#3a4590', '#141a48')}${G('lamp', '#ffffff', '#b8ffe8', '#3ad0a8')}</defs><path d="M96 30Q104 -4 66 -2Q46 0 42 14" stroke="#4a56a8" stroke-width="5" fill="none" stroke-linecap="round"/><g class="lampg"><circle cx="41" cy="20" r="18" fill="#7af0d0" opacity=".28"/><circle cx="41" cy="20" r="9" fill="url(#lamp)"/></g><g class="fin r"><path d="M130 60Q160 30 156 62Q162 92 130 78Z" fill="#4a56a8"/></g><path d="M20 66C22 34 60 22 96 28C128 34 142 54 136 76C130 104 96 114 66 110C36 106 18 92 20 66Z" fill="url(#b3)"/>${jaws}${eye(66, 44, 12, -3)}${brow(66, 29, 12, -4)}<circle cx="112" cy="60" r="4" fill="#7af0d0" opacity=".8"/><circle cx="122" cy="72" r="3" fill="#7af0d0" opacity=".8"/><circle cx="108" cy="78" r="3" fill="#7af0d0" opacity=".8"/>`,
-];
-BOSS.push(
+  { body: `<defs>${G('b2', '#ffc6e0', '#c9447f', '#6a1448')}</defs>${[[44, 'l'], [60, 'l'], [100, 'r'], [116, 'r']].map(([x, c], i) => `<g class="fin ${c}"><path d="M${x} 74Q${x + (x < 80 ? -26 : 26)} 88 ${x + (x < 80 ? -20 : 20) * (i % 3 ? .6 : 1.3)} 116" stroke="#b23a70" stroke-width="13" fill="none" stroke-linecap="round"/></g>`).join('')}<path d="M72 80Q66 104 74 116M88 80Q94 104 86 116" stroke="#9a2c60" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M80 22C112 22 124 48 116 72C110 92 50 92 44 72C36 48 48 22 80 22Z" fill="url(#b2)"/><path d="M42 27Q80 40 118 27L112 21H48Z" fill="#241a3e"/><path d="M56 22L59 -4H101L104 22Q80 28 56 22Z" fill="#352857"/><path d="M57 15Q80 21 103 15L104 22Q80 28 56 22Z" fill="#ffd257"/>`,
+    eyes: [[65, 52, 12], [95, 52, 12]], brow: 38, mouth: [80, 75, 28, '#4a0c30'], sweat: [116, 40], over: `<circle cx="95" cy="52" r="15" fill="none" stroke="#ffd257" stroke-width="3"/>` },
+  // Old Lanternjaw, from where no light comes down: his jaws never close, so only his eye and brow show how he feels
+  { body: `<defs>${G('b3', '#8a9be0', '#3a4590', '#141a48')}${G('lamp', '#ffffff', '#b8ffe8', '#3ad0a8')}</defs><path d="M96 30Q104 -4 66 -2Q46 0 42 14" stroke="#4a56a8" stroke-width="5" fill="none" stroke-linecap="round"/><g class="lampg"><circle cx="41" cy="20" r="18" fill="#7af0d0" opacity=".28"/><circle cx="41" cy="20" r="9" fill="url(#lamp)"/></g><g class="fin r"><path d="M130 60Q160 30 156 62Q162 92 130 78Z" fill="#4a56a8"/></g><path d="M20 66C22 34 60 22 96 28C128 34 142 54 136 76C130 104 96 114 66 110C36 106 18 92 20 66Z" fill="url(#b3)"/>${jaws}<circle cx="112" cy="60" r="4" fill="#7af0d0" opacity=".8"/><circle cx="122" cy="72" r="3" fill="#7af0d0" opacity=".8"/><circle cx="108" cy="78" r="3" fill="#7af0d0" opacity=".8"/>`,
+    eyes: [[66, 44, 12]], brow: 29, sweat: [92, 30] },
   // Grumblemoon: somebody landed on him and left a flag
-  `<defs>${G('b4', '#fffbe8', '#cdbfe0', '#5a4a8c')}<clipPath id="grin"><path d="M52 84Q80 70 108 84Q104 100 80 101Q56 100 52 84Z"/></clipPath></defs><path d="M106 26L122 -4" stroke="#e9ecf7" stroke-width="4" stroke-linecap="round"/><path d="M121 -3Q134 -6 146 4Q134 6 128 14Q121 8 114.500 9Z" fill="#ff7a6a"/><circle cx="80" cy="64" r="52" fill="url(#b4)"/>${[[44, 78, 8], [112, 96, 7], [120, 60, 9], [58, 22, 8], [84, 20, 4], [38, 52, 5]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .8}" fill="#8f7fb8" opacity=".7"/><path d="M${x - r} ${y + 1}A${r} ${r * .8} 0 0 0 ${x + r} ${y + 1}" stroke="#fffbe8" stroke-width="2" fill="none" opacity=".8"/>`).join('')}<path d="M52 84Q80 70 108 84Q104 100 80 101Q56 100 52 84Z" fill="#2a1a4e"/><g clip-path="url(#grin)"><path d="M58 70H70V88H58ZM90 70H102V88H90ZM74 104V92H86V104Z" fill="#fffbe8"/></g><path d="M52 84Q80 70 108 84Q104 100 80 101Q56 100 52 84Z" fill="none" stroke="#7a69a8" stroke-width="4" stroke-linejoin="round"/>${eye(62, 54, 13, 2)}${eye(98, 54, 13, -2)}${brow(62, 37, 13, -5)}${brow(98, 37, 13, 5)}`);
+  { body: `<defs>${G('b4', '#fffbe8', '#cdbfe0', '#5a4a8c')}</defs><path d="M106 26L122 -4" stroke="#e9ecf7" stroke-width="4" stroke-linecap="round"/><path d="M121 -3Q134 -6 146 4Q134 6 128 14Q121 8 114.500 9Z" fill="#ff7a6a"/><circle cx="80" cy="64" r="52" fill="url(#b4)"/>${[[44, 78, 8], [112, 96, 7], [120, 60, 9], [58, 22, 8], [84, 20, 4], [38, 52, 5]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .8}" fill="#8f7fb8" opacity=".7"/><path d="M${x - r} ${y + 1}A${r} ${r * .8} 0 0 0 ${x + r} ${y + 1}" stroke="#fffbe8" stroke-width="2" fill="none" opacity=".8"/>`).join('')}`,
+    eyes: [[62, 54, 13], [98, 54, 13]], brow: 37, mouth: [80, 86, 38, '#2a1a4e'], sweat: [122, 34], z: [-124, 18] },
+];
 // The gate: a ring of stones with a way through in it, dark until the last boss of a world is beaten
 const gate = open => { const st = range(11).map(i => { const a = Math.PI * (1.18 - i * .136), x = 80 + 58 * Math.cos(a), y = 78 - 58 * Math.sin(a); return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(90 - a * 180 / Math.PI).toFixed(0)})" style="transform-box:view-box"><path d="M-11 -11Q0 -15 11 -11Q14 0 10 11Q0 13 -10 11Q-14 0 -11 -11Z" fill="${i % 2 ? '#8fa3c4' : '#7388ad'}"/><path d="M-8 -9Q0 -12 8 -9" stroke="#dbe6fa" stroke-width="2.500" stroke-linecap="round" fill="none"/><circle r="3.200" cy="2" fill="${open ? '#7af0d0' : '#4a5a7c'}"/></g>`; }).join('');
   const arms = range(4).map(i => `<path d="M80 60C100 60 108 80 98 96C90 108 66 114 46 102" transform="rotate(${i * 90} 80 78)" stroke="${i % 2 ? '#7af0d0' : '#c78bff'}" stroke-width="7" stroke-linecap="round" fill="none" opacity=".85"/>`).join('');
@@ -111,7 +152,7 @@ const gate = open => { const st = range(11).map(i => { const a = Math.PI * (1.18
 // every copy on a page gets its own gradient names, or a hidden copy could take the colours of a visible one
 let copies = 0;
 const own = html => { const n = ++copies; return html.replace(/(id="|url\(#)(\w+)/g, `$1$2_${n}`); };
-const boss = n => own(s('-2 -8 164 132', BOSS[n], 'bossart'));
+const boss = n => { const f = BOSS[n]; return own(s('-2 -8 164 132', f.body + MOODS.map(m => `<g class="mood m-${m}">${face(f, m)}</g>`).join('') + (f.over || ''), 'bossart')); };
 // a small picture of a level's board for its card
 const COL = { '#': '', '.': '#ffffff8c', s: '#efd395', S: '#b98246', L: '#8fe3c8', r: '#c9b8ae', R: '#9a867e', x: '#c9b8ae', n: '#7bc95e', N: '#7bc95e' };
 const COL2 = { '.': '#ffffff8c', o: '#0d0524', s: '#b7b3de', S: '#6d64a8', r: '#a08a84', R: '#c97a4a', x: '#a08a84', n: '#bdeaff', N: '#bdeaff' };
