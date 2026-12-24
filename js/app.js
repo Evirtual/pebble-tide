@@ -111,7 +111,7 @@ function dress(w) {   // the pieces, the words and Nook's clothes of a world
 }
 function drawSky() { $('sky').innerHTML = world ? Ocean.art.nebula + Ocean.art.stars : ''; $('sky').querySelectorAll('svg').forEach(s => s.setAttribute('preserveAspectRatio', 'xMidYMid slice')); }
 function look(a) { dress(AREAS[a].world); document.documentElement.dataset.area = a; document.documentElement.style.removeProperty('--top'); bar(topColour()); }
-function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; fitText($('tTitle'), 9); }
+function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitText($('tTitle'), 9); }
 function fitText(e, min) { e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && f > min) e.style.fontSize = (f -= .5) + 'px'; }
 
 // ---------- map: the places of one world under each other, with things that live in them (ocean.js), and the gate to the other ----------
@@ -120,7 +120,8 @@ function drawMap() {
   const here = LEVELS.filter(l => AREAS[l.area].world === world), now = current(), stand = worldOf(now) === world ? now : here.at(-1).id, box = $('mapIn'); seen.disconnect(); box.replaceChildren();
   AREAS.forEach((a, n) => {
     if (a.world !== world) return;
-    const z = el('zone', `${Ocean.life(n)}<h2>${a.name}</h2><p>${a.note}</p><div class="trail"></div>`), tr = z.querySelector('.trail'); z.dataset.z = n;
+    const lv = LEVELS.filter(l => l.area === n), got = lv.reduce((t, l) => t + (S.best[l.id]?.stars || 0), 0);
+    const z = el('zone', `${Ocean.life(n)}<h2>${a.name}</h2><p>${a.note}</p><p class="zst" aria-label="${got} of ${lv.length * 3} stars here"><img src="${Art.star(true)}" alt="">${got} / ${lv.length * 3}</p><div class="trail"></div>`), tr = z.querySelector('.trail'); z.dataset.z = n;
     // the dots leave room for the stars under a cleared level
     const room = LEVELS.filter(l => l.area === n).map((l, i) => S.best[l.id] ? `<rect x="${Ocean.NODES[n][i][0] - 10}" y="${Ocean.NODES[n][i][1] + (l.boss ? 56 : 35)}" width="20" height="31"/>` : '').join('');
     tr.innerHTML = `<svg class="way" viewBox="0 0 100 ${Ocean.TRAIL_H}" preserveAspectRatio="none" aria-hidden="true"><mask id="way${n}" maskUnits="userSpaceOnUse" x="-50" y="-100" width="200" height="1000"><path fill="#fff" d="M-50-100H150V900H-50Z"/>${room}</mask><path d="${Ocean.trail(n)}" mask="url(#way${n})" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" vector-effect="non-scaling-stroke"/></svg>`;
@@ -193,7 +194,7 @@ function goMap(at) {
   at ||= worldOf(current()) && !S.through ? 104 : current();   // the first time to space goes through the gate
   epoch++; screen = 'map'; busy = false; stopNudge();
   $('play').hidden = true; $('map').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = true;
-  look(area(at)); title('PEBBLE TIDE', `${starSum()} of ${LEVELS.length * 3} stars`);
+  look(area(at)); title('PEBBLE TIDE');   // the stars are counted place by place on the map, and in all under Stats
   drawMap(); paintSea();
   const b = document.querySelector(`.lvl[data-id="${at}"]`);
   if (b) $('map').scrollTop += b.getBoundingClientRect().top - $('map').getBoundingClientRect().top - $('map').clientHeight * .42;
@@ -205,7 +206,7 @@ function tint() {   // scrolling down the map goes from the sunset into the deep
   zs.forEach(z => { if (z.getBoundingClientRect().top < mid) a = +z.dataset.z; });
   if (+document.documentElement.dataset.area !== a) look(a);
   const under = document.querySelector('.top').getBoundingClientRect().bottom;   // a sign fades away whole, it is never cut by the header
-  document.querySelectorAll('.zone h2,.zone h2+p').forEach(e => { e.style.opacity = Math.max(0, Math.min(1, (e.getBoundingClientRect().top - under - 4) / 26)).toFixed(2); });
+  document.querySelectorAll('.zone h2,.zone h2+p,.zone .zst').forEach(e => { e.style.opacity = Math.max(0, Math.min(1, (e.getBoundingClientRect().top - under - 4) / 26)).toFixed(2); });
   if (depth.length) { const c = barAt($('map').scrollTop + 20); document.documentElement.style.setProperty('--top', c); if ($('cel').hidden && !document.querySelector('dialog[open]')) bar(c); }
 }
 $('map').addEventListener('scroll', tint, { passive: true });

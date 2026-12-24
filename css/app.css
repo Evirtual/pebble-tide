@@ -33,6 +33,7 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 .zone{position:relative;padding:26px 0 30px;text-align:center}
 .zone h2{display:inline-block;margin:0;padding:10px 20px 9px;border-radius:22px;background:#0003;border:1px solid var(--line);font:400 17px/1.2 Bungee,sans-serif}
 .zone p{margin:10px 0 0;color:var(--dim);font-size:14px;font-weight:500}
+.zone .zst{display:inline-flex;align-items:center;gap:5px;margin:8px 0 0;padding:3px 10px 3px 7px;border-radius:999px;background:#0003;color:#fff6d6;font:700 13px/1.2 Rubik,sans-serif;font-variant-numeric:tabular-nums}.zone .zst img{width:16px;height:16px}   /* the stars earned in this place */
 .trail{position:relative;height:calc(5 * 112px);margin-top:18px}
 .trail svg.way{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .lvl{position:absolute;width:76px;height:98px;margin:0 0 0 -38px;display:flex;flex-direction:column;align-items:center}

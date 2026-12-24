@@ -67,7 +67,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
 
 (async () => {
   await t('a first visit: the sea with twenty levels and four bosses, only the first open, the gate closed', async () => {
-    await open(412, 883); eq(qa('.lvl').length, 24, 'levels'); eq(qa('.lvl.boss').length, 4, 'bosses'); eq(qa('.lvl:not(.lock)').length, 1, 'open levels'); eq($('tSub').textContent, '0 of 90 stars', 'stars'); ok(!$('gate').matches('.open'), 'gate closed'); await click($('gate')); ok(/Beat Old Lanternjaw/.test($('cNote').textContent) && $('card').open, 'says what opens the gate'); await click($('cYes')); eq(qa('.lvl').length, 24, 'still the sea');
+    await open(412, 883); eq(qa('.lvl').length, 24, 'levels'); eq(qa('.lvl.boss').length, 4, 'bosses'); eq(qa('.lvl:not(.lock)').length, 1, 'open levels'); eq($('tSub').textContent, '', 'the header is the name alone'); eq(qa('.zone .zst').map(e => e.textContent).join(' '), '0 / 18 0 / 18 0 / 18 0 / 18', 'each place counts its own stars'); ok(!$('gate').matches('.open'), 'gate closed'); await click($('gate')); ok(/Beat Old Lanternjaw/.test($('cNote').textContent) && $('card').open, 'says what opens the gate'); await click($('cYes')); eq(qa('.lvl').length, 24, 'still the sea');
     await click(q('.lvl[data-id="4"]')); ok(/Clear level 3/.test($('cNote').textContent), 'says what opens it'); await click($('cYes')); ok(!$('card').open && !$('map').hidden, 'back on the map');
     fits(q('.lvl.now'), 'the open level');
   });
