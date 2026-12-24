@@ -2,10 +2,10 @@
 // list of steps that happened, which the page plays back one by one.
 //
 // cell:  { h: hole, sand: 0-2, rock: 0-2, net: 0|1, p: piece or null }
-// piece: { i: id, k: kind 0-5, s: special }   s: 0, 'h' / 'v' tide, 'o' bubble, 'p' black pearl (k -1)
+// piece: { i: id, k: kind 0-5, s: special }   s: 0, 'h' / 'v' tide, 'o' bubble, 'k' skipping stone, 'p' black pearl (k -1)
 //        'O' / 'Q' a bubble (or double bubble) that has burst once and will burst again (k -3); b: 1 is a bottle (k -2)
 (function (root) {
-const PTS = { piece: 20, tide: 40, bubble: 60, pearl: 100, sand: 60, rock: 60, net: 40, bottle: 500, move: 200 };
+const PTS = { piece: 20, tide: 40, bubble: 60, stone: 50, pearl: 100, sand: 60, rock: 60, net: 40, bottle: 500, move: 200 };
 
 const rnd = st => {   // mulberry32, its state kept in the game so a saved game carries on the same way
   let t = st.r = (st.r + 0x6D2B79F5) | 0;
@@ -26,7 +26,7 @@ const bottle = st => ({ i: ++st.id, k: -2, s: 0, b: 1 });
 const SAND = { s: 1, S: 2, N: 1, x: 1 }, ROCK = { r: 1, R: 2, x: 1 }, NET = { n: 1, N: 1 };
 function start(lv, seed) {
   const st = { lv: lv.id, r: seed | 0, id: 0, W: lv.map[0].length, H: lv.map.length, kinds: lv.kinds, moves: lv.moves, used: 0, score: 0,
-    got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0 }, toCome: 0, onBoard: lv.atOnce || 1, over: '' };
+    got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0 }, toCome: 0, onBoard: lv.atOnce || 1, goal: lv.goal, over: '' };
   const chars = lv.map.join('');
   const cells = () => [...chars].map(c => ({ h: c === '#' ? 1 : 0, sand: SAND[c] || 0, rock: ROCK[c] || 0, net: NET[c] || 0, p: null }));
   for (let n = 0; n < 500; n++) {
@@ -35,7 +35,8 @@ function start(lv, seed) {
       if (c.h || c.rock) return;
       if (chars[i] === 'L') { c.p = bottle(st); return; }
       const [x, y] = xy(st, i), kindAt = (a, b) => st.c[ix(st, a, b)]?.p?.k;
-      const free = st.kinds.filter(k => !(x > 1 && kindAt(x - 1, y) === k && kindAt(x - 2, y) === k) && !(y > 1 && kindAt(x, y - 1) === k && kindAt(x, y - 2) === k));
+      const free = st.kinds.filter(k => !(x > 1 && kindAt(x - 1, y) === k && kindAt(x - 2, y) === k) && !(y > 1 && kindAt(x, y - 1) === k && kindAt(x, y - 2) === k)
+        && !(x && y && kindAt(x - 1, y) === k && kindAt(x, y - 1) === k && kindAt(x - 1, y - 1) === k));
       c.p = piece(st, pick(st, free));
     });
     if (moves(st).length) break;
@@ -59,7 +60,11 @@ const stars = (lv, score) => 1 + (score >= lv.stars[0]) + (score >= lv.stars[1])
 
 // ---------- lines ----------
 const kindOf = c => c && c.p && c.p.k >= 0 ? c.p.k : -9;
-function groups(st) {   // every line of three or more; lines of one kind that cross count as one group
+const box = (st, x, y) => {   // the four places of a 2 x 2 box of one kind, or null
+  const a = [ix(st, x, y), ix(st, x + 1, y), ix(st, x, y + 1), ix(st, x + 1, y + 1)], k = a[3] < 0 || a[0] < 0 || a[1] < 0 || a[2] < 0 ? -9 : kindOf(st.c[a[0]]);
+  return k >= 0 && a.every(i => kindOf(st.c[i]) === k) ? a : null;
+};
+function groups(st) {   // every line of three or more and every 2 x 2 box; those of one kind that touch count as one group
   const runs = [];
   const scan = (len, at, dir) => {
     let a = 0;
@@ -72,6 +77,7 @@ function groups(st) {   // every line of three or more; lines of one kind that c
   };
   for (let y = 0; y < st.H; y++) scan(st.W, x => ix(st, x, y), 'h');
   for (let x = 0; x < st.W; x++) scan(st.H, y => ix(st, x, y), 'v');
+  for (let y = 0; y < st.H - 1; y++) for (let x = 0; x < st.W - 1; x++) { const b = box(st, x, y); if (b) runs.push({ k: kindOf(st.c[b[0]]), dir: 'box', cells: b }); }
   const out = [];
   for (const r of runs) {
     const hit = out.filter(g => r.cells.some(c => g.cells.has(c)));
@@ -81,13 +87,16 @@ function groups(st) {   // every line of three or more; lines of one kind that c
   }
   return out;
 }
-// what a group makes: five in a row a black pearl, crossing lines a bubble, four in a row a tide that runs along the line
+// what a group makes: five in a row a black pearl, crossing lines a bubble, four in a row a tide that runs along the line,
+// four in a box a skipping stone
 function makes(g) {
-  const long = g.runs.reduce((a, b) => b.cells.length > a.cells.length ? b : a);
+  const lines = g.runs.filter(r => r.dir !== 'box'), long = lines.reduce((a, b) => b.cells.length > a.cells.length ? b : a, { cells: [] });
   if (long.cells.length >= 5) return { s: 'p', from: long.cells };
-  if (g.runs.length > 1) return { s: 'o', from: [...g.cells].filter(c => g.runs.filter(r => r.cells.includes(c)).length > 1) };
+  const cross = [...g.cells].filter(c => ['h', 'v'].every(d => lines.some(r => r.dir === d && r.cells.includes(c))));
+  if (cross.length) return { s: 'o', from: cross };
   if (long.cells.length === 4) return { s: long.dir, from: long.cells };
-  return null;
+  const sq = g.runs.find(r => r.dir === 'box');
+  return sq ? { s: 'k', from: sq.cells } : null;
 }
 
 // ---------- clearing ----------
@@ -121,15 +130,30 @@ function clearing(st, chain) {
   const ofKind = k => st.c.flatMap((c, i) => c.p && c.p.k === k ? [i] : []);
   const pearl = (i, k) => { const to = ofKind(k); step.fx.push({ f: 'p', i, to }); to.forEach(hit); };
   const common = () => { const n = {}; st.c.forEach(c => { if (c.p && c.p.k >= 0) n[c.p.k] = (n[c.p.k] || 0) + 1; }); return +(Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] ?? -9); };
+  // where a skipping stone lands: what the goals still need first, anything else after that
+  const worthHit = i => {
+    const c = st.c[i], g = st.goal || {};
+    if (c.h || done.has(i) || !(c.rock || c.p) || c.p?.b || c.p?.k < 0) return -1;
+    let v = rnd(st) * 3;
+    if (c.rock) v += g.rock ? 10 : 4;
+    if (c.sand && g.sand && !c.net) v += 9 + c.sand;
+    if (c.net) v += 5;
+    if (c.p && !c.net && g.k?.[c.p.k] > st.got.k[c.p.k]) v += 8;
+    if (g.bottle) { const [x, y] = xy(st, i); for (let b = y - 1; b >= 0; b--) if (st.c[ix(st, x, b)].p?.b) { v += 9; break; } }
+    return v;
+  };
+  const targets = n => st.c.map((_, i) => [worthHit(i), i]).filter(t => t[0] >= 0).sort((a, b) => b[0] - a[0]).slice(0, n).map(t => t[1]);
+  const skip = (i, n) => { const to = targets(n); step.fx.push({ f: 'k', i, to }); to.forEach(hit); };
   function fire(i, p) {
     const [x, y] = xy(st, i);
     if (p.s === 'h') row(y, x);
     if (p.s === 'v') col(x, y);
     if (p.s === 'o') { arm(i, p, 'O'); burst(i, 1); }
+    if (p.s === 'k') skip(i, 3);
     if (p.s === 'p') pearl(i, common());
   }
   const finish = steps => { st.score += step.pts; steps.push(step); return step; };
-  return { step, hit, remove, row, col, burst, arm, pearl, ofKind, knock, done, pts, finish };
+  return { step, hit, remove, row, col, burst, arm, pearl, ofKind, targets, skip, knock, done, pts, finish };
 }
 
 function clearGroups(st, steps, chain, prefer) {
@@ -148,7 +172,7 @@ function clearGroups(st, steps, chain, prefer) {
     const at = [...prefer.filter(i => m.cells.includes(i)), mid, ...m.cells].find(i => !st.c[i].p && !st.c[i].rock);
     if (at === undefined) continue;
     const p = st.c[at].p = piece(st, m.s === 'p' ? -1 : m.k, m.s);
-    C.pts(m.s === 'p' ? PTS.pearl : m.s === 'o' ? PTS.bubble : PTS.tide);
+    C.pts(m.s === 'p' ? PTS.pearl : m.s === 'o' ? PTS.bubble : m.s === 'k' ? PTS.stone : PTS.tide);
     C.step.made.push({ i: at, id: p.i, k: p.k, s: p.s, from: m.cells });
   }
   C.finish(steps);
@@ -218,6 +242,7 @@ function lineAt(st, i) {   // how long the lines through this place are
   const go = (dx, dy) => { let n = 0; while (true) { const j = ix(st, x + dx * (n + 1), y + dy * (n + 1)); if (j < 0 || kindOf(st.c[j]) !== k) return n; n++; } };
   return [1 + go(-1, 0) + go(1, 0), 1 + go(0, -1) + go(0, 1)];
 }
+const inBox = (st, i) => { const [x, y] = xy(st, i); return !!(box(st, x, y) || box(st, x - 1, y) || box(st, x, y - 1) || box(st, x - 1, y - 1)); };
 const combo = (p, q) => (p.s === 'p' && !q.b) || (q.s === 'p' && !p.b) || (special(p) && special(q));
 const flip = (st, a, b) => { const p = st.c[a].p; st.c[a].p = st.c[b].p; st.c[b].p = p; };
 function worth(st, a, b) {   // 0: not a move. Higher: makes something better
@@ -227,7 +252,7 @@ function worth(st, a, b) {   // 0: not a move. Higher: makes something better
   let v = 0;
   for (const i of [a, b]) {
     const [h, w] = lineAt(st, i), m = Math.max(h, w);
-    if (m >= 5) v += 7; else if (h >= 3 && w >= 3) v += 6; else if (m === 4) v += 4; else if (m === 3) v += 2;
+    if (m >= 5) v += 7; else if (h >= 3 && w >= 3) v += 6; else if (m === 4) v += 4; else if (inBox(st, i)) v += 3; else if (m === 3) v += 2;
   }
   flip(st, a, b);
   return v;
@@ -261,10 +286,17 @@ function runCombo(st, a, b, steps) {   // a was carried onto b
     const at = p.s === 'p' ? b : a, o = p.s === 'p' ? q : p;
     if (o.s) {   // every piece of that kind turns into the same special, then they all go
       const to = C.ofKind(o.k).filter(i => plain(st.c[i]));
-      const turned = to.map(i => { st.c[i].p.s = o.s === 'o' ? 'o' : rnd(st) < .5 ? 'h' : 'v'; return { i, id: st.c[i].p.i, k: o.k, s: st.c[i].p.s }; });
+      const turned = to.map(i => { st.c[i].p.s = o.s === 'o' || o.s === 'k' ? o.s : rnd(st) < .5 ? 'h' : 'v'; return { i, id: st.c[i].p.i, k: o.k, s: st.c[i].p.s }; });
       steps.push({ t: 'turn', from: at, at: turned });
     }
     C.remove(at); C.pearl(at, o.k);
+  } else if (p.s === 'k' || q.s === 'k') {
+    const o = p.s === 'k' ? q.s : p.s; C.remove(a); C.remove(b);
+    if (o === 'k') C.skip(b, 8);
+    else {   // the stone carries the other special to three places
+      const to = C.targets(3); C.step.fx.push({ f: 'k', i: b, to });
+      for (const i of to) { const [X, Y] = xy(st, i); if (o === 'o') C.burst(i, 1); else if (rnd(st) < .5) C.row(Y, X); else C.col(X, Y); }
+    }
   } else if (p.s === 'o' && q.s === 'o') {
     C.remove(a); const o = C.remove(b); C.arm(b, o, 'Q'); C.burst(b, 2);
   } else {

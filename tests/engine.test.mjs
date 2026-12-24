@@ -65,6 +65,21 @@ test('specials: a tide clears its line, a bubble bursts twice, a pearl clears on
   const n = st.c.filter(c => c.p.k === 1).length; r = E.swap(st, lv, 0, 1);
   assert.ok(r.ok); assert.equal(first(r).gone.filter(x => x.k === 1).length, n); assert.equal(first(r).gone.length, n + 1);
 });
+test('four in a 2 x 2 box is a match and makes a skipping stone; bigger shapes still win', () => {
+  let [st, lv] = board(['aabd', 'acad', 'bdcb', 'cbdc']), r = E.swap(st, lv, 5, 6), s = first(r);
+  assert.ok(r.ok); assert.deepEqual(s.gone.map(g => g.i).sort((a, b) => a - b), [0, 1, 4, 5]); assert.deepEqual([s.made[0].s, s.made[0].k, s.made[0].i], ['k', 0, 5]);
+  [st, lv] = board(['aabaa', 'aadbc', 'bdacd', 'cbdcb']); s = first(E.swap(st, lv, 2, 3)); assert.equal(s.made[0].s, 'k', 'a line of three with a box');
+  [st, lv] = board(['aacaa', 'aadbc', 'bdacd', 'cbdcb']); st.c[7].p.k = 0; st.c[6].p.k = 1; s = first(E.swap(st, lv, 2, 7)); assert.equal(s.made[0].s, 'p', 'five in a row');
+});
+test('a skipping stone hits three places, what the goal needs first; its combinations go further', () => {
+  const rows = ['abcdefa', 'cdefabc', 'efabcde', 'bcdefab', 'defabcd', 'fabcdef', 'abcdefb'];
+  const go = (a, b, goal = { sand: 1 }) => { const [st, lv] = board(rows, { goal }); for (const i of [0, 6, 48]) st.c[i].sand = 1; for (const [i, v] of [[24, a], [25, b]]) st.c[i].p = v === 'p' ? { i: 9000, k: -1, s: 'p' } : { ...st.c[i].p, s: v }; const r = E.swap(st, lv, 24, 25); assert.ok(r.ok && full(st)); return [r, st]; };
+  let [st, lv] = board(['abcde', 'aacbd', 'cdaed', 'dcbce'], { goal: { sand: 1 } }); st.c[5].p.s = 'k'; for (const i of [4, 14, 19]) st.c[i].sand = 1;
+  const s = first(E.swap(st, lv, 7, 12)), fx = s.fx.find(f => f.f === 'k'); assert.deepEqual([...fx.to].sort((a, b) => a - b), [4, 14, 19], 'all three on the sand'); assert.equal(s.sand.length, 3);
+  assert.equal(first(go('k', 'k')[0]).fx[0].to.length, 8); assert.equal(first(go('k', 'k')[0]).gone.length, 10);
+  assert.equal(first(go('k', 'o')[0]).fx.filter(f => f.f === 'o').length, 3); assert.equal(first(go('h', 'k')[0]).fx.filter(f => 'hv'.includes(f.f)).length, 3);
+  const [t] = go('p', 'k'); assert.ok(t.steps[0].at.every(q => q.s === 'k'));
+});
 test('combinations: two tides, tide and bubble, two bubbles, pearl and tide, two pearls', () => {
   const rows = ['abcdefa', 'cdefabc', 'efabcde', 'bcdefab', 'defabcd', 'fabcdef', 'abcdefb'];
   const go = (s, q) => { const [st, lv] = board(rows); for (const [i, v] of [[24, s], [25, q]]) st.c[i].p = v === 'p' ? { i: 9000 + i, k: -1, s: 'p' } : { ...st.c[i].p, s: v }; const r = E.swap(st, lv, 24, 25); assert.ok(r.ok && full(st)); return [r, st]; };
@@ -117,7 +132,7 @@ test('the steps of a move add up to the game: score, places and counts', () => {
   }
 });
 test('art: every picture is clean SVG; the page colours agree with the manifest', () => {
-  const all = [0, 1, 2, 3, 4, 5].flatMap(k => ['', 'h', 'v', 'o'].map(s => Art.piece({ k, s }))).concat(Art.piece({ k: -1, s: 'p' }), Art.piece({ b: 1 }), Art.piece({ k: -3, s: 'O' }), Art.rock(1), Art.rock(2), Art.sand(1), Art.sand(2), Art.kelp(), Art.star(1), Art.star(0), Art.score());
+  const all = [0, 1, 2, 3, 4, 5].flatMap(k => ['', 'h', 'v', 'o', 'k'].map(s => Art.piece({ k, s }))).concat(Art.piece({ k: -1, s: 'p' }), Art.piece({ b: 1 }), Art.piece({ k: -3, s: 'O' }), Art.rock(1), Art.rock(2), Art.sand(1), Art.sand(2), Art.kelp(), Art.stone(), Art.star(1), Art.star(0), Art.score());
   assert.equal(new Set(all).size, all.length);
   for (const u of all) { const s = decodeURIComponent(u.split(',').slice(1).join(',')); assert.ok(!/undefined|NaN/.test(s)); for (const [, id] of s.matchAll(/url\(#(\w+)\)/g)) assert.ok(s.includes(`id="${id}"`), id); }
   const css = readFileSync(new URL('../css/app.css', import.meta.url), 'utf8'), man = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url))), html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');

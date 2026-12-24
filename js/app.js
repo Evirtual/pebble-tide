@@ -16,8 +16,8 @@ const fresh = () => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins:
 let S = fresh();
 function validGame(g) {
   const lv = g && LEVELS[g.lv - 1];
-  return lv && Array.isArray(g.c) && g.W === lv.map[0].length && g.H === lv.map.length && g.c.length === g.W * g.H && g.moves > 0 && g.moves <= lv.moves && !g.over && g.got && Array.isArray(g.got.k)
-    && g.c.every((c, i) => !!c.h === (lv.map.join('')[i] === '#') && (!c.p || (c.p.k >= -2 && c.p.k <= 5))) ? g : null;
+  return lv && Array.isArray(g.c) && g.W === lv.map[0].length && g.H === lv.map.length && g.c.length === g.W * g.H && g.moves > 0 && g.moves <= 60 && !g.over && g.got && Array.isArray(g.got.k)
+    && (g.goal = lv.goal) && g.c.every((c, i) => !!c.h === (lv.map.join('')[i] === '#') && (!c.p || (c.p.k >= -2 && c.p.k <= 5))) ? g : null;
 }
 try {
   const s = JSON.parse(localStorage.getItem(KEY));
@@ -62,6 +62,7 @@ const SND = {
   match: n => voice('match', t => { const f = SCALE[Math.min(n, SCALE.length) - 1]; tone(t, f, .22, { type: 'triangle', vol: .12 }); tone(t + .05, f * 1.5, .2, { vol: .06 }); tone(t, f * .5, .07, { to: f, vol: .1 }); }),
   tide: () => voice('tide', t => { wash(t, .5, { from: 300, to: 3200, vol: .22 }); tone(t, 180, .4, { to: 420, vol: .06 }); }),
   bubble: () => voice('bubble', t => { tone(t, 140, .16, { to: 620, vol: .2 }); tone(t + .07, 260, .12, { to: 980, vol: .1 }); wash(t + .05, .2, { from: 1800, to: 500, vol: .1 }); }),
+  skip: n => voice('skip', t => { for (let i = 0; i < n; i++) { tone(t + i * (n > 3 ? .11 : .19), 520 + i * 90, .11, { type: 'triangle', vol: .12, to: 900 + i * 90 }); } }),
   pearl: () => voice('pearl', t => [659, 831, 988, 1319, 1661].forEach((f, i) => tone(t + i * .05, f, .5, { vol: .06 }))),
   made: () => voice('made', t => { tone(t, 784, .14, { type: 'triangle', vol: .09 }); tone(t + .08, 1175, .22, { type: 'triangle', vol: .09 }); }),
   rock: () => voice('rock', t => { wash(t, .09, { from: 900, to: 300, vol: .3, q: 1.5 }); tone(t, 150, .1, { type: 'square', vol: .05, to: 80 }); }),
@@ -164,7 +165,7 @@ function askLevel(id) {
 function lockedNote(id) { card({ kick: `Level ${id}`, head: 'Not open yet', note: `Clear level ${id - 1} to open this one.`, yes: 'OK' }); }
 
 // ---------- a level ----------
-let shown = null, pcs = new Map(), cells = [], sel = -1, cur = 0, talkT = 0;
+let toldStone = false, shown = null, pcs = new Map(), cells = [], sel = -1, cur = 0, talkT = 0;
 function begin(id, seed) {
   S.tries++; S.last = id;
   S.game = E.start(LEVELS[id - 1], seed ?? crypto.getRandomValues(new Int32Array(1))[0]);
@@ -330,6 +331,12 @@ async function play(steps, mine) {
         }
         if (q.f === 'o') { SND.bubble(); add({ t: 'ring', x: px, y: py, R: c * (q.r + .9), w: c * .5, col: '#d6f8ff', life: .5 }); for (let n = 0; n < 12; n++) splash(q.i, '#bff3ff', 1); quake(); wait = Math.max(wait, 120); }
         if (q.f === 'p') { SND.pearl(); q.to.forEach((t, n) => { const [X, Y] = centre(t); add({ t: 'beam', x: px, y: py, X, Y, col: ['#ff9ad5', '#ffe08a', '#7af0d0', '#8aa8ff'][n % 4], bend: (n % 2 ? 1 : -1) * c * .6, life: .55 }); delay.set(t, 180 + n * 12); }); wait = Math.max(wait, 320); }
+        if (q.f === 'k' && q.to.length) {   // the stone hops from place to place, with a ring on the water at each
+          const hop = q.to.length > 3 ? 110 : 190; SND.skip(q.to.length); let fromX = px, fromY = py; const path = [{ transform: `translate(${px - c / 2}px,${py - c / 2}px)`, offset: 0 }];
+          q.to.forEach((t, n) => { const [X, Y] = centre(t), N = q.to.length; path.push({ transform: `translate(${(fromX + X) / 2 - c / 2}px,${Math.min(fromY, Y) - c * 1.3}px) rotate(${(n + .5) * 200}deg) scale(1.15)`, offset: (n + .5) / N, easing: 'ease-in' }, { transform: `translate(${X - c / 2}px,${Y - c / 2}px) rotate(${(n + 1) * 200}deg)`, offset: (n + 1) / N, easing: 'ease-out' }); add({ t: 'ring', x: X, y: Y, R: c * .95, w: c * .22, col: '#e9fdff', life: .45, age: -(n + 1) * hop / 1000 }); delay.set(t, (n + 1) * hop - 60); fromX = X; fromY = Y; });
+          if (!calm()) { const im = new Image(); im.src = Art.stone(); im.style.cssText = `position:absolute;left:0;top:0;width:${c}px;height:${c}px;z-index:8`; $('app').append(im); im.animate(path, { duration: hop * q.to.length }).onfinish = () => im.remove(); }
+          wait = Math.max(wait, hop * q.to.length);
+        }
         if (q.f === 'all') { SND.pearl(); SND.tide(); for (let n = 0; n < 4; n++) add({ t: 'ring', x: px, y: py, R: c * 9, w: c, col: ['#ff9ad5', '#ffe08a', '#7af0d0', '#8aa8ff'][n], life: .9, age: -n * .12 }); s.gone.forEach(g => { const [a, b] = E.xy(S.game, g.i); delay.set(g.i, Math.hypot(a - x, b - y) * 60); }); quake(); wait = 520; }
       }
       if (s.gone.length) SND.match(s.chain);
@@ -349,6 +356,7 @@ async function play(steps, mine) {
       s.nets.forEach(i => { ground(i, cells[i].sn, 0, 0); splash(i, '#7bc95e', 8); }); if (s.nets.length) SND.kelp();
       s.made.forEach(m => { const e = pc(m, m.i); if (!calm()) e.animate([{ scale: .2 }, { scale: 1.35 }, { scale: 1 }], { duration: 360, easing: 'ease-out' }); });
       if (s.made.some(m => m.from)) SND.made();
+      if (!toldStone && s.made.some(m => m.s === 'k')) { toldStone = true; say('A skipping stone! Use it in a line to send it hopping.'); }
       shown.score += s.pts; s.gone.forEach(g => { if (g.k >= 0) shown.got.k[g.k]++; }); shown.got.sand += s.sand.length; shown.got.rock += s.rocks.filter(q => !q.n).length; hud();
       const m = s.gone[Math.floor(s.gone.length / 2)]; if (m) plus(m.i, s.pts);
       const w = WORDS[Math.min(s.chain, WORDS.length - 1)]; if (w && s.chain > 2) { shout(w); nook('hop'); } else if (s.combo || s.made.length) nook('hop');
@@ -501,8 +509,8 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- menu ----------
 const rule = (src, head, t) => `<div class="rule"><img src="${src}" alt=""><span><b>${head}</b>${t}</span></div>`;
-$('rSpecials').innerHTML = rule(Art.piece({ k: 4, s: 'h' }), 'Tide', 'Four in a row. Washes away a whole line, the way its waves run.') + rule(Art.piece({ k: 0, s: 'o' }), 'Bubble', 'Two lines crossing in an L or a T. Bursts, falls, then bursts again.') + rule(Art.piece({ k: -1, s: 'p' }), 'Black pearl', 'Five in a row. Swap it with a piece to clear every one of that kind.');
-$('rCombos').innerHTML = [['Two tides', 'A row and a column together.'], ['Tide and bubble', 'Three rows and three columns.'], ['Two bubbles', 'A much bigger burst, twice.'], ['Pearl and tide or bubble', 'Every piece of that kind turns into one, and they all go.'], ['Two pearls', 'The whole board.']].map(([a, b]) => `<div class="rule txt"><b>${a}</b>${b}</div>`).join('');
+$('rSpecials').innerHTML = rule(Art.piece({ k: 4, s: 'h' }), 'Tide', 'Four in a row. Washes away a whole line, the way its waves run.') + rule(Art.piece({ k: 0, s: 'o' }), 'Bubble', 'Two lines crossing in an L or a T. Bursts, falls, then bursts again.') + rule(Art.piece({ k: 1, s: 'k' }), 'Skipping stone', 'Four in a box. Hops to three places, first to what your goal still needs.') + rule(Art.piece({ k: -1, s: 'p' }), 'Black pearl', 'Five in a row. Swap it with a piece to clear every one of that kind.');
+$('rCombos').innerHTML = [['Two tides', 'A row and a column together.'], ['Tide and bubble', 'Three rows and three columns.'], ['Two bubbles', 'A much bigger burst, twice.'], ['Two stones', 'Eight hops.'], ['Stone and tide or bubble', 'The stone carries it to three places.'], ['Pearl and another special', 'Every piece of that kind turns into one, and they all go.'], ['Two pearls', 'The whole board.']].map(([a, b]) => `<div class="rule txt"><b>${a}</b>${b}</div>`).join('');
 $('rBoard').innerHTML = rule(Art.sand(1), 'Sand', 'Clear the piece on it. Dark sand takes two washes.') + rule(Art.piece({ b: 1 }), 'Bottle', 'Clear what is under it until it reaches the pale shore line.') + rule(Art.rock(1), 'Barnacle', 'Make a line right beside it, or hit it with a special. A crowded one takes two knocks.') + rule(Art.kelp(), 'Kelp', 'Holds a piece still. Use that piece in a line to tear it off.');
 function tab(t) { document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('tab-' + b.dataset.tab).hidden = !on; }); }
 function openMenu(t = 'play') {

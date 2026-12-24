@@ -11,7 +11,8 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 
 - Slide a piece onto its neighbour, or tap one and then the other. A swap that makes no line costs nothing.
 - **Tide**: four in a row. Washes away a whole line, along its waves. **Bubble**: two lines crossing. Bursts, falls,
-  bursts again. **Black pearl**: five in a row. Swap it to clear one kind. Swapping two specials does something bigger.
+  bursts again. **Skipping stone**: four in a
+  2 x 2 box. Hops to three places, first to what the goals still need. **Black pearl**: five in a row. Swap it to clear one kind. Swapping two specials does something bigger.
 - Goals: points, pieces of a kind, sand to wash away (dark sand twice), bottles to bring to the shore line, barnacles to
   knock off (a line right beside them, or a special). Kelp holds a piece until it is used in a line.
 - Reaching the goals earns one star; points earn the other two. Moves left over turn into tides at the end.
@@ -29,7 +30,7 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 | Barnacle Reef | 16-20 | barnacles and kelp |
 
 Moves and stars were set by a bot (`npm run tune`): it looks one move ahead and cannot see what will fall in. Over 100
-games it wins between about 60% and 100% depending on the level. That is a rough estimate of the difficulty for a careful
+games it wins between about 90% and 100% depending on the level. That is a rough estimate of the difficulty for a careful
 player, not a measurement of people.
 
 ## Files

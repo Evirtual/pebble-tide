@@ -80,6 +80,7 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 .pc.s-h img{animation:swayh 1.6s ease-in-out infinite alternate}@keyframes swayh{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
 .pc.s-v img{animation:swayv 1.6s ease-in-out infinite alternate}@keyframes swayv{from{transform:translateY(-3%)}to{transform:translateY(3%)}}
 .pc.s-o img{animation:float 1.8s ease-in-out infinite alternate}@keyframes float{from{transform:scale(.96)}to{transform:scale(1.03)}}
+.pc.s-k img{animation:skiphop 1.5s ease-in-out infinite}@keyframes skiphop{0%,60%,100%{transform:none}75%{transform:translateY(-7%) rotate(-5deg)}88%{transform:translateY(1%) scale(1.03,.97)}}
 .pc.s-O img,.pc.s-Q img{animation:throb .22s ease-in-out infinite alternate}@keyframes throb{to{transform:scale(1.14)}}
 .plus{z-index:9;display:grid;place-items:center;font:400 calc(var(--c) * .42)/1 Bungee,sans-serif;color:#fff;text-shadow:0 2px 0 #0a3a55,0 0 8px #0a3a55;white-space:nowrap;pointer-events:none}
 #shout{position:absolute;left:0;right:0;top:46%;z-index:9;text-align:center;pointer-events:none;opacity:0;font:400 clamp(30px,10vw,54px)/1.1 Bungee,sans-serif;color:#fff;text-shadow:0 4px 0 #0b4f74,0 0 26px #7fe3ff;white-space:nowrap}

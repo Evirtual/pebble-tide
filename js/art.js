@@ -2,7 +2,7 @@
 // Pieces become data: images, so the phone draws each one once and only moves it afterwards.
 (function (root) {
 const GR = { pk: ['#ffd9d6', '#ff7f8e', '#c23a5c'], ye: ['#fff3b0', '#ffc53d', '#d97a12'], gr: ['#d6ffe6', '#4fd6a0', '#128063'], pu: ['#eddcff', '#a877ee', '#5b2fa8'],
-  bl: ['#c9f1ff', '#3fa9f5', '#1557b0'], cr: ['#ffffff', '#f7e6cb', '#c9a274'], bk: ['#8a86b8', '#2b2748', '#0b0918'], ro: ['#ffffff', '#e2d3c6', '#94808a'], rk: ['#8d8798', '#5d5669', '#39334a'], sh: ['#ffd7a0', '#f0893f', '#a8431c'] };
+  bl: ['#c9f1ff', '#3fa9f5', '#1557b0'], cr: ['#ffffff', '#f7e6cb', '#c9a274'], bk: ['#8a86b8', '#2b2748', '#0b0918'], ro: ['#ffffff', '#e2d3c6', '#94808a'], rk: ['#8d8798', '#5d5669', '#39334a'], sl: ['#dcecf5', '#7f9fb5', '#3d5a72'], sh: ['#ffd7a0', '#f0893f', '#a8431c'] };
 const grad = k => { const [a, b, c] = GR[k]; return `<radialGradient id="${k}" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`; };
 const IR = '<linearGradient id="ir" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad5"/><stop offset=".35" stop-color="#ffe08a"/><stop offset=".65" stop-color="#7af0d0"/><stop offset="1" stop-color="#8aa8ff"/></linearGradient>';
 const svg = body => { const used = Object.keys(GR).filter(k => body.includes(`url(#${k})`)); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="160" height="160"><defs>${used.map(grad).join('')}${body.includes('url(#ir)') ? IR : ''}</defs>${body}</svg>`; };
@@ -23,6 +23,7 @@ const waves = `<g fill="none" stroke-linecap="round"><path d="M-1 38Q12 26 26 38
 const SP = {
   h: a => a + waves,
   v: a => a + `<g transform="rotate(90 50 50)">${waves}</g>`,
+  k: a => `<path d="M10 40Q18 14 50 12T92 38Q104 66 82 82Q50 98 20 84Q-2 70 10 40Z" ${f('sl')} stroke="#eef8ff" stroke-width="4"/><path d="M9 66Q30 84 54 84T92 62" fill="none" stroke="#eef8ff" stroke-opacity=".75" stroke-width="4" stroke-linecap="round"/><g transform="translate(17 12) scale(.66)">${a}</g>`,
   o: a => `<g transform="translate(17 17) scale(.66)">${a}</g><circle cx="50" cy="50" r="46" fill="#bff3ff" fill-opacity=".2" stroke="#eaffff" stroke-width="4"/><path d="M18 40Q24 20 42 15" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="76" cy="74" r="5" fill="#fff" opacity=".8"/>`,
 };
 const PEARL = `<circle cx="50" cy="50" r="42" ${f('bk')}/><circle cx="50" cy="50" r="36" fill="none" stroke="url(#ir)" stroke-width="9" opacity=".9"/>${shine(37, 32, 9, 5)}`;
@@ -52,5 +53,5 @@ const cache = {};
 const once = (key, make) => cache[key] ||= uri(make());
 const pieceUri = p => p.b || p.k === -2 ? once('bottle', () => BOTTLE) : p.s === 'p' ? once('pearl', () => PEARL) : p.k === -3 || p.s === 'O' || p.s === 'Q' ? once('armed', () => ARMED)
   : once('p' + p.k + (p.s || ''), () => (SP[p.s] || (a => a))(KIND[p.k].art));
-root.Art = { KIND, NOOK, piece: pieceUri, rock: n => once('rock' + n, () => ROCK[n - 1]), sand: n => once('sand' + n, () => SANDS[n - 1]), kelp: () => once('kelp', () => KELP), star: on => once('star' + !!on, () => STAR(on)), score: () => once('score', () => SCORE), svg, raw: { PEARL, SP, KIND, waves } };
+root.Art = { KIND, NOOK, piece: pieceUri, rock: n => once('rock' + n, () => ROCK[n - 1]), sand: n => once('sand' + n, () => SANDS[n - 1]), kelp: () => once('kelp', () => KELP), stone: () => once('stone', () => SP.k('')), star: on => once('star' + !!on, () => STAR(on)), score: () => once('score', () => SCORE), svg, raw: { PEARL, SP, KIND, waves } };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);
