@@ -136,7 +136,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       ok($('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, lv.name + ': title fits'); qa('#goals .goal').forEach(g => ok(rect(g).left >= rect($('goals')).left - 1 && rect(g).right <= rect($('goals')).right + 1, lv.name + ': goals fit')); ok($('vScore').scrollWidth <= $('vScore').clientWidth + 1, 'score fits'); lone($('play'), lv.name);
     }
     ok(W.document.documentElement.scrollWidth <= W.innerWidth && W.document.documentElement.scrollHeight <= W.innerHeight, 'the page does not scroll');
-    for (const x of ['play', 'stats', 'rules']) { await click($('menuBtn')); await click($('mt-' + x)); ok($('tab-' + x).scrollWidth <= $('tab-' + x).clientWidth, x + ' fits'); lone($('tab-' + x), 'menu ' + x); await click($('menuClose')); }
+    for (const x of ['play', 'stats', 'rules']) { await click($('menuBtn')); await click($('mt-' + x)); const tb = $('tab-' + x), edge = rect(tb).left + tb.clientWidth; ok(tb.scrollWidth <= tb.clientWidth, `menu ${x} fits across: ${tb.scrollWidth} in ${tb.clientWidth} of ${tb.offsetWidth}, height ${tb.scrollHeight} in ${tb.clientHeight}; past the edge: ${[...tb.querySelectorAll('*')].filter(e => rect(e).right > edge + .5).map(e => (e.id || e.className || e.tagName) + ' ' + rect(e).right.toFixed(1)).join(', ') || 'nothing'} (edge ${edge})`); lone($('tab-' + x), 'menu ' + x); await click($('menuClose')); }
     P().lost(P().LEVELS[8], [{ t: 'sand', n: 5, left: 5 }, { t: 'k', k: 5, n: 2, left: 2 }]); fits(q('#card .card'), 'out of moves'); lone($('card'), 'out of moves'); $('card').close();
   });
   await new Promise(r => { frame.onload = r; frame.src = 'about:blank'; }); restore();

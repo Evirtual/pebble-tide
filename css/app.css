@@ -4,7 +4,7 @@
 [data-area="2"]{--top:#34508c;--mid:#1d4b73;--glow:#9fd0ff}
 [data-area="3"]{--top:#1b2557;--mid:#123d63;--glow:#dfe6ff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;text-wrap-style:pretty}
-button,button *,h1,h2,h3,label,dt,dd,#say,#cNote,.fine{text-wrap-style:balance}
+button,button *,h1,h2,h3,label,dt,dd,.rule,.rule *,.kcard p,#say,#cNote,.fine{text-wrap-style:balance}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
 html{touch-action:pan-x pan-y;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -118,7 +118,7 @@ dialog::backdrop{background:#021420b8}
 .x{width:44px;height:44px;border-radius:13px;font-size:28px;line-height:1}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 14px 14px}
 .tab{padding:12px 0;border-radius:13px;font-weight:600;font-size:15px;color:var(--dim)}.tab[aria-selected=true]{color:#fff;background:#ffffff1f;box-shadow:inset 0 0 0 1px #ffffff40}
-.dbody{flex:1;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:4px 14px 30px;scrollbar-width:thin}
+.dbody{flex:1;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:4px 14px 30px;scrollbar-width:thin;scrollbar-gutter:stable}
 .kcard{padding:18px;border-radius:20px;background:#0000002b;margin-bottom:16px}
 .kcard h3{margin:0 0 10px;font:400 15px/1.2 Bungee,sans-serif;color:var(--gold)}
 .kcard p{margin:0 0 12px}.kcard>p:last-child{margin-bottom:0}
