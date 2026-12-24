@@ -185,10 +185,22 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       ok(a.position === 'sticky' && a.bottom === '0px' && a.backgroundImage.includes(rgb + ' 96%'), 'the fade ends in ' + rgb + ': ' + a.backgroundImage); eq(a.pointerEvents, 'none', 'taps go through');
       m.scrollTop = 1e6; ok(m.scrollHeight - m.scrollTop - m.clientHeight < 2, 'no extra room under it'); ok(rect(q('.mapend')).bottom < W.innerHeight - 70 && lines(q('.mapend')) > 120, 'the last words have room under them: ' + lines(q('.mapend'))); }
   });
-  await t('a damaged save does not break the game', async () => { for (const bad of ['{', '5', 'null', JSON.stringify(st({ game: { lv: 3, c: [] } })), JSON.stringify(st({ game: { lv: 99 }, best: null }))]) { await open(412, 883, bad); eq(P().screen, 'map', 'opens on the map'); eq(qa('.lvl').length, 24, 'levels'); } });
+  await t('a damaged save does not break the game', async () => { for (const bad of ['{', '5', 'null', JSON.stringify(st({ game: { lv: 3, c: [] } })), JSON.stringify(st({ game: { lv: 99 }, best: null }))]) { await open(412, 883, bad); eq(P().screen, 'map', 'opens on the map'); eq(qa('.lvl').length, 24, 'levels'); }
+    for (const bad of [{ best: { 1: null, 2: { score: 'x', stars: 2 }, 3: { score: 900, stars: 2 } } }, { best: { 1: 7, 999: { score: 1, stars: 1 } }, tries: 'x', wins: null, sound: 'no', last: 999 }]) {
+      await open(412, 883, st(bad)); eq(P().screen, 'map', 'opens on the map'); await click($('menuBtn')); ok($('menu').open, 'the menu opens'); await click($('mt-stats'));
+      ok(!/NaN|undefined/.test($('statList').textContent), 'the stats are numbers: ' + $('statList').textContent); eq(errors.length, 0, 'no errors: ' + errors.join()); $('menu').close(); }
+    eq(Object.keys(P().S.best).length, 0, 'only real bests are kept'); eq(P().S.sound, true, 'a broken switch is back to its default'); eq(P().S.last, 1, 'and the last level'); });
   await t('Back keeps the game; the card offers to carry on; Start again asks first', async () => {
     await open(412, 883); P().begin(1, 3); const m = best(); await P().tryMove(m.a, m.b); await click($('backBtn')); eq(P().screen, 'map', 'map'); await click(q('.lvl[data-id="1"]')); eq($('cYes').textContent, 'Carry on', 'offer'); await click($('cYes')); eq(game().used, 1, 'the same game');
     await click($('menuBtn')); await click($('restart')); ok(!$('restartAsk').hidden && game().used === 1, 'asks'); await click($('restartNo')); eq(game().used, 1, 'kept'); await click($('restart')); await click($('restartYes')); eq(game().used, 0, 'started again'); ok(!$('menu').open, 'menu closed');
+  });
+  await t('leaving while the winning or losing move still plays out keeps the result and offers no finished level to carry on', async () => {
+    for (const [id, won] of [[1, true], [2, false]]) {
+      await open(412, 883, st({ best: { 1: { score: 1, stars: 1 } } }), false); P().begin(id, 9); await sleep(600); if (won) game().score = 9500; game().moves = 1; P().sync(); const m = best(); P().tryMove(m.a, m.b); await sleep(60);
+      ok(P().busy && $('cel').hidden, 'still playing out'); await click($('backBtn')); await sleep(1500); eq(P().screen, 'map', 'on the map'); eq(P().S.game, null, 'no game left under way'); eq(JSON.parse(localStorage.getItem(KEY)).game, null, 'none saved');
+      if (won) { eq(P().S.best[1].stars, 3, 'the stars are kept'); eq(P().S.wins, 1, 'one win'); }
+      await click(q(`.lvl[data-id="${id}"]`)); ok(['Play'].includes($('cYes').textContent) && !/part way|unfinished/.test($('cNote').textContent), `level ${id} card: ${$('cYes').textContent}, ${$('cNote').textContent}`); $('card').close();
+    }
   });
   await t('leaving in the middle of a cascade is safe', async () => { await open(412, 883, null, false); P().begin(2, 6); await sleep(50); const m = best(); P().tryMove(m.a, m.b); await sleep(120); await click($('backBtn')); eq(P().screen, 'map', 'map'); await sleep(900); eq(P().screen, 'map', 'still the map'); P().fast = true; P().enter(); same('back again'); });
   await t('sound: the speaker, the switch and M are one setting; muted shows a bold X and plays nothing', async () => {

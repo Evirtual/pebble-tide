@@ -31,6 +31,11 @@ function validGame(g) {
 try {
   const s = JSON.parse(localStorage.getItem(KEY));
   if (s && typeof s === 'object') { S = { ...S, ...s }; if (!S.best || typeof S.best !== 'object') S.best = {}; S.game = validGame(S.game);
+    // a damaged save keeps what still makes sense: a best needs a score and up to 3 stars, counts are whole numbers, switches are on or off
+    S.best = Object.fromEntries(Object.entries(S.best).filter(([id, b]) => byId(+id) && b && Number.isFinite(b.score) && [0, 1, 2, 3].includes(b.stars)));
+    for (const k of ['tries', 'wins', 'openTo']) if (!(Number.isInteger(S[k]) && S[k] >= 0)) S[k] = 0;
+    for (const k of ['sound', 'hints', 'through']) if (typeof S[k] !== 'boolean') S[k] = fresh()[k];
+    if (!byId(S.last)) S.last = 1;
     if (s.openTo === undefined) S.openTo = LEVELS.reduce((m, l) => !l.boss && S.best[l.id] ? Math.max(m, l.id + 1) : m, 0); }   // saved before there were bosses: what was open stays open
 } catch {}
 function save() {
@@ -197,6 +202,7 @@ const starSum = () => Object.values(S.best).reduce((a, b) => a + b.stars, 0);
 function goMap(at) {
   at ||= worldOf(current()) && !S.through ? 104 : current();   // the first time to space goes through the gate
   epoch++; screen = 'map'; busy = false; $('play').classList.remove('moving'); stopNudge();
+  if (S.game?.over) S.game = null;   // left while a finished level was still playing out: its result is saved already, there is nothing to carry on
   $('play').hidden = true; $('map').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = true;
   look(area(at)); title('PEBBLE TIDE');   // the stars are counted place by place on the map, and in all under Stats
   drawMap(); paintSea();
