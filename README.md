@@ -37,6 +37,7 @@ player, not a measurement of people.
 - `js/engine.js`: the rules, no DOM; every move returns the steps to play back. `js/levels.js`: the levels as text maps
 - `js/art.js`: every picture, drawn as SVG in code. `js/app.js`: map, board, motion, sounds, menu, saving
 - `tools/icons.html` draws the icons (`?save` with `npm run serve` running). `tools/tune.mjs` is the bot
+- `og-image.jpg`: the picture shown when the link is shared, made from `tools/og.html` by `node tools/og.mjs`
 - `sw.js`, `js/version.js` come from [arcade-kit](https://github.com/Evirtual/arcade-kit). After adding or removing a
   file in `css/` or `js/`, run `npm run precache`
 
