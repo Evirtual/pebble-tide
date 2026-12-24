@@ -114,9 +114,11 @@ dialog::backdrop{background:linear-gradient(#021420b8 calc(100% - 150px),#021420
 .soft{background:#ffffff1c;box-shadow:inset 0 0 0 1px #ffffff40}.soft:hover{background:#ffffff2c}
 .wideb{width:100%}
 #menu{position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden}
-.drawer{position:absolute;top:0;bottom:0;left:max(0px,calc((100vw - var(--appw)) / 2));width:min(88vw,430px);display:flex;flex-direction:column;background:linear-gradient(#1d5a75,#0a3048 calc(100% - 60px),var(--nav));border-radius:0 26px 26px 0;padding-top:env(safe-area-inset-top);box-shadow:20px 0 50px #0009}
-@media (max-width:600px){.drawer{left:0;width:100%;border-radius:0;box-shadow:none}}   /* an upright phone: the menu takes the whole screen */
-#menu[open] .drawer{animation:slidein .28s cubic-bezier(.2,.8,.3,1)}@keyframes slidein{from{transform:translateX(-60px);opacity:0}}
+/* the menu: a panel in the middle, and the whole screen on an upright phone */
+.drawer{position:absolute;inset:max(16px,env(safe-area-inset-top)) 0 max(16px,env(safe-area-inset-bottom));margin:auto;width:min(520px,calc(100vw - 48px));max-height:720px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(#1d5a75,#0a3048 calc(100% - 60px),var(--nav));border:1px solid var(--line);border-radius:28px;box-shadow:0 24px 70px #000a}
+@media (max-width:600px){.drawer{inset:0;width:100%;max-height:none;padding-top:env(safe-area-inset-top);border:0;border-radius:0;box-shadow:none}}
+@media (min-width:601px){#menu[open] .drawer{animation:rise .32s cubic-bezier(.2,1.2,.4,1)}}
+@media (max-width:600px){#menu[open] .drawer{animation:slidein .28s cubic-bezier(.2,.8,.3,1)}}@keyframes slidein{from{transform:translateX(-60px);opacity:0}}
 .dhd{display:flex;justify-content:space-between;align-items:center;padding:16px 14px 14px 22px}.dhd h2{margin:0;font:400 22px/1 Bungee,sans-serif}
 .x{width:44px;height:44px;border-radius:13px;font-size:28px;line-height:1}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 14px 14px}

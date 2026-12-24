@@ -659,7 +659,7 @@ function openMenu(t = 'play') {
   if (S.game) $('restartNote').textContent = `${LV().boss ? LV().name : LV().label}: ${plural(S.game.moves, 'move')} left.`;
   const done = LEVELS.filter(l => S.best[l.id]).length;
   $('statList').innerHTML = [['Levels cleared', `${done} of ${LEVELS.length}`], ['Stars', `${starSum()} of ${LEVELS.length * 3}`], ['Levels started', num(S.tries)], ['Wins', num(S.wins)], ['Best scores added up', num(Object.values(S.best).reduce((a, b) => a + b.score, 0))]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
-  tab(t); if (!$('menu').open) $('menu').showModal(); bar(world ? '#43347f' : '#1d5a75');
+  tab(t); if (!$('menu').open) $('menu').showModal(); bar(innerWidth > 600 ? dimmed(topColour()) : world ? '#43347f' : '#1d5a75');
 }
 $('menuBtn').onclick = () => { SND.tap(); openMenu(); }; $('rulesBtn').onclick = () => { SND.tap(); openMenu('rules'); };
 for (const d of ['card', 'menu']) $(d).addEventListener('close', () => { if ($('cel').hidden && $('warp').hidden && !document.querySelector('dialog[open]')) bar(topColour()); });

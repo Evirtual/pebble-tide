@@ -162,9 +162,9 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     }
     for (const id of [1, 8, 20, 101]) { P().begin(id, 3); eq(W.getComputedStyle(q('.top'), '::before').content, 'none', 'no shade over the panel'); const y = qa('#hud small').map(e => Math.round(e.getBoundingClientRect().top)); eq(new Set(y).size, 1, 'level ' + id + ' panel words in one line: ' + y); }
   });
-  await t('the menu fills an upright phone, and stays a side panel on wider screens', async () => {
+  await t('the menu fills an upright phone, and is a panel in the middle on wider screens', async () => {
     for (const [w, h] of [[280, 653], [412, 883], [600, 960]]) { await open(w, h); await click($('menuBtn')); const r = q('.drawer').getBoundingClientRect(); eq([r.left, r.top, r.width, r.height].map(Math.round).join(), [0, 0, w, h].join(), w + ' wide'); eq(css(q('.drawer')).borderRadius, '0px', w + ' corners'); await click($('menuClose')); ok(!$('menu').open, w + ' the X closes it'); }
-    for (const [w, h] of [[851, 393], [1280, 800]]) { await open(w, h); await click($('menuBtn')); ok(q('.drawer').getBoundingClientRect().width <= 430, w + ' panel'); await click($('menuClose')); }
+    for (const [w, h] of [[620, 900], [851, 393], [1024, 1366], [1280, 800], [2560, 1440]]) { await open(w, h); await click($('menuBtn')); q('.drawer').getAnimations().forEach(a => a.finish()); const r = q('.drawer').getBoundingClientRect(); ok(Math.abs(r.left - (w - r.right)) < 2 && Math.abs(r.top - (h - r.bottom)) < 2, w + ' in the middle: ' + [r.left, r.top, r.right, r.bottom]); ok(r.left >= 20 && r.top >= 15 && r.width <= 520 && r.height <= 720, w + ' a panel with room around it'); $('menu').click(); ok(!$('menu').open, w + ' a click beside it closes it'); }
   });
   await t('popups, the menu and the celebration end in the colour of the navigation bar, and the status bar follows them', async () => {
     for (const [id, a] of [[2, 'sea'], [22, 'space']]) {
