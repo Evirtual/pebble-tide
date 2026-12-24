@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Pebble Tide</string>
     <string name="title_activity_main">Pebble Tide</string>
-    <string name="package_name">io.github.evirtual.pebbletide3</string>
-    <string name="custom_url_scheme">io.github.evirtual.pebbletide3</string>
+    <string name="package_name">io.github.evirtual.pebbletide</string>
+    <string name="custom_url_scheme">io.github.evirtual.pebbletide</string>
 </resources>

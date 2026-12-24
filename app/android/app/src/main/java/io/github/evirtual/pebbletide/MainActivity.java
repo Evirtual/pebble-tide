@@ -1,4 +1,4 @@
-package io.github.evirtual.pebbletide3;
+package io.github.evirtual.pebbletide;
 
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
