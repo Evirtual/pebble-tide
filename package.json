@@ -11,6 +11,6 @@
     "tune": "node tools/tune.mjs"
   },
   "devDependencies": {
-    "arcade-kit": "github:Evirtual/arcade-kit#v1.0.1"
+    "arcade-kit": "github:Evirtual/arcade-kit#v1.0.2"
   }
 }
