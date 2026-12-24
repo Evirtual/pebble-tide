@@ -17,20 +17,19 @@ const draw = (size, layer, k) => p.evaluate(async ([s, layer, k]) => {
   const wave = (y, a, col, ph) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, s); for (let x = 0; x <= s; x += s / 180) g.lineTo(x, s * at(y) + Math.sin((x / s - .5) / k * Math.PI * 4 + ph) * s * a * k); g.lineTo(s, s); g.fill(); };
   if (back) wave(.6, .02, '#2a8ba3', 0);
   const zoom = f => { g.save(); g.translate(s / 2, s / 2); g.scale(k, k); g.translate(-s / 2, -s / 2); f(); g.restore(); };
-  const shell = new Image(); shell.src = Art.piece({ k: 0, s: 0 }); await shell.decode();
-  if (layer === 'mono') {
-    zoom(() => g.drawImage(shell, s * .2, s * .12, s * .6, s * .6)); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, s, s); g.globalCompositeOperation = 'destination-out';
-    zoom(() => { g.beginPath(); g.arc(s * .5, s * .76, s * .165, 0, 7); g.fill(); }); g.globalCompositeOperation = 'source-over';
-    zoom(() => { g.fillStyle = '#fff'; g.beginPath(); g.arc(s * .5, s * .76, s * .13, 0, 7); g.fill(); }); g.globalCompositeOperation = 'destination-out';
+  // Nook the hermit crab, the game's guide, wading in at sunset (the same picture as the web icon)
+  const nook = new Image(); nook.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Art.nook().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="140" height="100" ')); await nook.decode();
+  const crab = () => g.drawImage(nook, s * .13, s * .23, s * .74, s * .74 * 100 / 140);
+  if (layer === 'mono') {   // one colour: Nook's outline, with his eyes, smile and shell lines cut out so he keeps his face
+    zoom(crab); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, s, s);
+    const cut = new Image(); cut.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="140" height="100" viewBox="0 0 140 100" fill="none" stroke="#000" stroke-linecap="round">'
+      + '<path d="M70 9C67 20 67 30 68 36M48 16C44 26 44 34 45 40M92 16C96 26 96 34 95 40" stroke-width="5"/>'
+      + '<circle cx="60.5" cy="50" r="5" fill="#000" stroke="none"/><circle cx="79.5" cy="50" r="5" fill="#000" stroke="none"/><path d="M63 78Q70 84 77 78" stroke-width="4"/></svg>'); await cut.decode();
+    g.globalCompositeOperation = 'destination-out'; zoom(() => g.drawImage(cut, s * .13, s * .23, s * .74, s * .74 * 100 / 140));
     return c.toDataURL('image/png');
   }
-  if (front || layer === 'splash') zoom(() => { g.shadowColor = '#0008'; g.shadowBlur = s * .04 * k; g.shadowOffsetY = s * .02 * k; g.drawImage(shell, s * .2, s * .12, s * .6, s * .6); });
-  if (front) { wave(.7, .025, '#1f7893', 1.6); wave(.8, .025, '#0f4a68', 3.4); }
-  if (front || layer === 'splash') zoom(() => {
-    const o = g.createRadialGradient(s * .46, s * .73, 0, s * .5, s * .78, s * .13); o.addColorStop(0, '#fff3b0'); o.addColorStop(.6, '#ffc53d'); o.addColorStop(1, '#d97a12');
-    g.fillStyle = o; g.beginPath(); g.arc(s * .5, s * .78, s * .125, 0, 7); g.fill();
-    g.fillStyle = '#fffbe6cc'; g.beginPath(); g.ellipse(s * .465, s * .745, s * .035, s * .022, -.5, 0, Math.PI * 2); g.fill();   // a plain pearl, as on the web icon
-  });
+  if (front || layer === 'splash') zoom(() => { g.shadowColor = '#0007'; g.shadowBlur = s * .04 * k; g.shadowOffsetY = s * .02 * k; crab(); });
+  if (front) { wave(.76, .018, '#1f7893cc', 1.6); wave(.86, .02, '#0f4a68', 3.4); }
   return c.toDataURL('image/png');
 }, [size, layer, k]);
 const put = (f, url) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); };
@@ -38,6 +37,6 @@ for (const [d, m] of [['mdpi', 1], ['hdpi', 1.5], ['xhdpi', 2], ['xxhdpi', 3], [
   for (const l of ['back', 'front', 'mono']) put(path.join(res, 'mipmap-' + d, `ic_launcher_${l}.png`), await draw(108 * m, l, .64));
   put(path.join(res, 'mipmap-' + d, 'ic_launcher.png'), await draw(48 * m, 'all', .9));
 }
-put(path.join(res, 'drawable-xxhdpi/splash_icon.png'), await draw(864, 'splash', .72));
+put(path.join(res, 'drawable-xxhdpi/splash_icon.png'), await draw(864, 'splash', .78));
 put(path.join(here, 'store/icon-512.png'), await draw(512, 'all', .92));
 await b.close();

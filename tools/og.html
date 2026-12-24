@@ -4,6 +4,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500&display=swap" rel="stylesheet">
 <style>body{margin:0;width:1200px;height:630px;overflow:hidden;text-align:center;color:#fff;background:radial-gradient(60% 55% at 50% 30%,#ffb98a,transparent),linear-gradient(#6b4279,#1f6f86 58%,#072b40)}
 h1{margin:0;padding-top:92px;font:400 112px/1 Bungee;text-shadow:0 7px 0 #0b4f74,0 0 40px #0b4f7488}p{margin:26px 0 0;font:500 36px Rubik;text-shadow:0 2px 8px #0b2f44}
-#r{display:flex;justify-content:center;gap:22px;margin-top:66px}#r img{width:146px;height:146px;filter:drop-shadow(0 8px 8px #0007)}#r img:nth-child(even){margin-top:34px}</style></head>
+#r{display:flex;justify-content:center;align-items:flex-start;gap:16px;margin-top:62px}#r img{width:122px;height:122px;filter:drop-shadow(0 8px 8px #0007)}#r img:nth-child(even){margin-top:34px}#r img.nook{width:236px;height:auto;margin:-6px 6px 0}</style></head>
 <body><h1>PEBBLE TIDE</h1><p>A free match-3 puzzle in a tide pool</p><div id="r"></div>
-<script src="../js/art.js"></script><script>for (const p of [{ k: 1, s: 0 }, { k: 4, s: 'h' }, { k: 0, s: 0 }, { k: -1, s: 'p' }, { k: 3, s: 'o' }, { k: 2, s: 0 }, { k: 5, s: 0 }]) { const i = new Image(); i.src = Art.piece(p); document.getElementById('r').append(i); }</script></body></html>
+<script src="../js/art.js"></script><script>const r = document.getElementById('r'), add = (src, cls) => { const i = new Image(); i.src = src; if (cls) i.className = cls; r.append(i); };
+for (const p of [{ k: 1, s: 0 }, { k: 4, s: 'h' }, { k: 0, s: 0 }]) add(Art.piece(p));
+add('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Art.nook().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')), 'nook');   // Nook, the game's guide, in the middle
+for (const p of [{ k: 3, s: 'o' }, { k: 2, s: 0 }, { k: 5, s: 0 }]) add(Art.piece(p));</script></body></html>

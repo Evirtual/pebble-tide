@@ -13,12 +13,10 @@ async function draw(size, mask) {
   const wave = (y, a, col, ph) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, s); for (let x = 0; x <= s; x += s / 90) g.lineTo(x, s * y + Math.sin(x / s * Math.PI * 4 + ph) * s * a); g.lineTo(s, s); g.fill(); };
   wave(.6, .02, '#2a8ba3', 0);
   const k = mask ? .8 : 1; g.translate(s / 2, s / 2); g.scale(k, k); g.translate(-s / 2, -s / 2);
-  const shell = await img(Art.piece({ k: 0, s: 0 })); g.shadowColor = '#0008'; g.shadowBlur = s * .04; g.shadowOffsetY = s * .02; g.drawImage(shell, s * .2, s * .12, s * .6, s * .6); g.shadowColor = 'transparent';
-  g.setTransform(1, 0, 0, 1, 0, 0); wave(.7, .025, '#1f7893', 1.6); wave(.8, .025, '#0f4a68', 3.4);
-  g.translate(s / 2, s / 2); g.scale(k, k); g.translate(-s / 2, -s / 2);
-  const pearl = g.createRadialGradient(s * .46, s * .73, 0, s * .5, s * .78, s * .13); pearl.addColorStop(0, '#fff3b0'); pearl.addColorStop(.6, '#ffc53d'); pearl.addColorStop(1, '#d97a12');
-  g.fillStyle = pearl; g.beginPath(); g.arc(s * .5, s * .78, s * .125, 0, 7); g.fill();
-  g.fillStyle = '#fffbe6cc'; g.beginPath(); g.ellipse(s * .465, s * .745, s * .035, s * .022, -.5, 0, Math.PI * 2); g.fill(); g.restore();   // a plain pearl: the name carries no number
+  // Nook the hermit crab, the game's guide, wading in at sunset: the waves run over his feet
+  const nook = await img('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Art.nook().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="140" height="100" ')));
+  g.shadowColor = '#0007'; g.shadowBlur = s * .04; g.shadowOffsetY = s * .02; g.drawImage(nook, s * .13, s * .23, s * .74, s * .74 * 100 / 140); g.shadowColor = 'transparent';
+  g.setTransform(1, 0, 0, 1, 0, 0); wave(.76, .018, '#1f7893cc', 1.6); wave(.86, .02, '#0f4a68', 3.4); g.restore();
   if (!mask) { g.lineWidth = s * .02; g.strokeStyle = '#ffd257'; g.beginPath(); g.roundRect(s * .03, s * .03, s * .94, s * .94, s * .18); g.stroke(); }
   return c;
 }
