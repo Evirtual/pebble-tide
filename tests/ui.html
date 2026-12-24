@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pebble Tide 3 - UI tests</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font:14px/1.4 system-ui,sans-serif;background:#111;color:#ddd;margin:16px}h1{font-size:18px;margin:0 0 4px}p{margin:0 0 12px;color:#999}
+table{border-collapse:collapse;width:100%;max-width:980px}td{padding:4px 8px;border-bottom:1px solid #333;vertical-align:top}
+.pass{color:#5ad17a}.fail{color:#ff6b6b;font-weight:600}#sum{font-weight:700;margin:8px 0}
+#stage{position:fixed;right:8px;bottom:8px;border:1px solid #444;background:#000;transform-origin:100% 100%}
+</style></head><body>
+<h1>Pebble Tide 3 &mdash; UI tests</h1>
+<p>Plays the real app in a frame through its <code>?test</code> hook. Your saved game is put back when the run ends. Serve the folder (<code>npm run serve</code>) and open <code>/tests/ui.html</code>.</p>
+<div id="sum">Running&hellip;</div><table id="out"></table><iframe id="stage" title="app under test"></iframe>
+<script>
+const KEY = 'pebbleTide3', backup = localStorage.getItem(KEY);
+const restore = () => backup == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, backup);
+addEventListener('pagehide', restore);
+const frame = document.getElementById('stage'), out = document.getElementById('out'), sleep = ms => new Promise(r => setTimeout(r, ms));
+let W, errors = [];
+const $ = id => W.document.getElementById(id), q = s => W.document.querySelector(s), qa = s => [...W.document.querySelectorAll(s)];
+const ok = (c, m) => { if (!c) throw new Error(m); }, eq = (a, b, m) => ok(a === b, `${m}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`);
+const P = () => W.__pt, game = () => P().S.game, rect = e => e.getBoundingClientRect(), css = e => W.getComputedStyle(e);
+async function open(w, h, saved = null, fast = true) {
+  frame.style.width = w + 'px'; frame.style.height = h + 'px'; frame.style.transform = `scale(${Math.min(1, 320 / w, 460 / h)})`;
+  if (frame.src) await new Promise(r => { frame.onload = r; frame.src = 'about:blank'; });
+  saved === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, typeof saved === 'string' ? saved : JSON.stringify(saved));
+  await new Promise(r => { frame.onload = r; frame.src = `../index.html?test&t=${Date.now()}`; });
+  W = frame.contentWindow; errors = []; W.addEventListener('error', e => errors.push(e.message)); W.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
+  await W.document.fonts.ready; P().fast = fast; await sleep(30);
+}
+const click = async e => { ok(e, 'nothing to click'); ok(!e.disabled && rect(e).width > 0, 'can be clicked: ' + (e.id || e.className)); e.click(); await sleep(15); };
+const idle = async () => { for (let i = 0; i < 400 && P().busy && $('cel').hidden && !$('card').open; i++) await sleep(10); };
+const at = i => { const b = rect($('board')), g = game(), c = b.width / g.W; return [b.left + (i % g.W + .5) * c, b.top + (Math.floor(i / g.W) + .5) * c, c]; };
+const ptr = (t, x, y) => $('board').dispatchEvent(new W.PointerEvent(t, { bubbles: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0 }));
+async function slide(a, b) { const [x, y] = at(a), [X, Y] = at(b); ptr('pointerdown', x, y); ptr('pointermove', x + (X - x) * .6, y + (Y - y) * .6); ptr('pointerup', x + (X - x) * .6, y + (Y - y) * .6); await idle(); }
+const tap = async i => { const [x, y] = at(i); ptr('pointerdown', x, y); ptr('pointerup', x, y); await sleep(5); };
+const key = (k, t = W.document.activeElement || W.document.body) => t.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+const best = () => P().E.moves(game()).sort((a, b) => b.v - a.v)[0];
+function same(m) {   // the screen shows exactly what the game holds
+  const g = game(), n = g.c.filter(c => c.p).length; eq(qa('#board .pc').length, n, m + ': pieces on screen');
+  g.c.forEach((c, i) => { if (!c.p) return; const e = P().pcs.get(c.p.i), r = rect(e), [x, y] = at(i); ok(Math.abs(r.left + r.width / 2 - x) < 1.5 && Math.abs(r.top + r.height / 2 - y) < 1.5, `${m}: piece ${i} is in its place`); });
+  eq(qa('#board .over').length, g.c.filter(c => c.rock || c.net).length, m + ': barnacles and kelp'); eq(qa('#board .sand').length, g.c.filter(c => c.sand).length, m + ': sand');
+  eq($('vMoves').textContent, String(g.moves), m + ': moves'); eq($('vScore').textContent, g.score.toLocaleString('en-US'), m + ': score');
+}
+const results = [];
+async function t(name, fn) {
+  const row = out.insertRow();
+  try { await fn(); if (errors.length) throw new Error('page error: ' + errors.join(' | ')); row.innerHTML = `<td class="pass">pass</td><td>${name}</td><td></td>`; results.push(true); }
+  catch (e) { row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>${String(e.message).replace(/</g, '&lt;')}</td>`; results.push(false); }
+}
+// no text ends with one short word alone on its last line
+function lone(root, label) {
+  for (const e of root.querySelectorAll('p,small,span,h2,h3,b,button,dt,dd')) {
+    if (!e.textContent.trim() || !e.offsetParent || [...e.children].some(c => !['B', 'KBD', 'SPAN'].includes(c.tagName)) || css(e).display === 'grid' && e.id !== 'say') continue;
+    const words = [], tw = W.document.createTreeWalker(e, 4); let n;
+    while ((n = tw.nextNode())) for (const m of n.data.matchAll(/\S+/g)) { const r = W.document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const b = r.getBoundingClientRect(); if (b.width) words.push(b); }
+    const lines = []; for (const b of words) { const l = lines.find(l => Math.abs(l.y - b.top) < 6); l ? (l.n++, l.a = Math.min(l.a, b.left), l.b = Math.max(l.b, b.right)) : lines.push({ y: b.top, n: 1, a: b.left, b: b.right }); }
+    if (lines.length < 2) continue;
+    const last = lines.at(-1), wide = Math.max(...lines.map(l => l.b - l.a));
+    ok(last.n > 1 || last.b - last.a >= wide * .5, `${label}: one word alone at the end of "${e.textContent.trim().slice(0, 60)}"`);
+  }
+}
+const fits = (e, label) => { const r = rect(e); ok(r.left >= -.5 && r.right <= W.innerWidth + .5 && r.top >= -.5 && r.bottom <= W.innerHeight + .5, `${label} is on the screen (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`); };
+const won = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, { score: 9000, stars: 2 }]));
+const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, last: 1, game: null, ...o });
+
+(async () => {
+  await t('a first visit: twenty levels on the map, only the first open', async () => {
+    await open(412, 883); eq(qa('.lvl').length, 20, 'levels'); eq(qa('.lvl:not(.lock)').length, 1, 'open levels'); eq($('tSub').textContent, '0 of 60 stars', 'stars');
+    await click(q('.lvl[data-id="4"]')); ok(/Clear level 3/.test($('cNote').textContent), 'says what opens it'); await click($('cYes')); ok(!$('card').open && !$('map').hidden, 'back on the map');
+    fits(q('.lvl.now'), 'the open level');
+  });
+  await t('the level card names the goals and the moves; Play starts the level', async () => {
+    await click(q('.lvl.now')); eq($('cTitle').textContent, 'First Splash', 'name'); ok(/2,000/.test($('cGoals').textContent) && /12 moves/.test($('cNote').textContent), 'goal and moves');
+    await click($('cYes')); eq(P().screen, 'play', 'screen'); same('start'); eq(P().S.tries, 1, 'tries');
+  });
+  await t('sliding a piece makes a line; the screen matches the game after every move', async () => { for (let i = 0; i < 4 && !game().over; i++) { const m = best(), used = game().used; await slide(m.a, m.b); if (!game()) return; eq(game().used, used + 1, 'one move'); same('move ' + i); } });
+  await t('tapping two neighbours swaps them; a swap that makes no line costs nothing', async () => {
+    await open(412, 883); P().begin(2, 11); const m = best(); await tap(m.a); ok(q('.pc.sel'), 'picked up'); await tap(m.b); await idle(); eq(game().used, 1, 'swapped');
+    const g = game(), bad = g.c.findIndex((c, i) => i % g.W < g.W - 1 && c.p && g.c[i + 1].p && !P().E.moves(g).some(q => q.a === i && q.b === i + 1)), was = JSON.stringify(g);
+    await slide(bad, bad + 1); eq(JSON.stringify(game()), was, 'nothing changed'); ok(/no line/.test($('say').textContent), 'says so'); eq(P().heard.at(-1), 'nope', 'sound');
+  });
+  await t('the keyboard plays too', async () => {
+    await open(412, 883); P().begin(1, 4); $('board').focus(); const g = game(), m = best(), W0 = g.W; let cur = 0;
+    while (cur % W0 < m.a % W0) { key('ArrowRight'); cur++; } while (Math.floor(cur / W0) < Math.floor(m.a / W0)) { key('ArrowDown'); cur += W0; }
+    key('Enter'); ok(q('.pc.sel'), 'picked up'); key(m.b === m.a + 1 ? 'ArrowRight' : 'ArrowDown'); await idle(); eq(game().used, 1, 'moved');
+  });
+  await t('with motion on, moves, cascades and specials play out and end in the right places', async () => {
+    await open(412, 883, null, false); P().begin(16, 7); await sleep(700); const g = game(); g.c[11].p.s = 'h'; g.c[12].p.s = 'o'; P().sync(); slide(11, 12); await sleep(420);
+    ok(W.matchMedia('(prefers-reduced-motion: reduce)').matches || P().bits > 0, 'waves and drops are drawn'); for (let i = 0; i < 1200 && P().busy; i++) await sleep(10);
+    ok(!P().busy, 'finished'); await sleep(400); same('after the combo'); ok(P().heard.includes('tide') && P().heard.includes('rock'), 'sounds');
+  });
+  await t('every level: opens, fits its board, shows its goals, and plays five moves in step with the game', async () => {
+    await open(412, 883, st({ best: won(19) }));
+    for (const lv of P().LEVELS) { P().begin(lv.id, 100 + lv.id); same(lv.name); fits($('board'), lv.name); eq(qa('#goals .goal').length, P().E.goals(lv).length, lv.name + ': goals'); eq($('tTitle').textContent, lv.name.toUpperCase(), 'title'); for (let i = 0; i < 5; i++) { const m = best(); await P().tryMove(m.a, m.b); if (!game() || !$('cel').hidden) break; same(`${lv.name} move ${i + 1}`); } if (!$('cel').hidden) await click($('celMap')); if ($('card').open) await click($('cNo')); }
+  });
+  await t('winning: full-screen celebration, black status bar, stars and score saved, the next level opens', async () => {
+    await open(412, 883); const top = q('meta[name=theme-color]').content; eq(top, css(W.document.documentElement).getPropertyValue('--top').trim(), 'status bar matches the page');
+    P().begin(1, 9); game().score = 9500; P().sync(); P().hud(); const m = best(); await P().tryMove(m.a, m.b);
+    ok(!$('cel').hidden, 'celebration'); eq(q('meta[name=theme-color]').content, '#000000', 'status bar'); const r = rect($('cel')); ok(r.left === 0 && r.top === 0 && Math.abs(r.width - W.innerWidth) < 1 && Math.abs(r.height - W.innerHeight) < 1, 'covers the screen');
+    const b = P().S.best[1]; eq(b.stars, 3, 'stars'); eq($('celScore').textContent, b.score.toLocaleString('en-US'), 'score shown is the score saved'); eq(JSON.parse(localStorage.getItem(KEY)).best[1].score, b.score, 'saved'); eq(JSON.parse(localStorage.getItem(KEY)).game, null, 'no game left over');
+    for (const e of [q('#cel .stars'), $('celTitle'), $('celBtns')]) fits(e, 'celebration'); lone($('cel'), 'celebration');
+    await click($('celNext')); eq(q('meta[name=theme-color]').content, top, 'status bar back'); ok($('card').open && $('cKick').textContent === 'Level 2', 'offers level 2'); eq(qa('.lvl:not(.lock)').length, 2, 'open levels');
+  });
+  await t('a worse win keeps the old best and says so', async () => { await open(412, 883, st({ best: { 1: { score: 99000, stars: 3 } } })); P().begin(1, 9); game().score = 2500; P().sync(); game().moves = 1; const m = best(); await P().tryMove(m.a, m.b); eq(P().S.best[1].score, 99000, 'best'); eq($('celSub').textContent, 'Your best is 99,000', 'says so'); });
+  await t('running out of moves says what was left; Try again starts over', async () => {
+    await open(412, 883); P().begin(2, 5); game().moves = 1; const m = best(); await P().tryMove(m.a, m.b); ok($('card').open && $('cTitle').textContent === 'Out of moves', 'card'); ok(/Clear \d+ shells/.test($('cGoals').textContent), 'what was left'); eq(P().S.wins, 0, 'not a win'); ok(!P().S.best[2], 'nothing recorded');
+    await click($('cYes')); eq(game().moves, P().LEVELS[1].moves, 'all moves back'); same('again');
+  });
+  await t('a reload carries on in the middle of a level', async () => { await open(412, 883); P().begin(3, 8); for (let i = 0; i < 2; i++) { const m = best(); await P().tryMove(m.a, m.b); } const was = JSON.stringify(game()); await open(412, 883, localStorage.getItem(KEY)); await sleep(1100); eq(P().screen, 'play', 'screen'); eq(JSON.stringify(game()), was, 'the same game'); same('reloaded'); });
+  await t('a damaged save does not break the game', async () => { for (const bad of ['{', '5', 'null', JSON.stringify(st({ game: { lv: 3, c: [] } })), JSON.stringify(st({ game: { lv: 99 }, best: null }))]) { await open(412, 883, bad); eq(P().screen, 'map', 'opens on the map'); eq(qa('.lvl').length, 20, 'levels'); } });
+  await t('Back keeps the game; the card offers to carry on; Start again asks first', async () => {
+    await open(412, 883); P().begin(1, 3); const m = best(); await P().tryMove(m.a, m.b); await click($('backBtn')); eq(P().screen, 'map', 'map'); await click(q('.lvl[data-id="1"]')); eq($('cYes').textContent, 'Carry on', 'offer'); await click($('cYes')); eq(game().used, 1, 'the same game');
+    await click($('menuBtn')); await click($('restart')); ok(!$('restartAsk').hidden && game().used === 1, 'asks'); await click($('restartNo')); eq(game().used, 1, 'kept'); await click($('restart')); await click($('restartYes')); eq(game().used, 0, 'started again'); ok(!$('menu').open, 'menu closed');
+  });
+  await t('leaving in the middle of a cascade is safe', async () => { await open(412, 883, null, false); P().begin(2, 6); await sleep(50); const m = best(); P().tryMove(m.a, m.b); await sleep(120); await click($('backBtn')); eq(P().screen, 'map', 'map'); await sleep(900); eq(P().screen, 'map', 'still the map'); P().fast = true; P().enter(); same('back again'); });
+  await t('sound: the speaker, the switch and M are one setting; muted shows a bold X and plays nothing', async () => {
+    await open(412, 883); await click($('soundBtn')); ok($('soundBtn').querySelector('.mx') && +$('soundBtn').querySelector('.mx').getAttribute('stroke-width') > 2.5, 'bold X'); eq($('optSound').getAttribute('aria-checked'), 'false', 'switch'); const n = P().heard.length; P().begin(1, 2); const m = best(); await P().tryMove(m.a, m.b); eq(P().heard.length, n, 'silent'); key('m'); ok(P().S.sound && !$('soundBtn').querySelector('.mx'), 'on again');
+    const a = rect($('soundBtn').querySelector('path')); ok(a.width > 0, 'speaker drawn');
+  });
+  await t('Nook shows a move that really works', async () => { await open(412, 883); P().begin(4, 2); await click($('nook')); const n = qa('.pc.nudge'); eq(n.length, 2, 'two pieces'); const id = e => game().c.findIndex(c => c.p && P().pcs.get(c.p.i) === e), ij = n.map(id).sort((a, b) => a - b); ok(P().E.moves(game()).some(m => m.a === ij[0] && m.b === ij[1]), 'a real move'); });
+  await t('no zoom, no text selection, no copy menu, dialogs included', async () => {
+    ok(/user-scalable=no/.test(q('meta[name=viewport]').content), 'viewport'); eq(css($('board')).touchAction, 'none', 'board'); await click($('menuBtn')); W.getSelection().selectAllChildren($('menu')); eq(String(W.getSelection()).trim(), '', 'nothing selected in the menu'); for (const e of [$('menu'), W.document.documentElement, $('card')]) eq(css(e).userSelect, 'none', e.id || 'page');
+    const ev = new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true }); q('#menu h2').dispatchEvent(ev); ok(ev.defaultPrevented, 'no menu'); await click($('menuClose'));
+  });
+  await t('stats count, and Reset asks first', async () => { await open(412, 883, st({ best: won(3), tries: 7, wins: 4 })); await click($('menuBtn')); await click($('mt-stats')); ok(/3 of 20/.test($('statList').textContent) && /6 of 60/.test($('statList').textContent), 'stats'); await click($('reset')); eq(Object.keys(P().S.best).length, 3, 'still there'); await click($('resetYes')); eq(Object.keys(P().S.best).length, 0, 'gone'); eq(qa('.lvl:not(.lock)').length, 1, 'map'); });
+  await t('when the browser refuses to save, the game says so', async () => { await open(412, 883); P().begin(2, 3); const pr = W.Storage.prototype, was = pr.setItem; pr.setItem = () => { throw new Error('full'); }; const m = best(); await P().tryMove(m.a, m.b); pr.setItem = was; ok(/not letting the game save/.test($('say').textContent), $('say').textContent); });
+  for (const [w, h] of [[355, 640], [412, 883], [1280, 800]]) await t(`layout at ${w} x ${h}: nothing cut off, overlapping or lopsided, no word left alone`, async () => {
+    await open(w, h, st({ best: won(19) })); lone($('map'), 'map'); const mid = W.innerWidth / 2;
+    ok(Math.abs(rect($('tTitle')).left + rect($('tTitle')).right - 2 * mid) < 2, 'title centred'); qa('.lvl,.zone h2,.deco').forEach(e => { const r = rect(e); ok(r.left >= 0 && r.right <= W.innerWidth, 'map item inside'); });
+    qa('.deco').forEach(d => qa('.lvl').forEach(l => { const a = rect(d), b = rect(l); ok(a.right < b.left + 8 || b.right - 8 < a.left || a.bottom < b.top || b.bottom < a.top, `a decoration covers level ${l.dataset.id}`); }));
+    for (const lv of P().LEVELS) {
+      P().askLevel(lv.id); fits(q('#card .card'), 'card'); lone($('card'), `card ${lv.id}`); $('card').close();
+      P().begin(lv.id, 3); await sleep(20); const hud = rect($('hud')), b = rect($('board')), s = rect($('say')), n = rect($('nook'));
+      ok(hud.bottom <= b.top && b.bottom <= s.top + 1 && s.bottom <= n.top + 1 && n.bottom <= h + 1, `${lv.name}: in order, no overlap (${[hud.bottom, b.top, b.bottom, s.top, s.bottom, n.top, n.bottom].map(Math.round)})`);
+      for (const r of [hud, b, n]) ok(Math.abs(r.left + r.right - 2 * mid) < 2.5, lv.name + ': centred'); ok(b.width / game().W >= 32, `${lv.name}: places are big enough to touch (${(b.width / game().W).toFixed(1)})`);
+      ok($('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, lv.name + ': title fits'); qa('#goals .goal').forEach(g => ok(rect(g).left >= rect($('goals')).left - 1 && rect(g).right <= rect($('goals')).right + 1, lv.name + ': goals fit')); ok($('vScore').scrollWidth <= $('vScore').clientWidth + 1, 'score fits'); lone($('play'), lv.name);
+    }
+    ok(W.document.documentElement.scrollWidth <= W.innerWidth && W.document.documentElement.scrollHeight <= W.innerHeight, 'the page does not scroll');
+    for (const x of ['play', 'stats', 'rules']) { await click($('menuBtn')); await click($('mt-' + x)); ok($('tab-' + x).scrollWidth <= $('tab-' + x).clientWidth, x + ' fits'); lone($('tab-' + x), 'menu ' + x); await click($('menuClose')); }
+    P().lost(P().LEVELS[8], [{ t: 'sand', n: 5, left: 5 }, { t: 'k', k: 5, n: 2, left: 2 }]); fits(q('#card .card'), 'out of moves'); lone($('card'), 'out of moves'); $('card').close();
+  });
+  await new Promise(r => { frame.onload = r; frame.src = 'about:blank'; }); restore();
+  const pass = results.filter(Boolean).length, sum = document.getElementById('sum');
+  sum.textContent = `${pass} / ${results.length} passed`; sum.className = pass === results.length ? 'pass' : 'fail'; document.title = sum.textContent;
+})();
+</script></body></html>

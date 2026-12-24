@@ -1,0 +1,314 @@
+// The rules of Pebble Tide 3, with no DOM. A game is plain data (it is saved as JSON), and every move returns the
+// list of steps that happened, which the page plays back one by one.
+//
+// cell:  { h: hole, sand: 0-2, rock: 0-2, net: 0|1, p: piece or null }
+// piece: { i: id, k: kind 0-5, s: special }   s: 0, 'h' / 'v' tide, 'o' bubble, 'p' black pearl (k -1)
+//        'O' / 'Q' a bubble (or double bubble) that has burst once and will burst again (k -3); b: 1 is a bottle (k -2)
+(function (root) {
+const PTS = { piece: 20, tide: 40, bubble: 60, pearl: 100, sand: 60, rock: 60, net: 40, bottle: 500, move: 200 };
+
+const rnd = st => {   // mulberry32, its state kept in the game so a saved game carries on the same way
+  let t = st.r = (st.r + 0x6D2B79F5) | 0;
+  t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+const pick = (st, a) => a[Math.floor(rnd(st) * a.length)];
+const ix = (st, x, y) => x < 0 || y < 0 || x >= st.W || y >= st.H ? -1 : y * st.W + x;
+const xy = (st, i) => [i % st.W, Math.floor(i / st.W)];
+const near = (st, i) => { const [x, y] = xy(st, i); return [ix(st, x, y - 1), ix(st, x - 1, y), ix(st, x + 1, y), ix(st, x, y + 1)].filter(n => n >= 0); };
+const movable = c => !!c && !!c.p && !c.net;
+const plain = c => movable(c) && c.p.k >= 0 && !c.p.s;
+const piece = (st, k, s = 0) => ({ i: ++st.id, k, s });
+const bottle = st => ({ i: ++st.id, k: -2, s: 0, b: 1 });
+
+// ---------- levels ----------
+// # hole   . piece   s sand   S deep sand   L bottle   r / R barnacle (one or two knocks)   n kelp   N kelp over sand   x barnacle over sand
+const SAND = { s: 1, S: 2, N: 1, x: 1 }, ROCK = { r: 1, R: 2, x: 1 }, NET = { n: 1, N: 1 };
+function start(lv, seed) {
+  const st = { lv: lv.id, r: seed | 0, id: 0, W: lv.map[0].length, H: lv.map.length, kinds: lv.kinds, moves: lv.moves, used: 0, score: 0,
+    got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0 }, toCome: 0, onBoard: lv.atOnce || 1, over: '' };
+  const chars = lv.map.join('');
+  const cells = () => [...chars].map(c => ({ h: c === '#' ? 1 : 0, sand: SAND[c] || 0, rock: ROCK[c] || 0, net: NET[c] || 0, p: null }));
+  for (let n = 0; n < 500; n++) {
+    st.c = cells(); st.id = 0;
+    st.c.forEach((c, i) => {
+      if (c.h || c.rock) return;
+      if (chars[i] === 'L') { c.p = bottle(st); return; }
+      const [x, y] = xy(st, i), kindAt = (a, b) => st.c[ix(st, a, b)]?.p?.k;
+      const free = st.kinds.filter(k => !(x > 1 && kindAt(x - 1, y) === k && kindAt(x - 2, y) === k) && !(y > 1 && kindAt(x, y - 1) === k && kindAt(x, y - 2) === k));
+      c.p = piece(st, pick(st, free));
+    });
+    if (moves(st).length) break;
+  }
+  st.toCome = Math.max(0, (lv.goal.bottle || 0) - [...chars].filter(c => c === 'L').length);
+  return st;
+}
+const goals = lv => {   // what a level asks for, in the order it is shown
+  const g = lv.goal, out = [];
+  if (g.score) out.push({ t: 'score', n: g.score });
+  if (g.sand) out.push({ t: 'sand', n: lv.map.join('').split('').reduce((a, c) => a + (SAND[c] || 0), 0) });
+  if (g.rock) out.push({ t: 'rock', n: lv.map.join('').split('').filter(c => ROCK[c]).length });
+  if (g.bottle) out.push({ t: 'bottle', n: g.bottle });
+  for (const [k, n] of Object.entries(g.k || {})) out.push({ t: 'k', k: +k, n });
+  return out;
+};
+const have = (st, g) => g.t === 'score' ? st.score : g.t === 'k' ? st.got.k[g.k] : st.got[g.t];
+const left = (st, lv) => goals(lv).map(g => ({ ...g, left: Math.max(0, g.n - have(st, g)) }));
+const met = (st, lv) => left(st, lv).every(g => !g.left);
+const stars = (lv, score) => 1 + (score >= lv.stars[0]) + (score >= lv.stars[1]);
+
+// ---------- lines ----------
+const kindOf = c => c && c.p && c.p.k >= 0 ? c.p.k : -9;
+function groups(st) {   // every line of three or more; lines of one kind that cross count as one group
+  const runs = [];
+  const scan = (len, at, dir) => {
+    let a = 0;
+    for (let b = 1; b <= len; b++) {
+      const k = kindOf(st.c[at(a)]);
+      if (b < len && k >= 0 && kindOf(st.c[at(b)]) === k) continue;
+      if (k >= 0 && b - a >= 3) runs.push({ k, dir, cells: Array.from({ length: b - a }, (_, n) => at(a + n)) });
+      a = b;
+    }
+  };
+  for (let y = 0; y < st.H; y++) scan(st.W, x => ix(st, x, y), 'h');
+  for (let x = 0; x < st.W; x++) scan(st.H, y => ix(st, x, y), 'v');
+  const out = [];
+  for (const r of runs) {
+    const hit = out.filter(g => r.cells.some(c => g.cells.has(c)));
+    const g = { k: r.k, runs: [r], cells: new Set(r.cells) };
+    for (const o of hit) { g.runs.push(...o.runs); o.cells.forEach(c => g.cells.add(c)); out.splice(out.indexOf(o), 1); }
+    out.push(g);
+  }
+  return out;
+}
+// what a group makes: five in a row a black pearl, crossing lines a bubble, four in a row a tide that runs along the line
+function makes(g) {
+  const long = g.runs.reduce((a, b) => b.cells.length > a.cells.length ? b : a);
+  if (long.cells.length >= 5) return { s: 'p', from: long.cells };
+  if (g.runs.length > 1) return { s: 'o', from: [...g.cells].filter(c => g.runs.filter(r => r.cells.includes(c)).length > 1) };
+  if (long.cells.length === 4) return { s: long.dir, from: long.cells };
+  return null;
+}
+
+// ---------- clearing ----------
+function clearing(st, chain) {
+  const step = { t: 'clear', chain, gone: [], made: [], fx: [], sand: [], rocks: [], nets: [], pts: 0 };
+  const done = new Set();
+  const pts = n => { step.pts += n; };
+  const knock = i => { const c = st.c[i]; c.rock--; if (!c.rock) st.got.rock++; pts(PTS.rock); step.rocks.push({ i, n: c.rock }); };
+  const remove = i => {
+    const c = st.c[i], p = c.p;
+    c.p = null; done.add(i); step.gone.push({ i, id: p.i, k: p.k, s: p.s });
+    if (p.k >= 0) st.got.k[p.k]++;
+    pts(PTS.piece * Math.max(1, chain));
+    if (c.sand) { c.sand--; st.got.sand++; pts(PTS.sand); step.sand.push({ i, n: c.sand }); }
+    return p;
+  };
+  const hit = i => {
+    if (i < 0 || done.has(i)) return;
+    const c = st.c[i];
+    if (c.h) return;
+    done.add(i);
+    if (c.rock) return knock(i);
+    if (!c.p || c.p.b || c.p.k === -3) return;
+    if (c.net) { c.net = 0; pts(PTS.net); step.nets.push(i); return; }   // the kelp takes the hit, the piece stays
+    fire(i, remove(i));
+  };
+  const row = (y, x0) => { step.fx.push({ f: 'h', i: ix(st, x0, y) }); for (let x = 0; x < st.W; x++) hit(ix(st, x, y)); };
+  const col = (x, y0) => { step.fx.push({ f: 'v', i: ix(st, x, y0) }); for (let y = 0; y < st.H; y++) hit(ix(st, x, y)); };
+  const burst = (i, r) => { const [x, y] = xy(st, i); step.fx.push({ f: 'o', i, r }); for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) hit(ix(st, x + a, y + b)); };
+  const arm = (i, p, s) => { st.c[i].p = { ...p, k: -3, s }; done.add(i); step.gone = step.gone.filter(g => g.id !== p.i); step.made.push({ i, id: p.i, k: -3, s }); };
+  const ofKind = k => st.c.flatMap((c, i) => c.p && c.p.k === k ? [i] : []);
+  const pearl = (i, k) => { const to = ofKind(k); step.fx.push({ f: 'p', i, to }); to.forEach(hit); };
+  const common = () => { const n = {}; st.c.forEach(c => { if (c.p && c.p.k >= 0) n[c.p.k] = (n[c.p.k] || 0) + 1; }); return +(Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] ?? -9); };
+  function fire(i, p) {
+    const [x, y] = xy(st, i);
+    if (p.s === 'h') row(y, x);
+    if (p.s === 'v') col(x, y);
+    if (p.s === 'o') { arm(i, p, 'O'); burst(i, 1); }
+    if (p.s === 'p') pearl(i, common());
+  }
+  const finish = steps => { st.score += step.pts; steps.push(step); return step; };
+  return { step, hit, remove, row, col, burst, arm, pearl, ofKind, knock, done, pts, finish };
+}
+
+function clearGroups(st, steps, chain, prefer) {
+  const gs = groups(st), armed = st.c.flatMap((c, i) => c.p && c.p.k === -3 ? [i] : []);
+  if (!gs.length && !armed.length) return false;
+  const C = clearing(st, chain);
+  const born = gs.map(g => { const m = makes(g); return m && { ...m, k: g.k, cells: [...g.cells] }; });
+  for (const i of armed) { const big = st.c[i].p.s === 'Q'; C.remove(i); C.burst(i, big ? 2 : 1); }
+  for (const g of gs) g.cells.forEach(C.hit);
+  // barnacles next to a line get a knock
+  const beside = new Set(gs.flatMap(g => [...g.cells]).flatMap(i => near(st, i)));
+  for (const i of beside) if (st.c[i].rock && !C.done.has(i)) { C.done.add(i); C.knock(i); }
+  for (const m of born) {
+    if (!m) continue;
+    const mid = m.from[Math.floor((m.from.length - 1) / 2)];
+    const at = [...prefer.filter(i => m.cells.includes(i)), mid, ...m.cells].find(i => !st.c[i].p && !st.c[i].rock);
+    if (at === undefined) continue;
+    const p = st.c[at].p = piece(st, m.s === 'p' ? -1 : m.k, m.s);
+    C.pts(m.s === 'p' ? PTS.pearl : m.s === 'o' ? PTS.bubble : PTS.tide);
+    C.step.made.push({ i: at, id: p.i, k: p.k, s: p.s, from: m.cells });
+  }
+  C.finish(steps);
+  return true;
+}
+
+// ---------- falling ----------
+// One cell per tick, bottom row first. Holes are passed through; barnacles and kelp hold everything above them, and the
+// room below them fills from the sides.
+function fall(st, steps) {
+  const tops = Array.from({ length: st.W }, (_, x) => { for (let y = 0; y < st.H; y++) if (!st.c[ix(st, x, y)].h) return y; return -1; });
+  const path = new Map();
+  const note = (p, t, x0, y0, x, y, isNew) => {
+    if (!path.has(p.i)) path.set(p.i, { id: p.i, k: p.k, s: p.s, b: p.b || 0, isNew: !!isNew, p: [[t - 1, x0, y0]] });
+    const w = path.get(p.i).p;
+    if (w[w.length - 1][0] < t - 1) w.push([t - 1, x0, y0]);
+    w.push([t, x, y]);
+  };
+  let t = 0;
+  for (; t < 200;) {
+    t++;
+    const moved = new Set(); let any = false;
+    for (let y = st.H - 1; y >= 0; y--) for (let x = 0; x < st.W; x++) {
+      const c = st.c[ix(st, x, y)];
+      if (c.h || c.rock || c.p) continue;
+      let up = y - 1; while (up >= 0 && st.c[ix(st, x, up)].h) up--;
+      if (up < 0) {   // the top of a column: the sea brings something new
+        const held = st.c.filter(q => q.p && q.p.b).length;
+        const p = st.toCome > 0 && held < st.onBoard && rnd(st) < .35 ? (st.toCome--, bottle(st)) : piece(st, pick(st, st.kinds));
+        c.p = p; moved.add(p.i); note(p, t, x, tops[x] - 1, x, y, true); any = true; continue;
+      }
+      const u = st.c[ix(st, x, up)];
+      if (movable(u)) { if (!moved.has(u.p.i)) { c.p = u.p; u.p = null; moved.add(c.p.i); note(c.p, t, x, up, x, y); any = true; } continue; }
+      // is anything coming from above? if a barnacle or kelp is in the way, let a side piece slide in
+      let v = up, open = true;
+      for (; v >= 0; v--) { const q = st.c[ix(st, x, v)]; if (q.h) continue; if (q.rock || q.net) { open = false; break; } if (q.p) break; }
+      if (open) continue;
+      const side = [[x - 1, y - 1], [x + 1, y - 1]].map(([a, b]) => ix(st, a, b)).filter(i => i >= 0 && movable(st.c[i]) && !moved.has(st.c[i].p.i));
+      if (side.length) { const s = side[(t + x) % side.length], q = st.c[s]; c.p = q.p; q.p = null; moved.add(c.p.i); const [a, b] = xy(st, s); note(c.p, t, a, b, x, y); any = true; }
+    }
+    if (!any) break;
+  }
+  if (path.size) steps.push({ t: 'fall', ticks: t - 1, paths: [...path.values()] });
+}
+const shore = (st, x) => { for (let y = st.H - 1; y >= 0; y--) if (!st.c[ix(st, x, y)].h) return ix(st, x, y); return -1; };
+function deliver(st, steps) {   // a bottle on the lowest place of its column is ashore
+  const got = [];
+  for (let x = 0; x < st.W; x++) { const i = shore(st, x), c = st.c[i]; if (c && c.p && c.p.b && !c.net) { got.push({ i, id: c.p.i }); c.p = null; st.got.bottle++; st.score += PTS.bottle; } }
+  if (got.length) steps.push({ t: 'deliver', got, pts: PTS.bottle * got.length });
+  return got.length > 0;
+}
+function settle(st, steps, chain = 0, prefer = []) {
+  for (let n = 0; n < 200; n++) {
+    fall(st, steps);
+    if (deliver(st, steps)) continue;
+    if (!clearGroups(st, steps, chain + 1, prefer)) break;
+    chain++; prefer = [];
+  }
+  return chain;
+}
+
+// ---------- moves ----------
+const special = p => p.s && p.k !== -3;
+function lineAt(st, i) {   // how long the lines through this place are
+  const [x, y] = xy(st, i), k = kindOf(st.c[i]);
+  if (k < 0) return [0, 0];
+  const go = (dx, dy) => { let n = 0; while (true) { const j = ix(st, x + dx * (n + 1), y + dy * (n + 1)); if (j < 0 || kindOf(st.c[j]) !== k) return n; n++; } };
+  return [1 + go(-1, 0) + go(1, 0), 1 + go(0, -1) + go(0, 1)];
+}
+const combo = (p, q) => (p.s === 'p' && !q.b) || (q.s === 'p' && !p.b) || (special(p) && special(q));
+const flip = (st, a, b) => { const p = st.c[a].p; st.c[a].p = st.c[b].p; st.c[b].p = p; };
+function worth(st, a, b) {   // 0: not a move. Higher: makes something better
+  const p = st.c[a].p, q = st.c[b].p;
+  if (combo(p, q)) return p.s === 'p' && q.s === 'p' ? 12 : p.s === 'p' || q.s === 'p' ? (special(p) && special(q) ? 11 : 8) : 9;
+  flip(st, a, b);
+  let v = 0;
+  for (const i of [a, b]) {
+    const [h, w] = lineAt(st, i), m = Math.max(h, w);
+    if (m >= 5) v += 7; else if (h >= 3 && w >= 3) v += 6; else if (m === 4) v += 4; else if (m === 3) v += 2;
+  }
+  flip(st, a, b);
+  return v;
+}
+function moves(st) {
+  const out = [];
+  for (let y = 0; y < st.H; y++) for (let x = 0; x < st.W; x++) for (const [dx, dy] of [[1, 0], [0, 1]]) {
+    const a = ix(st, x, y), b = ix(st, x + dx, y + dy);
+    if (b < 0 || !movable(st.c[a]) || !movable(st.c[b])) continue;
+    const v = worth(st, a, b);
+    if (v) out.push({ a, b, v });
+  }
+  return out;
+}
+function shuffle(st, steps) {   // no move left: the pieces are stirred, specials and bottles stay
+  const at = st.c.flatMap((c, i) => plain(c) ? [i] : []);
+  for (let n = 0; n < 400; n++) {
+    for (let j = at.length - 1; j > 0; j--) flip(st, at[j], at[Math.floor(rnd(st) * (j + 1))]);
+    if (n > 200) for (const i of at) st.c[i].p.k = pick(st, st.kinds);   // hardly ever: this mix has no move in it
+    if (!groups(st).length && moves(st).length) break;
+  }
+  steps.push({ t: 'shuffle', at: at.map(i => ({ i, id: st.c[i].p.i, k: st.c[i].p.k })) });
+}
+
+function runCombo(st, a, b, steps) {   // a was carried onto b
+  const p = st.c[b].p, q = st.c[a].p, C = clearing(st, 1), [x, y] = xy(st, b);
+  if (p.s === 'p' && q.s === 'p') {
+    C.remove(a); C.remove(b); C.step.fx.push({ f: 'all', i: b });
+    st.c.forEach((_, i) => C.hit(i));
+  } else if (p.s === 'p' || q.s === 'p') {
+    const at = p.s === 'p' ? b : a, o = p.s === 'p' ? q : p;
+    if (o.s) {   // every piece of that kind turns into the same special, then they all go
+      const to = C.ofKind(o.k).filter(i => plain(st.c[i]));
+      const turned = to.map(i => { st.c[i].p.s = o.s === 'o' ? 'o' : rnd(st) < .5 ? 'h' : 'v'; return { i, id: st.c[i].p.i, k: o.k, s: st.c[i].p.s }; });
+      steps.push({ t: 'turn', from: at, at: turned });
+    }
+    C.remove(at); C.pearl(at, o.k);
+  } else if (p.s === 'o' && q.s === 'o') {
+    C.remove(a); const o = C.remove(b); C.arm(b, o, 'Q'); C.burst(b, 2);
+  } else {
+    C.remove(a); C.remove(b);
+    const r = p.s === 'o' || q.s === 'o' ? 1 : 0;
+    for (let d = -r; d <= r; d++) { if (y + d >= 0 && y + d < st.H) C.row(y + d, x); if (x + d >= 0 && x + d < st.W) C.col(x + d, y); }
+  }
+  C.step.combo = true;
+  C.finish(steps);
+}
+
+// One move. ok is false (and nothing changes) when the two pieces make nothing.
+function swap(st, lv, a, b) {
+  const steps = [];
+  if (st.over || !near(st, a).includes(b) || !movable(st.c[a]) || !movable(st.c[b]) || !worth(st, a, b)) return { ok: false, steps };
+  const both = combo(st.c[a].p, st.c[b].p);
+  flip(st, a, b); st.moves--; st.used++;
+  let chain = 0;
+  if (both) { runCombo(st, a, b, steps); chain = 1; }
+  chain = settle(st, steps, chain, [b, a]);
+  if (met(st, lv)) st.over = 'won';
+  else if (st.moves <= 0) st.over = 'lost';
+  else if (!moves(st).length) shuffle(st, steps);
+  return { ok: true, steps, chain };
+}
+// Spring tide: every move left over turns a piece into a tide, then every special on the board goes
+function finale(st) {
+  const steps = [];
+  const spots = st.c.flatMap((c, i) => plain(c) ? [i] : []), turned = [];
+  while (st.moves > 0) {
+    st.moves--; st.score += PTS.move;
+    if (!spots.length) continue;
+    const i = spots.splice(Math.floor(rnd(st) * spots.length), 1)[0], p = st.c[i].p;
+    p.s = rnd(st) < .5 ? 'h' : 'v'; turned.push({ i, id: p.i, k: p.k, s: p.s });
+  }
+  if (turned.length) steps.push({ t: 'turn', at: turned, bonus: true, pts: turned.length * PTS.move });
+  for (let n = 0; n < 12; n++) {
+    const sp = st.c.flatMap((c, i) => movable(c) && special(c.p) ? [i] : []);
+    if (!sp.length) break;
+    const C = clearing(st, 1); sp.forEach(C.hit); C.finish(steps);
+    settle(st, steps, 1);
+  }
+  return steps;
+}
+
+root.Engine = { PTS, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
+})(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

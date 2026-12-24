@@ -1,0 +1,535 @@
+(() => {
+const E = Engine, KEY = 'pebbleTide3', K = Art.KIND;
+const TEST = new URLSearchParams(location.search).has('test');
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const $ = id => document.getElementById(id);
+const el = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
+const num = n => Math.round(n).toLocaleString('en-US');
+const plural = (n, one, many = one + 's') => `${num(n)} ${n === 1 ? one : many}`;
+let fast = false, busy = false, screen = 'map', saveFailed = false, epoch = 0;
+const calm = () => fast || RM.matches;
+const sleep = ms => fast ? Promise.resolve() : new Promise(r => setTimeout(r, RM.matches ? ms * .6 : ms));
+
+// ---------- state ----------
+// best: { level: { score, stars } }   game: a level under way (engine state), or null
+const fresh = () => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, last: 1, game: null });
+let S = fresh();
+function validGame(g) {
+  const lv = g && LEVELS[g.lv - 1];
+  return lv && Array.isArray(g.c) && g.W === lv.map[0].length && g.H === lv.map.length && g.c.length === g.W * g.H && g.moves > 0 && g.moves <= lv.moves && !g.over && g.got && Array.isArray(g.got.k)
+    && g.c.every((c, i) => !!c.h === (lv.map.join('')[i] === '#') && (!c.p || (c.p.k >= -2 && c.p.k <= 5))) ? g : null;
+}
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s && typeof s === 'object') { S = { ...S, ...s }; if (!S.best || typeof S.best !== 'object') S.best = {}; S.game = validGame(S.game); }
+} catch {}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailed = false; } catch { saveFailed = true; }
+}
+const LV = () => LEVELS[S.game.lv - 1];
+const area = id => AREAS.reduce((a, x, i) => id >= x.from ? i : a, 0);
+const open = id => id === 1 || !!S.best[id - 1];
+const current = () => Math.min(LEVELS.length, LEVELS.filter(l => S.best[l.id]).reduce((m, l) => Math.max(m, l.id), 0) + 1);
+
+// ---------- sound: made here, nothing downloaded ----------
+let actx = null;
+const heard = [];   // what would have played, for the tests
+function voice(name, play) {
+  if (!S.sound) return;
+  heard.push(name); if (heard.length > 60) heard.shift();
+  if (TEST) return;
+  try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); play(actx.currentTime + .005); } catch {}
+}
+function tone(t, f, dur, { type = 'sine', vol = .1, to = 0 } = {}) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+}
+let hiss = null;
+function wash(t, dur, { from = 400, to = 2400, vol = .14, q = .8 } = {}) {
+  if (!hiss) { hiss = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = actx.createBufferSource(), fl = actx.createBiquadFilter(), g = actx.createGain();
+  s.buffer = hiss; s.loop = true; fl.type = 'bandpass'; fl.Q.value = q; fl.frequency.setValueAtTime(from, t); fl.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .3); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(fl).connect(g).connect(actx.destination); s.start(t); s.stop(t + dur + .02);
+}
+const SCALE = [392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319];
+const SND = {
+  tap: () => voice('tap', t => tone(t, 560, .05, { type: 'triangle', vol: .06 })),
+  swap: () => voice('swap', t => tone(t, 300, .1, { to: 520, vol: .07 })),
+  nope: () => voice('nope', t => { tone(t, 220, .1, { vol: .09, to: 180 }); tone(t + .1, 170, .13, { vol: .09, to: 140 }); }),
+  match: n => voice('match', t => { const f = SCALE[Math.min(n, SCALE.length) - 1]; tone(t, f, .22, { type: 'triangle', vol: .12 }); tone(t + .05, f * 1.5, .2, { vol: .06 }); tone(t, f * .5, .07, { to: f, vol: .1 }); }),
+  tide: () => voice('tide', t => { wash(t, .5, { from: 300, to: 3200, vol: .22 }); tone(t, 180, .4, { to: 420, vol: .06 }); }),
+  bubble: () => voice('bubble', t => { tone(t, 140, .16, { to: 620, vol: .2 }); tone(t + .07, 260, .12, { to: 980, vol: .1 }); wash(t + .05, .2, { from: 1800, to: 500, vol: .1 }); }),
+  pearl: () => voice('pearl', t => [659, 831, 988, 1319, 1661].forEach((f, i) => tone(t + i * .05, f, .5, { vol: .06 }))),
+  made: () => voice('made', t => { tone(t, 784, .14, { type: 'triangle', vol: .09 }); tone(t + .08, 1175, .22, { type: 'triangle', vol: .09 }); }),
+  rock: () => voice('rock', t => { wash(t, .09, { from: 900, to: 300, vol: .3, q: 1.5 }); tone(t, 150, .1, { type: 'square', vol: .05, to: 80 }); }),
+  kelp: () => voice('kelp', t => wash(t, .16, { from: 2600, to: 900, vol: .12, q: 2 })),
+  bottle: () => voice('bottle', t => [1568, 2093, 2637].forEach((f, i) => tone(t + i * .09, f, .4, { vol: .07 }))),
+  win: () => voice('win', t => { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(t + i * .12, f, i === 6 ? .9 : .24, { type: 'triangle', vol: .11 })); [262, 330, 392].forEach(f => tone(t + .72, f, 1, { vol: .06 })); wash(t + .6, 1.2, { from: 300, to: 2600, vol: .1 }); }),
+  star: n => voice('star', t => { tone(t, 880 * [1, 1.25, 1.5][n], .4, { type: 'triangle', vol: .1 }); tone(t, 1760 * [1, 1.25, 1.5][n], .3, { vol: .05 }); }),
+  lose: () => voice('lose', t => [392, 349, 311, 262].forEach((f, i) => tone(t + i * .17, f, .32, { type: 'triangle', vol: .09 }))),
+};
+const SPEAKER = '<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>';
+function drawSound() {
+  $('soundBtn').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SPEAKER}${S.sound ? '<path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>' : '<path class="mx" d="M15.8 8.7l6.4 6.6M22.2 8.7l-6.4 6.6" stroke-width="2.9"/>'}</svg>`;
+  const t = S.sound ? 'Sound on' : 'Sound off';
+  $('soundBtn').setAttribute('aria-label', t); $('soundBtn').title = t + ' (M)';
+  $('optSound').setAttribute('aria-checked', S.sound); $('optHints').setAttribute('aria-checked', S.hints);
+}
+function setSound(on) { S.sound = on; drawSound(); save(); if (on) SND.tap(); }
+
+// ---------- the look follows the place; the phone's status bar follows the top of the page ----------
+const bar = c => { document.querySelector('meta[name=theme-color]').content = c; };
+const topColour = () => getComputedStyle(document.documentElement).getPropertyValue('--top').trim();
+function look(a) { document.documentElement.dataset.area = a; bar(topColour()); }
+function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; fitText($('tTitle'), 11); }
+function fitText(e, min) { e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && f > min) e.style.fontSize = (f -= .5) + 'px'; }
+
+// ---------- map ----------
+const STEP = 112, SWAY = [0, 25, 15, -15, -25];   // each area's trail, in % of the width from the middle line; it begins and ends on it
+function drawMap() {
+  const now = current(), box = $('mapIn'); box.replaceChildren();
+  AREAS.forEach((a, n) => {
+    const z = el('zone', `<h2>${a.name}</h2><p>${a.note}</p><div class="trail"></div>`), tr = z.querySelector('.trail');
+    const lv = LEVELS.slice(a.from - 1, AREAS[n + 1] ? AREAS[n + 1].from - 1 : LEVELS.length), dir = n % 2 ? -1 : 1;
+    const pts = lv.map((_, i) => [50 + SWAY[i] * dir, (i + .36) * STEP]);
+    let d = `M${pts[0][0]} ${pts[0][1]}`; for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], m = (y0 + y1) / 2; d += `C${x0} ${m} ${x1} ${m} ${x1} ${y1}`; }
+    tr.innerHTML = `<svg class="way" viewBox="0 0 100 ${lv.length * STEP}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" vector-effect="non-scaling-stroke"/></svg>`;
+    [[8, .1, n], [84, .1, n + 2], [dir > 0 ? 10 : 82, 1.6, n + 1], [dir > 0 ? 82 : 10, 3.6, n + 4]]   // always on the side the trail is not
+    .forEach(([x, y, k]) => { const im = new Image(); im.src = Art.piece({ k: k % 6, s: 0 }); im.alt = ''; im.className = 'deco'; im.style.cssText = `left:calc(${x + 4}% - 27px);top:${y * STEP}px`; tr.append(im); });
+    lv.forEach((l, i) => {
+      const b = document.createElement('button'), best = S.best[l.id], ok = open(l.id);
+      b.className = 'lvl' + (ok ? '' : ' lock') + (l.id === now && ok && !best ? ' now' : ''); b.dataset.id = l.id;
+      b.style.left = pts[i][0] + '%'; b.style.top = pts[i][1] - 31 + 'px';
+      b.innerHTML = `<span class="stone">${l.id}</span><span class="st">${best ? [1, 2, 3].map(q => `<img src="${Art.star(q <= best.stars)}" alt="">`).join('') : ''}</span>`;
+      b.setAttribute('aria-label', `Level ${l.id}, ${l.name}${best ? `, ${plural(best.stars, 'star')}` : ok ? '' : ', not open yet'}`);
+      b.onclick = () => { SND.tap(); ok ? askLevel(l.id) : lockedNote(l.id); };
+      tr.append(b);
+    });
+    box.append(z);
+  });
+  const done = LEVELS.filter(l => S.best[l.id]).length;
+  const end = document.createElement('p'); end.className = 'mapend';
+  end.textContent = done === LEVELS.length ? 'You have cleared all twenty levels. There are no more for now.' : 'Twenty levels so far. This is where the map ends for now.';
+  box.append(end);
+}
+const starSum = () => Object.values(S.best).reduce((a, b) => a + b.stars, 0);
+function goMap(at) {
+  epoch++; screen = 'map'; busy = false; stopNudge();
+  $('play').hidden = true; $('map').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = true;
+  look(area(at || current())); title('PEBBLE TIDE', `${starSum()} of ${LEVELS.length * 3} stars`);
+  drawMap(); tint();
+  const b = document.querySelector(`.lvl[data-id="${at || current()}"]`);
+  if (b) $('map').scrollTop += b.getBoundingClientRect().top - $('map').getBoundingClientRect().top - $('map').clientHeight * .42;
+  save();
+}
+function tint() {   // scrolling down the map goes from the sunset into the deep
+  if (screen !== 'map') return;
+  const mid = innerHeight * .5; let a = 0;
+  document.querySelectorAll('.zone').forEach((z, i) => { if (z.getBoundingClientRect().top < mid) a = i; });
+  if (+document.documentElement.dataset.area !== a) look(a);
+}
+$('map').addEventListener('scroll', tint, { passive: true });
+
+// ---------- cards ----------
+const GOAL = {
+  score: g => [Art.score(), `Score ${num(g.n)} points`], sand: g => [Art.sand(1), `Wash away ${num(g.n)} sand`],
+  rock: g => [Art.rock(1), `Knock off ${plural(g.n, 'barnacle')}`], bottle: g => [Art.piece({ b: 1 }), `Bring ${plural(g.n, 'bottle')} ashore`],
+  k: g => [Art.piece({ k: g.k, s: 0 }), `Clear ${num(g.n)} ${K[g.k].many}`],
+};
+const starRow = n => [1, 2, 3].map(q => `<img class="${q <= n ? 'on' : ''}" src="${Art.star(q <= n)}" alt="">`).join('');
+let cardYes = null, cardNo = null;
+function card({ kick, head, stars = -1, goals = '', note = '', yes, no, onYes, onNo }) {
+  $('cKick').textContent = kick; $('cTitle').textContent = head;
+  $('cStars').hidden = stars < 0; $('cStars').innerHTML = stars < 0 ? '' : starRow(stars);
+  $('cGoals').innerHTML = goals; $('cGoals').hidden = !goals; $('cNote').textContent = note; $('cNote').hidden = !note;
+  $('cYes').textContent = yes; $('cNo').textContent = no || ''; $('cNo').hidden = !no; $('cYes').parentNode.classList.toggle('one', !no);
+  cardYes = onYes; cardNo = onNo || null;
+  if (!$('card').open) $('card').showModal();
+  $('cYes').focus({ preventScroll: true });
+}
+const shut = fn => () => { const f = fn(); $('card').close(); f && f(); };
+$('cYes').onclick = shut(() => cardYes); $('cNo').onclick = shut(() => cardNo);
+$('card').addEventListener('cancel', e => { e.preventDefault(); shut(() => cardNo)(); });
+const goalLines = (lv, list = E.goals(lv)) => list.map(g => { const [src, t] = GOAL[g.t](g); return `<div class="gline"><img src="${src}" alt=""><span>${t}</span></div>`; }).join('');
+function askLevel(id) {
+  const lv = LEVELS[id - 1], best = S.best[id], g = S.game, mine = g && g.lv === id && g.used > 0;
+  card({ kick: `Level ${id}`, head: lv.name, stars: best ? best.stars : 0, goals: goalLines(lv),
+    note: mine ? `You are part way through, with ${plural(g.moves, 'move')} left.` : `${lv.moves} moves.${best ? ` Your best is ${num(best.score)}.` : ''}${g && g.used > 0 ? ` This ends your unfinished game on level ${g.lv}.` : ''}`,
+    yes: mine ? 'Carry on' : 'Play', no: mine ? 'Start again' : 'Close',
+    onYes: () => mine ? enter() : begin(id), onNo: mine ? () => begin(id) : null });
+}
+function lockedNote(id) { card({ kick: `Level ${id}`, head: 'Not open yet', note: `Clear level ${id - 1} to open this one.`, yes: 'OK' }); }
+
+// ---------- a level ----------
+let shown = null, pcs = new Map(), cells = [], sel = -1, cur = 0, talkT = 0;
+function begin(id, seed) {
+  S.tries++; S.last = id;
+  S.game = E.start(LEVELS[id - 1], seed ?? crypto.getRandomValues(new Int32Array(1))[0]);
+  save(); enter();
+}
+function enter() {
+  epoch++; screen = 'play'; busy = false; sel = -1;
+  const lv = LV();
+  $('map').hidden = true; $('play').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = false;
+  look(area(lv.id)); title(lv.name.toUpperCase(), `Level ${lv.id}`);
+  cur = S.game.c.findIndex(c => c.p);
+  build(); sync(); hud(true); fit();   // the panel first: three goals make it taller, and the board gets the room that is left
+  say(lv.tip, true); arrive(); restNudge();
+}
+function fit() {
+  if (screen !== 'play' || !S.game) return;
+  const st = $('stage'), cs = getComputedStyle(st), w = st.clientWidth, h = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const c = Math.floor(Math.min(w / S.game.W, h / S.game.H, 64) * 2) / 2;
+  $('board').style.cssText = `--c:${c}px;width:${c * S.game.W}px;height:${c * S.game.H}px`;
+  const cv = $('fx'), r = Math.min(2, devicePixelRatio || 1); cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r;
+}
+const sizes = new ResizeObserver(() => { fit(); fitText($('tTitle'), 11); });
+for (const id of ['app', 'stage']) sizes.observe($(id));
+const at = (e, i) => { const [x, y] = E.xy(S.game, i); e.style.transform = `translate(${x * 100}%,${y * 100}%)`; };
+function build() {   // the ground: places, sand and the shore line; it stays put while the pieces move
+  const st = S.game, b = $('board'); b.replaceChildren(); pcs.clear(); cells = [];
+  const has = (x, y) => { const i = E.ix(st, x, y); return i >= 0 && !st.c[i].h; };
+  st.c.forEach((c, i) => {
+    if (c.h) return;
+    const [x, y] = E.xy(st, i), d = el('cell' + ((x + y) % 2 ? ' alt' : '')), q = (a, e) => a || e ? 3 : 15;
+    d.style.borderRadius = [q(has(x, y - 1), has(x - 1, y)), q(has(x, y - 1), has(x + 1, y)), q(has(x, y + 1), has(x + 1, y)), q(has(x, y + 1), has(x - 1, y))].map(v => v + 'px').join(' ');
+    if (LV().goal.bottle && E.shore(st, x) === i) d.classList.add('shore');
+    at(d, i); b.append(d); cells[i] = { d, sand: null, over: null, sn: 0, on: 0, nn: 0 };
+  });
+  const c = el(''); c.id = 'cursor'; b.append(c); at(c, cur);
+}
+function ground(i, sand, rock, net) {   // draws what a place has on it, only when it changed
+  const q = cells[i]; if (!q) return;
+  const layer = (key, src, cls) => { if (!src) { q[key]?.remove(); q[key] = null; return; } if (!q[key]) { q[key] = el(cls, '<img alt="">'); at(q[key], i); cls === 'sand' ? q.d.after(q[key]) : $('board').append(q[key]); } q[key].firstChild.src = src; };
+  if (q.sn !== sand) { layer('sand', sand && Art.sand(sand), 'sand'); q.sn = sand; }
+  const o = rock ? 'r' + rock : net ? 'n' : 0;
+  if (q.on !== o) { layer('over', rock ? Art.rock(rock) : net ? Art.kelp() : '', 'over'); q.on = o; }
+}
+function pc(p, i) {
+  let e = pcs.get(p.id ?? p.i);
+  if (!e) { e = el('pc', '<img alt="">'); pcs.set(p.id ?? p.i, e); $('board').append(e); }
+  const key = `${p.k}${p.s}${p.b || ''}`;
+  if (e.dataset.key !== key) { e.dataset.key = key; e.className = 'pc' + (p.s ? ` sp s-${p.s}` : ''); e.firstChild.src = Art.piece(p); }
+  if (i !== undefined) at(e, i);
+  return e;
+}
+function sync() {   // the screen is made to match the game exactly
+  const live = new Set();
+  S.game.c.forEach((c, i) => { if (c.h) return; ground(i, c.sand, c.rock, c.net); if (c.p) { live.add(c.p.i); const e = pc(c.p, i); e.getAnimations().forEach(a => a.cancel()); } });
+  for (const [id, e] of pcs) if (!live.has(id)) { e.remove(); pcs.delete(id); }
+  shown = tally(S.game);
+}
+const tally = st => ({ score: st.score, moves: st.moves, got: structuredClone(st.got) });
+function arrive() {   // the board drops in, column by column
+  if (calm()) return;
+  S.game.c.forEach((c, i) => { if (!c.p) return; const [x, y] = E.xy(S.game, i), e = pcs.get(c.p.i); e.animate([{ transform: `translate(${x * 100}%,${(y - S.game.H - 1) * 100}%)`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: `translate(${x * 100}%,${y * 100}%)` }], { duration: 420, delay: 35 * Math.abs(x - (S.game.W - 1) / 2) + (S.game.H - y) * 26, easing: 'cubic-bezier(.3,1.25,.5,1)', fill: 'backwards' }); });
+}
+const pop = e => { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
+function hud(first) {
+  const lv = LV(), list = E.left(shown, lv), set = (e, v) => { if (e.textContent !== v) { e.textContent = v; if (!first) pop(e); } };
+  set($('vMoves'), String(shown.moves)); $('vMoves').classList.toggle('low', shown.moves <= 3);
+  $('vScore').textContent = num(shown.score);
+  if (first) {
+    $('goalLbl').textContent = list.length > 1 ? 'Goals' : 'Goal'; $('goals').classList.toggle('many', list.length > 2);
+    $('goals').innerHTML = list.map(g => `<div class="goal"><img src="${GOAL[g.t](g)[0]}" alt=""><span></span></div>`).join('');
+    ['bs1', 'bs2', 'bs3'].forEach(id => { $(id).dataset.on = ''; });
+  }
+  [...$('goals').children].forEach((d, i) => { const g = list[i]; d.setAttribute('aria-label', `${GOAL[g.t](g)[1]}: ${g.left ? num(g.left) + ' to go' : 'done'}`); d.classList.toggle('ok', !g.left); set(d.lastChild, g.left ? num(g.left) : '\u2713'); });
+  // the bar: goals reached earn the first star, points the other two
+  const top = lv.stars[1], met = list.every(g => !g.left);
+  $('barFill').style.width = Math.min(100, 100 * shown.score / top) + '%';
+  [[0, met], [lv.stars[0] / top, met && shown.score >= lv.stars[0]], [1, met && shown.score >= top]].forEach(([p, on], i) => { const s = $('bs' + (i + 1)); s.style.left = p * 100 + '%'; if (s.dataset.on !== String(!!on)) { s.dataset.on = !!on; s.src = Art.star(on); if (on && !first) pop(s); } });
+  $('bar').setAttribute('aria-label', `Stars: the first for the goals, the second at ${num(lv.stars[0])} points, the third at ${num(top)}`);
+}
+
+// ---------- Nook ----------
+function say(t, stay) { clearTimeout(talkT); $('say').textContent = t; if (!stay && S.game) talkT = setTimeout(() => { if (screen === 'play' && !busy && S.game) $('say').textContent = LV().tip; }, 4200); }
+function nook(c) { const n = $('nook'); n.classList.remove('hop'); n.classList.toggle('sad', c === 'sad'); if (c === 'hop') { void n.offsetWidth; n.classList.add('hop'); } }
+let nudgeT = 0;
+function stopNudge() { clearTimeout(nudgeT); document.querySelectorAll('.nudge').forEach(e => e.classList.remove('nudge')); }
+function showMove() {
+  if (busy || screen !== 'play' || !S.game) return null;
+  const m = E.moves(S.game).sort((a, b) => b.v - a.v)[0]; if (!m) return null;
+  stopNudge();
+  const [ax, ay] = E.xy(S.game, m.a), [bx, by] = E.xy(S.game, m.b);
+  [[m.a, bx - ax, by - ay], [m.b, ax - bx, ay - by]].forEach(([i, x, y]) => { const e = pcs.get(S.game.c[i].p.i); e.style.setProperty('--nx', x * 16 + '%'); e.style.setProperty('--ny', y * 16 + '%'); void e.offsetWidth; e.classList.add('nudge'); });
+  return m;
+}
+function restNudge() { stopNudge(); if (S.hints && !TEST) nudgeT = setTimeout(() => { if (!document.hidden && !document.querySelector('dialog[open]')) showMove(); restNudge(); }, 8000); }
+$('nook').innerHTML = Art.NOOK;
+$('nook').onclick = () => { SND.tap(); nook('hop'); if (showMove()) say(RM.matches ? 'Try the two pieces with a white frame.' : 'Try those two.'); };
+
+// ---------- drops, waves and beams, on one canvas over everything ----------
+const cx = $('fx').getContext('2d'); let bits = [], rafOn = false, lastT = 0;
+function centre(i) { const b = $('board').getBoundingClientRect(), a = $('fx').getBoundingClientRect(), c = b.width / S.game.W, [x, y] = E.xy(S.game, i); return [b.left - a.left + (x + .5) * c, b.top - a.top + (y + .5) * c, c]; }
+function add(b) { if (calm() || bits.length > 420) return; bits.push({ age: 0, ...b }); if (!rafOn) { rafOn = true; lastT = performance.now(); requestAnimationFrame(frame); } }
+function splash(i, col, n = 7) { const [x, y, c] = centre(i); for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, v = c * (1.5 + Math.random() * 3.4); add({ t: 'd', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - c * 2, r: c * (.04 + Math.random() * .08), col: k % 3 ? col : '#ffffff', life: .45 + Math.random() * .3, g: c * 14 }); } }
+function frame(now) {
+  const dt = Math.min(.04, (now - lastT) / 1000), k = Math.min(2, devicePixelRatio || 1); lastT = now;
+  cx.setTransform(k, 0, 0, k, 0, 0); cx.clearRect(0, 0, 9999, 9999);
+  bits = bits.filter(b => (b.age += dt) < b.life);
+  for (const b of bits) {
+    if (b.age < 0) continue;
+    const q = b.age / b.life; cx.globalAlpha = Math.min(1, (1 - q) * 1.8);
+    if (b.t === 'd') { b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; cx.fillStyle = b.col; cx.beginPath(); cx.arc(b.x, b.y, b.r, 0, 7); cx.fill(); }
+    if (b.t === 'ring') { cx.strokeStyle = b.col; cx.lineWidth = b.w * (1 - q) + 1; cx.beginPath(); cx.arc(b.x, b.y, b.R * (1 - (1 - q) ** 3), 0, 7); cx.stroke(); }
+    if (b.t === 'beam') { const p = Math.min(1, q * 2.6); cx.lineCap = 'round'; for (const [w, c] of [[9, b.col], [3, '#fff']]) { cx.strokeStyle = c; cx.lineWidth = w * (1 - q * .7); cx.beginPath(); cx.moveTo(b.x, b.y); cx.quadraticCurveTo((b.x + b.X) / 2 + b.bend, (b.y + b.Y) / 2 - b.bend, b.x + (b.X - b.x) * p, b.y + (b.Y - b.y) * p); cx.stroke(); } }
+    if (b.t === 'tide') {   // two wave fronts run out from the piece that started them
+      cx.save(); cx.translate(b.x, b.y); if (b.v) cx.rotate(Math.PI / 2);
+      const e = 1 - (1 - q) ** 2, h = b.c * .44;
+      for (const [s, len] of [[-1, b.lo], [1, b.hi]]) {
+        const L = len * e; if (L < 2) continue;
+        const g = cx.createLinearGradient(0, 0, s * L, 0); g.addColorStop(0, '#7fe3ff00'); g.addColorStop(.6, '#5ccdf2cc'); g.addColorStop(1, '#f2feff');
+        cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, -h * .5);
+        for (let x = 0; x <= L; x += 6) cx.lineTo(s * x, -h * (.55 + .45 * x / L) + Math.sin(x / 9 + b.age * 26) * h * .16);
+        cx.arc(s * L, 0, h, -Math.PI / 2, Math.PI / 2, s < 0);
+        for (let x = L; x >= 0; x -= 6) cx.lineTo(s * x, h * (.55 + .45 * x / L) + Math.sin(x / 9 + b.age * 26 + 2) * h * .16);
+        cx.closePath(); cx.fill();
+      }
+      cx.restore();
+    }
+  }
+  cx.globalAlpha = 1;
+  if (bits.length) requestAnimationFrame(frame); else { cx.clearRect(0, 0, 9999, 9999); rafOn = false; }
+}
+function shout(t) { if (calm()) return; $('shout').textContent = t; $('shout').animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.1)', offset: .25 }, { opacity: 1, transform: 'scale(1)', offset: .7 }, { opacity: 0, transform: 'translateY(-30px)' }], { duration: 1000, easing: 'ease-out' }); }
+function plus(i, n) {
+  if (calm() || !n) return;
+  const e = el('plus', '+' + num(n)), [x, y] = E.xy(S.game, i); $('board').append(e);
+  e.animate([{ transform: `translate(${x * 100}%,${y * 100}%) scale(.5)`, opacity: 0 }, { transform: `translate(${x * 100}%,${y * 100 - 20}%) scale(1.1)`, opacity: 1, offset: .3 }, { transform: `translate(${x * 100}%,${y * 100 - 75}%)`, opacity: 0 }], { duration: 850, easing: 'ease-out' }).onfinish = () => e.remove();
+}
+function flyToGoal(e, i, type, k) {   // what a goal asks for flies up to it
+  const n = E.goals(LV()).findIndex(g => g.t === type && (type !== 'k' || g.k === k)); if (n < 0 || calm() || !$('goals').children[n]) return;
+  const im = $('goals').children[n].firstChild.getBoundingClientRect(), app = $('app').getBoundingClientRect(), [x, y, c] = centre(i), f = new Image();
+  f.src = e; f.style.cssText = `position:absolute;left:0;top:0;width:${c}px;height:${c}px;z-index:7`; $('app').append(f);
+  const X = im.left - app.left + im.width / 2 - c / 2, Y = im.top - app.top + im.height / 2 - c / 2;
+  f.animate([{ transform: `translate(${x - c / 2}px,${y - c / 2}px)` }, { transform: `translate(${(x + X) / 2 - c / 2 + (x - X) * .2}px,${(y + Y) / 2}px) scale(1.15)`, offset: .45 }, { transform: `translate(${X}px,${Y}px) scale(.55)`, opacity: .7 }], { duration: 560 + Math.random() * 160, easing: 'ease-in' }).onfinish = () => f.remove();
+}
+
+// ---------- playing a move back, step by step ----------
+const WORDS = ['', '', 'Splash!', 'Big wave!', 'Rip current!', 'Sea storm!'];
+async function play(steps, mine) {
+  for (const s of steps) {
+    if (mine !== epoch) return false;
+    if (s.t === 'turn') {
+      s.at.forEach((q, n) => { const e = pc(q, q.i); if (!calm()) { e.animate([{ scale: .6 }, { scale: 1.25 }, { scale: 1 }], { duration: 320, delay: n * (s.bonus ? 55 : 18), fill: 'backwards' }); } });
+      if (s.bonus) { shout('Spring tide!'); shown.moves = 0; shown.score += s.pts; hud(); }
+      SND.pearl(); await sleep(s.bonus ? 700 + s.at.length * 55 : 420);
+    }
+    if (s.t === 'clear') {
+      const delay = new Map(), c0 = $('board').clientWidth / S.game.W; let wait = 0;
+      for (const q of s.fx) {
+        const [x, y] = E.xy(S.game, q.i), [px, py, c] = centre(q.i);
+        if (q.f === 'h' || q.f === 'v') {
+          const v = q.f === 'v'; SND.tide();
+          add({ t: 'tide', x: px, y: py, c, v, lo: (v ? y : x) * c + c * .5, hi: ((v ? S.game.H - 1 - y : S.game.W - 1 - x)) * c + c * .5, life: .5 });
+          s.gone.forEach(g => { const [a, b] = E.xy(S.game, g.i); if (v ? a === x : b === y) delay.set(g.i, Math.min(delay.get(g.i) ?? 999, Math.abs(v ? b - y : a - x) * 36)); }); wait = Math.max(wait, 240);
+        }
+        if (q.f === 'o') { SND.bubble(); add({ t: 'ring', x: px, y: py, R: c * (q.r + .9), w: c * .5, col: '#d6f8ff', life: .5 }); for (let n = 0; n < 12; n++) splash(q.i, '#bff3ff', 1); quake(); wait = Math.max(wait, 120); }
+        if (q.f === 'p') { SND.pearl(); q.to.forEach((t, n) => { const [X, Y] = centre(t); add({ t: 'beam', x: px, y: py, X, Y, col: ['#ff9ad5', '#ffe08a', '#7af0d0', '#8aa8ff'][n % 4], bend: (n % 2 ? 1 : -1) * c * .6, life: .55 }); delay.set(t, 180 + n * 12); }); wait = Math.max(wait, 320); }
+        if (q.f === 'all') { SND.pearl(); SND.tide(); for (let n = 0; n < 4; n++) add({ t: 'ring', x: px, y: py, R: c * 9, w: c, col: ['#ff9ad5', '#ffe08a', '#7af0d0', '#8aa8ff'][n], life: .9, age: -n * .12 }); s.gone.forEach(g => { const [a, b] = E.xy(S.game, g.i); delay.set(g.i, Math.hypot(a - x, b - y) * 60); }); quake(); wait = 520; }
+      }
+      if (s.gone.length) SND.match(s.chain);
+      const into = new Map(); s.made.forEach(m => m.from && m.from.forEach(f => into.set(f, m.i)));
+      s.gone.forEach(g => {
+        const e = pcs.get(g.id); if (!e) return; pcs.delete(g.id);
+        if (calm()) { e.remove(); return; }
+        const d = delay.get(g.i) || 0, [x, y] = E.xy(S.game, g.i), here = `translate(${x * 100}%,${y * 100}%)`, m = into.get(g.i);
+        const fr = m !== undefined ? (([a, b]) => [{ transform: here }, { transform: `translate(${a * 100}%,${b * 100}%) scale(.7)`, opacity: .3 }])(E.xy(S.game, m)) : [{ transform: here }, { transform: here + ' scale(1.2)', offset: .35 }, { transform: here + ' scale(0)', opacity: .4 }];
+        e.animate(fr, { duration: 230, delay: d, easing: 'ease-in', fill: 'forwards' }).onfinish = () => e.remove();
+        if (g.k >= 0) { setTimeout(() => { if (mine === epoch && S.game) splash(g.i, K[g.k].col, s.gone.length > 24 ? 3 : 7); }, d + 60); flyToGoal(Art.piece({ k: g.k, s: 0 }), g.i, 'k', g.k); }
+      });
+      await sleep(wait);
+      if (mine !== epoch) return false;
+      s.sand.forEach(q => { ground(q.i, q.n, 0, 0); splash(q.i, '#efd395', 5); });
+      s.rocks.forEach(q => { ground(q.i, cells[q.i].sn, q.n, 0); splash(q.i, '#a79f9b', 9); }); if (s.rocks.length) SND.rock();
+      s.nets.forEach(i => { ground(i, cells[i].sn, 0, 0); splash(i, '#7bc95e', 8); }); if (s.nets.length) SND.kelp();
+      s.made.forEach(m => { const e = pc(m, m.i); if (!calm()) e.animate([{ scale: .2 }, { scale: 1.35 }, { scale: 1 }], { duration: 360, easing: 'ease-out' }); });
+      if (s.made.some(m => m.from)) SND.made();
+      shown.score += s.pts; s.gone.forEach(g => { if (g.k >= 0) shown.got.k[g.k]++; }); shown.got.sand += s.sand.length; shown.got.rock += s.rocks.filter(q => !q.n).length; hud();
+      const m = s.gone[Math.floor(s.gone.length / 2)]; if (m) plus(m.i, s.pts);
+      const w = WORDS[Math.min(s.chain, WORDS.length - 1)]; if (w && s.chain > 2) { shout(w); nook('hop'); } else if (s.combo || s.made.length) nook('hop');
+      await sleep(235 + Math.max(0, ...delay.values()) * .6);
+    }
+    if (s.t === 'fall') {
+      const T = n => 105 * Math.max(0, n) ** .74; let end = 0;   // falling speeds up: later cells take less time
+      for (const p of s.paths) {
+        const e = pc(p), last = p.p[p.p.length - 1], t0 = T(p.p[0][0]), t1 = T(last[0]); end = Math.max(end, t1);
+        e.style.transform = `translate(${last[1] * 100}%,${last[2] * 100}%)`;
+        if (calm()) continue;
+        e.animate(p.p.map(([t, x, y]) => ({ transform: `translate(${x * 100}%,${y * 100}%)`, offset: Math.min(1, (T(t) - t0) / (t1 - t0 || 1)), opacity: p.isNew && t === p.p[0][0] ? 0 : 1 })), { duration: t1 - t0, delay: t0, fill: 'backwards' });
+        e.firstChild.animate([{ transform: 'none' }, { transform: 'scale(1.1,.88) translateY(6%)' }, { transform: 'scale(.97,1.04)' }, { transform: 'none' }], { duration: 230, delay: t1 });
+      }
+      await sleep(calm() ? 120 : end + 60);
+    }
+    if (s.t === 'deliver') {
+      SND.bottle(); nook('hop');
+      s.got.forEach(g => { const e = pcs.get(g.id); pcs.delete(g.id); e?.remove(); splash(g.i, '#8fe3c8', 14); flyToGoal(Art.piece({ b: 1 }), g.i, 'bottle'); plus(g.i, E.PTS.bottle); });
+      shown.got.bottle += s.got.length; shown.score += s.pts; hud(); await sleep(420);
+    }
+    if (s.t === 'shuffle') {
+      say('No moves left, so the tide stirs the pool.'); SND.tide();
+      s.at.forEach(q => { const e = pcs.get(q.id), from = e.style.transform; pc({ id: q.id, k: q.k, s: 0 }, q.i); if (!calm()) e.animate([{ transform: from }, { transform: e.style.transform }], { duration: 620, easing: 'ease-in-out' }); });
+      await sleep(700);
+    }
+  }
+  return mine === epoch;
+}
+function quake() { if (calm()) return; const b = $('stage'); b.classList.remove('quake'); void b.offsetWidth; b.classList.add('quake'); }
+
+async function tryMove(a, b) {
+  if (busy || !S.game || screen !== 'play') return;
+  const st = S.game, lv = LV(), mine = epoch;
+  if (b < 0 || !E.movable(st.c[a]) || !E.movable(st.c[b])) {
+    pick(-1); const e = E.movable(st.c[a]) && pcs.get(st.c[a].p.i); SND.nope();
+    if (st.c[a]?.net || st.c[b]?.net) say('Kelp holds that piece. Put it in a line where it is.');
+    if (e && !calm()) e.firstChild.animate([{ transform: 'none' }, { transform: 'translateX(8%)' }, { transform: 'translateX(-8%)' }, { transform: 'none' }], { duration: 200 });
+    return;
+  }
+  busy = true; pick(-1); stopNudge(); nook('');
+  const ea = pcs.get(st.c[a].p.i), eb = pcs.get(st.c[b].p.i), ta = ea.style.transform, tb = eb.style.transform;
+  const r = E.swap(st, lv, a, b);
+  if (!r.ok) {
+    SND.nope(); say('Those two make no line.');
+    if (!calm()) { ea.animate([{ transform: ta }, { transform: tb }, { transform: ta }], { duration: 300, easing: 'ease-in-out' }); eb.animate([{ transform: tb }, { transform: ta }, { transform: tb }], { duration: 300, easing: 'ease-in-out' }); }
+    await sleep(300); if (mine === epoch) { busy = false; restNudge(); } return;
+  }
+  // The result is saved before it is shown, so closing the app half way through a cascade loses nothing
+  let end = null, before = null;
+  if (st.over === 'won') {
+    before = S.best[lv.id] || null; const fin = E.finale(st), stars = E.stars(lv, st.score);
+    S.best[lv.id] = { score: Math.max(st.score, before?.score || 0), stars: Math.max(stars, before?.stars || 0) }; S.wins++;
+    end = { fin, stars };
+  }
+  const save1 = S.game; if (st.over) S.game = null; save(); S.game = save1;   // on screen until it has played out
+  SND.swap();
+  ea.style.transform = tb; eb.style.transform = ta;
+  if (!calm()) { const o = { duration: 170, easing: 'ease-in-out' }; ea.animate([{ transform: ta }, { transform: tb }], o); eb.animate([{ transform: tb }, { transform: ta }], o); }
+  shown.moves--; hud(); await sleep(170);
+  if (mine !== epoch || !await play(r.steps, mine)) return;
+  if (end) { say('Every goal reached!'); nook('hop'); await sleep(350); if (mine !== epoch || !await play(end.fin, mine)) return; }
+  sync(); hud();
+  if (st.over === 'won') { await sleep(400); if (mine !== epoch) return; S.game = null; return celebrate(lv, st.score, end.stars, before); }
+  if (st.over === 'lost') { const list = E.left(st, lv); await sleep(350); if (mine !== epoch) return; S.game = null; return lost(lv, list); }
+  if (saveFailed) say('This device is not letting the game save.');
+  else if (st.moves === 5) say('Five moves left.'); else if (r.chain > 3) say('That was some wave!');
+  busy = false; restNudge();
+}
+function lost(lv, list) {
+  nook('sad'); SND.lose();
+  card({ kick: `Level ${lv.id}, ${lv.name}`, head: 'Out of moves', goals: goalLines(lv, list.filter(g => g.left).map(g => ({ ...g, n: g.left }))),
+    note: 'That is what was still to do. Try as often as you like.', yes: 'Try again', no: 'Map', onYes: () => begin(lv.id), onNo: () => goMap(lv.id) });
+}
+
+// ---------- level done ----------
+function celebrate(lv, score, stars, before) {
+  const box = $('cel'), mine = ++epoch; stopNudge();
+  $('celStars').innerHTML = starRow(stars); $('celStars').setAttribute('aria-label', plural(stars, 'star'));
+  $('celPlace').textContent = `Level ${lv.id}, ${lv.name}`;
+  $('celSub').textContent = saveFailed ? 'This device is not letting the game save this.' : !before ? (stars < 3 ? `${num(lv.stars[stars - 1])} points earn ${stars === 1 ? 'a second' : 'the third'} star` : 'All three stars at the first go') : score > before.score ? `New best, was ${num(before.score)}` : `Your best is ${num(before.score)}`;
+  const last = lv.id === LEVELS.length; $('celNext').textContent = last ? 'Play again' : 'Next level';
+  box.hidden = false; box.classList.remove('in'); void box.offsetWidth; box.classList.add('in'); bar('#000000'); SND.win();
+  [...Array(stars).keys()].forEach(n => setTimeout(() => mine === epoch && SND.star(n), calm() ? 0 : 650 + n * 350));
+  const t0 = performance.now(), dur = calm() ? 0 : 1300;
+  const count = () => { if (mine !== epoch) return; const q = dur ? Math.min(1, (performance.now() - t0) / dur) : 1; $('celScore').textContent = num(score * (1 - (1 - q) ** 3)); if (q < 1) requestAnimationFrame(count); }; count();
+  // shells and stars rain down behind the words
+  const cv = box.querySelector('canvas'), g = cv.getContext('2d'), k = Math.min(2, devicePixelRatio || 1), W = cv.width = innerWidth * k, H = cv.height = innerHeight * k;
+  const ims = K.map((_, n) => { const im = new Image(); im.src = Art.piece({ k: n, s: 0 }); return im; }), still = RM.matches;
+  const drops = Array.from({ length: fast ? 0 : still ? 14 : Math.min(60, 26 + Math.round(innerWidth / 24)) }, (_, n) => ({ x: Math.random() * W, y: still ? Math.random() * H : -Math.random() * H * 1.3, v: (1.6 + Math.random() * 2.6) * k, s: (20 + Math.random() * 24) * k, a: Math.random() * 6.3, w: (Math.random() - .5) * .06, im: ims[n % 6] }));
+  let prev = t0;
+  const rain = now => { if (mine !== epoch) return; const f = Math.min(3, (now - prev) / 16.7); prev = now; g.clearRect(0, 0, W, H); for (const d of drops) { if (!still) { d.y += d.v * f; d.a += d.w * f; if (d.y > H + d.s) { d.y = -d.s; d.x = Math.random() * W; } } g.save(); g.translate(d.x, d.y); g.rotate(d.a); if (d.im.complete) g.drawImage(d.im, -d.s / 2, -d.s / 2, d.s, d.s); g.restore(); } if (!still) requestAnimationFrame(rain); };
+  if (drops.length) still ? Promise.all(ims.map(i => i.decode().catch(() => {}))).then(() => rain(t0)) : requestAnimationFrame(rain);
+  const leave = go => () => { SND.tap(); box.hidden = true; bar(topColour()); go(); };
+  $('celMap').onclick = leave(() => goMap(Math.min(LEVELS.length, lv.id + 1)));
+  $('celNext').onclick = leave(() => { if (last) return begin(lv.id); goMap(lv.id + 1); askLevel(lv.id + 1); });
+  $('celNext').focus({ preventScroll: true });
+}
+
+// ---------- touch, mouse, keys ----------
+let down = null;
+function cellAt(e) { const b = $('board').getBoundingClientRect(), c = b.width / S.game.W, x = Math.floor((e.clientX - b.left) / c), y = Math.floor((e.clientY - b.top) / c), i = E.ix(S.game, x, y); return i >= 0 && !S.game.c[i].h ? i : -1; }
+function pick(i) { if (sel >= 0 && S.game?.c[sel]?.p) pcs.get(S.game.c[sel].p.i)?.classList.remove('sel'); sel = i; if (i >= 0) { pcs.get(S.game.c[i].p.i)?.classList.add('sel'); SND.tap(); } }
+$('board').addEventListener('pointerdown', e => {
+  if (busy || !S.game || e.button) return;
+  const i = cellAt(e); if (i < 0) return;
+  restNudge(); down = { i, x: e.clientX, y: e.clientY, id: e.pointerId };
+  try { $('board').setPointerCapture(e.pointerId); } catch {}
+});
+$('board').addEventListener('pointermove', e => {   // a slide swaps as soon as its direction is clear
+  if (!down || e.pointerId !== down.id || busy || !S.game) return;
+  const dx = e.clientX - down.x, dy = e.clientY - down.y, c = $('board').clientWidth / S.game.W;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < c * .36) return;
+  const [x, y] = E.xy(S.game, down.i), a = down.i; down = null;
+  tryMove(a, Math.abs(dx) > Math.abs(dy) ? E.ix(S.game, x + Math.sign(dx), y) : E.ix(S.game, x, y + Math.sign(dy)));
+});
+$('board').addEventListener('pointerup', e => {   // a tap picks a piece up; a tap on its neighbour swaps them
+  if (!down || busy || !S.game) { down = null; return; }
+  const i = down.i; down = null;
+  if (sel >= 0 && E.near(S.game, sel).includes(i)) return tryMove(sel, i);
+  if (sel === i) return pick(-1);
+  if (!E.movable(S.game.c[i])) { pick(-1); if (S.game.c[i].net) say('Kelp holds that piece. Put it in a line where it is.'); else if (S.game.c[i].rock) say('Make a line right beside a barnacle to knock it.'); return; }
+  pick(i);
+});
+$('board').addEventListener('pointercancel', () => { down = null; });
+const ARROW = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const dlg = document.querySelector('dialog[open]'), k = e.key.toLowerCase();
+  if (k === 'm' && !e.repeat) return setSound(!S.sound);
+  if (!$('cel').hidden) { if (e.key === 'Escape') $('celMap').click(); return; }
+  if (dlg) return;
+  if (e.key === '?') return openMenu('rules');
+  if (screen !== 'play' || !S.game) return;
+  if (e.key === 'Escape') return sel >= 0 ? pick(-1) : goMap(S.game.lv);
+  if (k === 'h') return $('nook').click();
+  if (document.activeElement !== $('board') && ARROW[e.key]) $('board').focus();
+  if (document.activeElement !== $('board') || busy) return;
+  if (ARROW[e.key]) {
+    e.preventDefault(); restNudge();
+    const [dx, dy] = ARROW[e.key]; let [x, y] = E.xy(S.game, cur);
+    if (sel >= 0) { const a = sel, b = E.ix(S.game, x + dx, y + dy); tryMove(a, b >= 0 && !S.game.c[b].h ? b : -1); return; }
+    for (;;) { x += dx; y += dy; const i = E.ix(S.game, x, y); if (i < 0) return; if (!S.game.c[i].h) { cur = i; break; } }
+    at($('cursor'), cur);
+  }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (sel === cur) pick(-1); else if (E.movable(S.game.c[cur])) pick(cur); else SND.nope(); }
+});
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });   // iPhone Safari ignores user-scalable=no
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+// ---------- menu ----------
+const rule = (src, head, t) => `<div class="rule"><img src="${src}" alt=""><span><b>${head}</b>${t}</span></div>`;
+$('rSpecials').innerHTML = rule(Art.piece({ k: 4, s: 'h' }), 'Tide', 'Four in a row. Washes away a whole line, the way its waves run.') + rule(Art.piece({ k: 0, s: 'o' }), 'Bubble', 'Two lines crossing in an L or a T. Bursts, falls, then bursts again.') + rule(Art.piece({ k: -1, s: 'p' }), 'Black pearl', 'Five in a row. Swap it with a piece to clear every one of that kind.');
+$('rCombos').innerHTML = [['Two tides', 'A row and a column together.'], ['Tide and bubble', 'Three rows and three columns.'], ['Two bubbles', 'A much bigger burst, twice.'], ['Pearl and tide or bubble', 'Every piece of that kind turns into one, and they all go.'], ['Two pearls', 'The whole board.']].map(([a, b]) => `<div class="rule txt"><b>${a}</b>${b}</div>`).join('');
+$('rBoard').innerHTML = rule(Art.sand(1), 'Sand', 'Clear the piece on it. Dark sand takes two washes.') + rule(Art.piece({ b: 1 }), 'Bottle', 'Clear what is under it until it reaches the pale shore line.') + rule(Art.rock(1), 'Barnacle', 'Make a line right beside it, or hit it with a special. A crowded one takes two knocks.') + rule(Art.kelp(), 'Kelp', 'Holds a piece still. Use that piece in a line to tear it off.');
+function tab(t) { document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('tab-' + b.dataset.tab).hidden = !on; }); }
+function openMenu(t = 'play') {
+  $('levelPart').hidden = screen !== 'play' || !S.game || busy; $('restartAsk').hidden = $('resetAsk').hidden = true; $('restart').hidden = $('reset').hidden = false;
+  if (S.game) $('restartNote').textContent = `Level ${S.game.lv}: ${plural(S.game.moves, 'move')} left.`;
+  const done = LEVELS.filter(l => S.best[l.id]).length;
+  $('statList').innerHTML = [['Levels cleared', `${done} of ${LEVELS.length}`], ['Stars', `${starSum()} of ${LEVELS.length * 3}`], ['Levels started', num(S.tries)], ['Wins', num(S.wins)], ['Best scores added up', num(Object.values(S.best).reduce((a, b) => a + b.score, 0))]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  tab(t); if (!$('menu').open) $('menu').showModal();
+}
+$('menuBtn').onclick = () => { SND.tap(); openMenu(); }; $('rulesBtn').onclick = () => { SND.tap(); openMenu('rules'); };
+$('menuClose').onclick = () => $('menu').close(); $('menu').onclick = e => { if (e.target === $('menu')) $('menu').close(); };
+document.querySelectorAll('.tab').forEach(b => { b.onclick = () => { SND.tap(); tab(b.dataset.tab); }; b.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { const l = [...document.querySelectorAll('.tab')], n = l[(l.indexOf(b) + d + 3) % 3]; tab(n.dataset.tab); n.focus(); } }; });
+$('soundBtn').onclick = $('optSound').onclick = () => setSound(!S.sound);
+$('optHints').onclick = () => { S.hints = !S.hints; drawSound(); save(); SND.tap(); screen === 'play' && S.hints ? restNudge() : stopNudge(); };
+$('backBtn').onclick = () => { SND.tap(); goMap(S.game?.lv || S.last); };
+$('restart').onclick = () => { if (!S.game.used) { $('menu').close(); return begin(S.game.lv); } $('restart').hidden = true; $('restartAsk').hidden = false; };
+$('restartNo').onclick = () => { $('restart').hidden = false; $('restartAsk').hidden = true; };
+$('restartYes').onclick = () => { $('menu').close(); begin(S.game.lv); };
+$('reset').onclick = () => { $('reset').hidden = true; $('resetAsk').hidden = false; };
+$('resetNo').onclick = () => { $('reset').hidden = false; $('resetAsk').hidden = true; };
+$('resetYes').onclick = () => { S = { ...fresh(), sound: S.sound, hints: S.hints }; $('menu').close(); goMap(1); };
+showVersion($('ver'));
+
+// ---------- go ----------
+drawSound();
+if (S.game) enter(); else goMap();
+document.fonts?.ready.then(() => { fitText($('tTitle'), 11); });
+if (TEST) window.__pt = { E, LEVELS, AREAS, heard, begin, goMap, askLevel, tryMove, showMove, enter, sync, hud, celebrate, lost, pcs, get S() { return S; }, get busy() { return busy; }, get screen() { return screen; }, get shown() { return shown; }, set shown(v) { shown = v; }, set fast(v) { fast = v; document.documentElement.classList.toggle('fast', v); }, get bits() { return bits.length; } };
+try { if ('serviceWorker' in navigator && !TEST && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+})();

@@ -1,0 +1,48 @@
+# Pebble Tide 3
+
+A free-play match-3 puzzle in a tide pool: slide shells, sea stars, sea glass, snails, fish and sand dollars into lines
+of three. Twenty levels lead from the shore at sunset down to a reef at night. Works offline and installs as an app
+(PWA). No money, no ads, nothing to buy, no lives and no waiting. Progress stays on your device under its own storage
+key (`pebbleTide3`), separate from the other games.
+
+The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and every level are made for this game.
+
+## Playing
+
+- Slide a piece onto its neighbour, or tap one and then the other. A swap that makes no line costs nothing.
+- **Tide**: four in a row. Washes away a whole line, along its waves. **Bubble**: two lines crossing. Bursts, falls,
+  bursts again. **Black pearl**: five in a row. Swap it to clear one kind. Swapping two specials does something bigger.
+- Goals: points, pieces of a kind, sand to wash away (dark sand twice), bottles to bring to the shore line, barnacles to
+  knock off (a line right beside them, or a special). Kelp holds a piece until it is used in a line.
+- Reaching the goals earns one star; points earn the other two. Moves left over turn into tides at the end.
+- Nook the hermit crab shows a move when tapped. Two pieces wiggle after eight quiet seconds (Menu, Nudges).
+- If no move is left, the pieces are stirred. A reload carries on in the middle of a level.
+- Keys: arrows and Enter play, `H` shows a move, `M` sound, `?` rules, `Esc` back.
+
+## Levels
+
+| Area | Levels | New |
+| --- | --- | --- |
+| Sunset Shallows | 1-5 | lines, specials, points and pieces to clear |
+| Sandy Flats | 6-10 | sand |
+| Driftwood Bay | 11-15 | bottles |
+| Barnacle Reef | 16-20 | barnacles and kelp |
+
+Moves and stars were set by a bot (`npm run tune`): it looks one move ahead and cannot see what will fall in. Over 100
+games it wins between about 60% and 100% depending on the level. That is a rough estimate of the difficulty for a careful
+player, not a measurement of people.
+
+## Files
+
+- `js/engine.js`: the rules, no DOM; every move returns the steps to play back. `js/levels.js`: the levels as text maps
+- `js/art.js`: every picture, drawn as SVG in code. `js/app.js`: map, board, motion, sounds, menu, saving
+- `tools/icons.html` draws the icons (`?save` with `npm run serve` running). `tools/tune.mjs` is the bot
+- `sw.js`, `js/version.js` come from [arcade-kit](https://github.com/Evirtual/arcade-kit). After adding or removing a
+  file in `css/` or `js/`, run `npm run precache`
+
+## Tests
+
+`npm test` runs the rules and lets the bot play every level. `npm run test:ui` (or `npm run serve` and
+http://127.0.0.1:5196/tests/ui.html) plays the real page: every level, winning, losing, reload, damaged saves, sound,
+keyboard, and layout at 355x640, 412x883 and 1280x800. A push to `main` runs both and deploys to GitHub Pages only if
+they pass.

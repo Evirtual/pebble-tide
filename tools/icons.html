@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pebble Tide 3 - icon maker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<style>body{background:#222;color:#ddd;font:14px system-ui;margin:16px}canvas{margin:6px;vertical-align:top;background:#444}</style></head><body>
+<p>Draws the app icons. With <code>?save</code> and <code>npm run serve</code> running, it writes them into the project.</p><div id="out"></div>
+<script src="../js/art.js"></script>
+<script>
+const img = async src => { const i = new Image(); i.src = src; await i.decode(); return i; };
+async function draw(size, mask) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), s = size;
+  const bg = g.createLinearGradient(0, 0, 0, s); bg.addColorStop(0, '#6b4279'); bg.addColorStop(.42, '#e8908a'); bg.addColorStop(.56, '#ffc48f'); bg.addColorStop(.57, '#2a8ba3'); bg.addColorStop(1, '#072b40');
+  g.save(); g.beginPath(); mask ? g.rect(0, 0, s, s) : g.roundRect(0, 0, s, s, s * .2); g.clip(); g.fillStyle = bg; g.fillRect(0, 0, s, s);
+  const wave = (y, a, col, ph) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, s); for (let x = 0; x <= s; x += s / 90) g.lineTo(x, s * y + Math.sin(x / s * Math.PI * 4 + ph) * s * a); g.lineTo(s, s); g.fill(); };
+  wave(.6, .02, '#2a8ba3', 0);
+  const k = mask ? .8 : 1; g.translate(s / 2, s / 2); g.scale(k, k); g.translate(-s / 2, -s / 2);
+  const shell = await img(Art.piece({ k: 0, s: 0 })); g.shadowColor = '#0008'; g.shadowBlur = s * .04; g.shadowOffsetY = s * .02; g.drawImage(shell, s * .2, s * .12, s * .6, s * .6); g.shadowColor = 'transparent';
+  g.setTransform(1, 0, 0, 1, 0, 0); wave(.7, .025, '#1f7893', 1.6); wave(.8, .025, '#0f4a68', 3.4);
+  g.translate(s / 2, s / 2); g.scale(k, k); g.translate(-s / 2, -s / 2);
+  const pearl = g.createRadialGradient(s * .46, s * .73, 0, s * .5, s * .78, s * .13); pearl.addColorStop(0, '#fff3b0'); pearl.addColorStop(.6, '#ffc53d'); pearl.addColorStop(1, '#d97a12');
+  g.fillStyle = pearl; g.beginPath(); g.arc(s * .5, s * .78, s * .125, 0, 7); g.fill();
+  g.fillStyle = '#47260a'; g.font = `${s * .15}px Bungee`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('3', s * .5, s * .787); g.restore();
+  if (!mask) { g.lineWidth = s * .02; g.strokeStyle = '#ffd257'; g.beginPath(); g.roundRect(s * .03, s * .03, s * .94, s * .94, s * .18); g.stroke(); }
+  return c;
+}
+document.fonts.load('40px Bungee').then(async () => {
+  const save = new URLSearchParams(location.search).has('save'), log = [];
+  for (const [name, size, mask] of [['icon-512', 512, false], ['icon-192', 192, false], ['icon-maskable-512', 512, true], ['apple-touch-icon', 180, true]]) {
+    const c = await draw(size, mask); document.getElementById('out').append(c);
+    if (save) { const b = await new Promise(r => c.toBlob(r, 'image/png')); log.push(name + ': ' + (await fetch('/__icon/' + name + '.png', { method: 'PUT', body: b })).status); }
+  }
+  document.title = save ? 'saved ' + log.join(', ') : 'drawn';
+});
+</script></body></html>

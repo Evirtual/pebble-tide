@@ -1,0 +1,125 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+const require = createRequire(import.meta.url);
+const { Engine: E } = require('../js/engine.js'), { LEVELS, AREAS } = require('../js/levels.js'), { Art } = require('../js/art.js');
+
+// a small board from letters: a-f kinds 0-5, # hole; free level with a goal it never reaches
+const board = (rows, opt = {}) => {
+  const lv = { id: 1, kinds: [0, 1, 2, 3, 4, 5], moves: 10, goal: { score: 1e9 }, stars: [1, 2], map: rows.map(r => r.replace(/[^#]/g, '.')), ...opt };
+  const st = E.start(lv, 1);
+  rows.join('').split('').forEach((c, i) => { if (c !== '#') st.c[i].p = { i: 1000 + i, k: 'abcdef'.indexOf(c), s: 0 }; });
+  return [st, lv];
+};
+const first = r => r.steps.find(s => s.t === 'clear');
+const full = st => st.c.every(c => c.h || c.rock || c.p);
+
+test('levels: twenty, numbered, in four areas of five, even rows, mirror-shaped boards, reachable goals', () => {
+  assert.equal(LEVELS.length, 20); assert.deepEqual(AREAS.map(a => a.from), [1, 6, 11, 16]);
+  assert.equal(new Set(LEVELS.map(l => l.name)).size, 20);
+  assert.equal(new Set(LEVELS.map(l => l.map.join('/'))).size, 20, 'no two boards alike');
+  for (const l of LEVELS) {
+    assert.ok(l.map.length <= 9 && l.map[0].length <= 8 && l.map.every(r => r.length === l.map[0].length), l.name);
+    for (const r of l.map) assert.equal(r.replace(/[^#]/g, '.'), [...r].reverse().join('').replace(/[^#]/g, '.'), `${l.name}: the shape is symmetric`);
+    assert.ok(E.goals(l).length >= 1 && E.goals(l).length <= 3 && E.goals(l).every(g => g.n > 0), l.name);
+    for (const k of Object.keys(l.goal.k || {})) assert.ok(l.kinds.includes(+k), `${l.name}: asks for a piece it has`);
+    assert.ok(l.stars[0] < l.stars[1] && l.stars[0] > (l.goal.score || 0), `${l.name}: stars go up`);
+  }
+});
+test('every start: full, no line already made, at least one move, the same for the same seed', () => {
+  for (const l of LEVELS) for (let s = 1; s <= 25; s++) {
+    const st = E.start(l, s);
+    assert.ok(full(st)); assert.equal(E.groups(st).length, 0, l.name); assert.ok(E.moves(st).length, l.name);
+    assert.deepEqual(st, E.start(l, s));
+  }
+});
+test('a swap that makes nothing changes nothing and costs no move', () => {
+  const [st, lv] = board(['abcd', 'cdab', 'abcd', 'cdab']), was = JSON.stringify(st);
+  assert.equal(E.swap(st, lv, 0, 1).ok, false); assert.equal(E.swap(st, lv, 0, 5).ok, false, 'not neighbours');
+  assert.equal(JSON.stringify(st), was);
+});
+test('three in a row clears three, costs one move, and the board fills up again', () => {
+  const [st, lv] = board(['abcd', 'aacb', 'cdad', 'dcbc']), r = E.swap(st, lv, 6, 10);
+  assert.ok(r.ok); assert.deepEqual(first(r).gone.map(g => g.i).sort(), [4, 5, 6]); assert.equal(first(r).made.length, 0);
+  assert.equal(st.moves, 9); assert.ok(full(st)); assert.ok(st.got.k[0] >= 3);
+});
+test('four makes a tide along the line, a crossing makes a bubble, five makes a black pearl', () => {
+  let [st, lv] = board(['aaba', 'cdac', 'dcbd', 'bdcb']); let m = first(E.swap(st, lv, 2, 6)).made[0];
+  assert.deepEqual([m.s, m.k, m.i], ['h', 0, 2]);
+  [st, lv] = board(['aabd', 'cdac', 'dcbd', 'bdcb']); m = first(E.swap(st, lv, 2, 6)).made[0];
+  assert.equal(m, undefined, 'three only');
+  [st, lv] = board(['aabac', 'cdadb', 'dcadc', 'bdcbd']); m = first(E.swap(st, lv, 2, 3)).made[0];
+  assert.deepEqual([m.s, m.k, m.i], ['o', 0, 2]);
+  [st, lv] = board(['aabaa', 'cdadb', 'dcbdc', 'bdcbd']); m = first(E.swap(st, lv, 2, 7)).made[0];
+  assert.deepEqual([m.s, m.k, m.i], ['p', -1, 2]);
+});
+test('specials: a tide clears its line, a bubble bursts twice, a pearl clears one kind', () => {
+  let [st, lv] = board(['abcde', 'aacbd', 'cdaed', 'dcbce']); st.c[5].p.s = 'h';
+  let g = first(E.swap(st, lv, 7, 12)).gone.map(x => x.i);
+  assert.deepEqual([...g].sort((a, b) => a - b), [5, 6, 7, 8, 9]);
+  [st, lv] = board(['abcde', 'aacbd', 'cdaed', 'dcbce']); st.c[6].p.s = 'o';
+  let r = E.swap(st, lv, 7, 12), bursts = r.steps.flatMap(s => s.fx || []).filter(f => f.f === 'o');
+  assert.ok(bursts.length >= 2); assert.ok(!st.c.some(c => c.p && c.p.k === -3), 'none left half burst');
+  [st, lv] = board(['abcde', 'baced', 'cdaeb', 'dcbce']); st.c[0].p = { i: 5000, k: -1, s: 'p' };
+  const n = st.c.filter(c => c.p.k === 1).length; r = E.swap(st, lv, 0, 1);
+  assert.ok(r.ok); assert.equal(first(r).gone.filter(x => x.k === 1).length, n); assert.equal(first(r).gone.length, n + 1);
+});
+test('combinations: two tides, tide and bubble, two bubbles, pearl and tide, two pearls', () => {
+  const rows = ['abcdefa', 'cdefabc', 'efabcde', 'bcdefab', 'defabcd', 'fabcdef', 'abcdefb'];
+  const go = (s, q) => { const [st, lv] = board(rows); for (const [i, v] of [[24, s], [25, q]]) st.c[i].p = v === 'p' ? { i: 9000 + i, k: -1, s: 'p' } : { ...st.c[i].p, s: v }; const r = E.swap(st, lv, 24, 25); assert.ok(r.ok && full(st)); return [r, st]; };
+  assert.equal(first(go('h', 'v')[0]).gone.length, 13);          // a row and a column share one place
+  assert.equal(first(go('h', 'o')[0]).gone.length, 3 * 7 + 3 * 7 - 9);
+  assert.ok(go('o', 'o')[0].steps.flatMap(s => s.fx || []).filter(f => f.r === 2).length >= 2);
+  const [t] = go('p', 'h'); assert.equal(t.steps[0].t, 'turn'); assert.ok(first(t).fx.some(f => f.f === 'h' || f.f === 'v'));
+  assert.equal(new Set(first(go('p', 'p')[0]).gone.map(g => g.i)).size, 49);
+});
+test('sand washes away, deep sand twice; barnacles are knocked from beside; kelp frees the piece and keeps it', () => {
+  let [st, lv] = board(['abcd', 'aacb', 'cdad', 'dcbc']); st.c[4].sand = 1; st.c[5].sand = 2; st.c[0].rock = 2; st.c[0].p = null; st.c[1].rock = 1; st.c[1].p = null; st.c[6].net = 0;
+  let r = first(E.swap(st, lv, 6, 10));
+  assert.deepEqual(r.sand.map(q => [q.i, q.n]).sort(), [[4, 0], [5, 1]]); assert.deepEqual(r.rocks.map(q => [q.i, q.n]).sort(), [[0, 1], [1, 0]]);
+  [st, lv] = board(['abcd', 'aacb', 'cdad', 'dcbc']); st.c[4].net = 1; const id = st.c[4].p.i;
+  assert.equal(E.swap(st, lv, 4, 8).ok, false, 'kelp holds it');
+  r = first(E.swap(st, lv, 6, 10)); assert.deepEqual(r.nets, [4]); assert.ok(!r.gone.some(g => g.id === id)); 
+});
+test('a bottle that reaches the shore is counted and leaves; blasts do not touch it', () => {
+  const [st, lv] = board(['abcd', 'aacb', 'cdad', 'dcbc'], { goal: { bottle: 1 } }); st.toCome = 0;
+  st.c[12].p = { i: 7000, k: -2, s: 0, b: 1 }; E.swap(st, lv, 6, 10);
+  assert.equal(st.got.bottle, 1); assert.equal(st.over, 'won'); assert.ok(!st.c.some(c => c.p?.b));
+});
+test('pieces slide in from the side under a barnacle', () => {
+  const [st] = board(['abcd', 'cdab', 'abcd', 'cdab']); st.c[5].rock = 2; st.c[5].p = null; st.c[9].p = null; st.c[13].p = null;
+  E.settle(st, []); assert.ok(full(st));
+});
+test('no move left: the board is stirred until there is one, and no line is made for free', () => {
+  const [st] = board(['abcd', 'cdab', 'abcd', 'cdab'].map(r => r)), before = st.c.map(c => c.p.i).sort();
+  assert.equal(E.moves(st).length, 0); const steps = []; E.shuffle(st, steps);
+  assert.ok(E.moves(st).length); assert.equal(E.groups(st).length, 0); assert.deepEqual(st.c.map(c => c.p.i).sort(), before);
+});
+test('the end: goals met wins at once, moves used up loses, the spring tide spends every move left', () => {
+  const lv = LEVELS[0]; let st = E.start(lv, 3); st.score = 1e5; let m = E.moves(st)[0]; E.swap(st, lv, m.a, m.b);
+  assert.equal(st.over, 'won'); const s0 = st.score, left = st.moves; E.finale(st); assert.equal(st.moves, 0); assert.ok(st.score >= s0 + left * E.PTS.move);
+  st = E.start(LEVELS[1], 3); st.moves = 1; m = E.moves(st)[0]; E.swap(st, LEVELS[1], m.a, m.b); assert.equal(st.over, 'lost'); assert.equal(E.swap(st, LEVELS[1], m.a, m.b).ok, false);
+});
+test('stars: one for the goals, more for points', () => { const l = LEVELS[4]; assert.deepEqual([0, l.stars[0] - 1, l.stars[0], l.stars[1]].map(s => E.stars(l, s)), [1, 1, 2, 3]); });
+test('the steps of a move add up to the game: score, places and counts', () => {
+  for (const lv of LEVELS) for (let s = 1; s <= 3; s++) {
+    const st = E.start(lv, s * 77);
+    while (!st.over) {
+      const ms = E.moves(st), m = ms[(st.used * 7 + s) % ms.length], was = structuredClone(st), r = E.swap(st, lv, m.a, m.b);
+      assert.ok(r.ok);
+      assert.equal(was.score + r.steps.reduce((a, q) => a + (q.pts || 0), 0), st.score, lv.name);
+      const pos = new Map(was.c.flatMap((c, i) => c.p ? [[c.p.i, i]] : [])); const a = was.c[m.a].p.i, b = was.c[m.b].p.i; pos.set(a, m.b); pos.set(b, m.a);
+      for (const q of r.steps) { q.gone?.forEach(g => pos.delete(g.id)); q.got?.forEach(g => pos.delete(g.id)); q.made?.forEach(g => pos.set(g.id, g.i)); q.paths?.forEach(p => { const e = p.p.at(-1); pos.set(p.id, E.ix(st, e[1], e[2])); }); if (q.t === 'shuffle') q.at.forEach(g => pos.set(g.id, g.i)); }
+      assert.deepEqual([...pos].sort((x, y) => x[0] - y[0]), st.c.flatMap((c, i) => c.p ? [[c.p.i, i]] : []).sort((x, y) => x[0] - y[0]), lv.name);
+      assert.equal(E.groups(st).length, 0); assert.deepEqual(JSON.parse(JSON.stringify(st)), st, 'saves as JSON');
+    }
+  }
+});
+test('art: every picture is clean SVG; the page colours agree with the manifest', () => {
+  const all = [0, 1, 2, 3, 4, 5].flatMap(k => ['', 'h', 'v', 'o'].map(s => Art.piece({ k, s }))).concat(Art.piece({ k: -1, s: 'p' }), Art.piece({ b: 1 }), Art.piece({ k: -3, s: 'O' }), Art.rock(1), Art.rock(2), Art.sand(1), Art.sand(2), Art.kelp(), Art.star(1), Art.star(0), Art.score());
+  assert.equal(new Set(all).size, all.length);
+  for (const u of all) { const s = decodeURIComponent(u.split(',').slice(1).join(',')); assert.ok(!/undefined|NaN/.test(s)); for (const [, id] of s.matchAll(/url\(#(\w+)\)/g)) assert.ok(s.includes(`id="${id}"`), id); }
+  const css = readFileSync(new URL('../css/app.css', import.meta.url), 'utf8'), man = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url))), html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const nav = css.match(/--nav:(#\w+)/)[1]; assert.equal(man.theme_color, nav); assert.equal(man.background_color, nav); assert.ok(html.includes(`theme-color" content="${css.match(/--top:(#\w+)/)[1]}"`));
+});

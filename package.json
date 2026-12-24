@@ -1,0 +1,16 @@
+{
+  "name": "pebble-tide-3",
+  "private": true,
+  "description": "Pebble Tide 3: free-play match-3 puzzle PWA in a tide pool. Twenty levels, nothing to buy.",
+  "scripts": {
+    "test": "node --test tests/engine.test.mjs tests/levels.test.mjs",
+    "test:ui": "arcade-kit test-ui",
+    "serve": "arcade-kit serve 5196",
+    "kit": "arcade-kit sync",
+    "precache": "arcade-kit precache",
+    "tune": "node tools/tune.mjs"
+  },
+  "devDependencies": {
+    "arcade-kit": "github:Evirtual/arcade-kit#v1.0.1"
+  }
+}

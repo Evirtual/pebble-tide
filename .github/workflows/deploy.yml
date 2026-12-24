@@ -1,0 +1,22 @@
+# The pipeline lives in arcade-kit (a reusable workflow). Every push: engine tests, the served kit files,
+# the offline file list, and the in-browser UI tests in Chromium. Only if all pass does main go live on
+# GitHub Pages, stamped with its commit id. Move to another kit release with  npx arcade-kit bump vX.Y.Z
+name: Test and deploy
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  kit:
+    uses: Evirtual/arcade-kit/.github/workflows/deploy.yml@v1.0.1

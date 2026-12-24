@@ -1,0 +1,4 @@
+node_modules/
+.claude/
+version.json
+mockup/

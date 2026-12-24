@@ -1,0 +1,78 @@
+// Twenty levels in four areas, all laid out by hand for this game.
+// Pieces: 0 shell, 1 sea star, 2 sea glass, 3 snail, 4 fish, 5 sand dollar.
+// Map letters are explained in engine.js. moves and stars were set by letting a bot play every level (npm run tune).
+(function (root) {
+const AREAS = [
+  { name: 'Sunset Shallows', note: 'Lines, tides and bubbles', from: 1 },
+  { name: 'Sandy Flats', note: 'Wash the sand away', from: 6 },
+  { name: 'Driftwood Bay', note: 'Bring bottles ashore', from: 11 },
+  { name: 'Barnacle Reef', note: 'Barnacles and kelp', from: 16 },
+];
+const LEVELS = [
+  { name: 'First Splash', kinds: [0, 1, 2, 4], moves: 12, goal: { score: 2000 }, stars: [5750, 9500],
+    tip: 'Slide a piece onto its neighbour to line up three of a kind.',
+    map: ['......', '......', '......', '......', '......', '......'] },
+  { name: 'Shell Seekers', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { k: { 0: 18 } }, stars: [5750, 7500],
+    tip: 'Four in a row makes a tide. It washes away a whole line.',
+    map: ['#.....#', '.......', '.......', '.......', '.......', '.......', '#.....#'] },
+  { name: 'The Bay', kinds: [0, 1, 2, 3, 4], moves: 17, goal: { k: { 1: 16, 2: 16 } }, stars: [7000, 9500],
+    tip: 'Cross two lines in an L or a T to make a bubble. It bursts twice.',
+    map: ['........', '........', '........', '........', '........', '#......#', '##....##'] },
+  { name: 'Twin Pools', kinds: [0, 1, 2, 3, 4], moves: 19, goal: { k: { 4: 20, 3: 20 } }, stars: [6500, 9000],
+    tip: 'Five in a row makes a black pearl. Swap it to clear one kind.',
+    map: ['...##...', '...##...', '........', '........', '........', '........', '...##...', '...##...'] },
+  { name: 'Ring Lagoon', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { score: 5000 }, stars: [8000, 10250],
+    tip: 'Swap two specials with each other for something much bigger.',
+    map: ['#......#', '........', '........', '...##...', '...##...', '........', '........', '#......#'] },
+
+  { name: 'Sandbar', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { sand: 1 }, stars: [6750, 10500],
+    tip: 'Clear pieces that lie on sand and the sand washes away.',
+    map: ['........', '........', '........', '.ssssss.', '.ssssss.', '........', '........'] },
+  { name: 'Footprints', kinds: [0, 1, 2, 3, 4], moves: 22, goal: { sand: 1 }, stars: [12750, 18500],
+    tip: 'Tides are good at reaching sand far away.',
+    map: ['ss....ss', 'ss....ss', '........', '..ssss..', '..ssss..', '........', 'ss....ss', 'ss....ss'] },
+  { name: 'Hourglass', kinds: [0, 1, 2, 3, 4], moves: 27, goal: { sand: 1 }, stars: [10250, 12500],
+    tip: 'Dark sand is deep. It takes two washes.',
+    map: ['........', '#......#', '##....##', '##.ss.##', '##.ss.##', '##ssss##', '#ssssss#', 'sssSSsss'] },
+  { name: 'Sand Dollar', kinds: [0, 1, 2, 3, 4, 5], moves: 25, goal: { sand: 1, k: { 5: 14 } }, stars: [8250, 10250],
+    tip: 'Two goals at once: the sand and the sand dollars.',
+    map: ['##....##', '#.ssss.#', '.ss..ss.', '.s.SS.s.', '.s.SS.s.', '.ss..ss.', '#.ssss.#', '##....##'] },
+  { name: 'Castle Walls', kinds: [0, 1, 2, 3, 4], moves: 32, goal: { sand: 1 }, stars: [13750, 18000],
+    tip: 'Start low. What falls in from above often does the rest.',
+    map: ['.#.##.#.', '........', '........', 'ss....ss', 'ss....ss', 'ssssssss', 'Sss##ssS', 'Sss##ssS'] },
+
+  { name: 'Drifting In', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { bottle: 2 }, atOnce: 2, stars: [9250, 13000],
+    tip: 'Clear what lies under a bottle to bring it down to the shore.',
+    map: ['.L....L.', '........', '........', '........', '........', '........', '........'] },
+  { name: 'Slipway', kinds: [0, 1, 2, 3, 4], moves: 22, goal: { bottle: 3 }, atOnce: 2, stars: [9250, 12250],
+    tip: 'A tide running down a column carries a bottle a long way.',
+    map: ['##.LL.##', '##....##', '#......#', '#......#', '........', '........', '........', '........'] },
+  { name: 'Two Currents', kinds: [0, 1, 2, 3, 4], moves: 25, goal: { bottle: 2, k: { 4: 16 } }, atOnce: 2, stars: [8000, 10250],
+    tip: 'A bottle can be swapped sideways when the swap makes a line.',
+    map: ['.L.##.L.', '...##...', '........', '........', '........', '........', '...##...'] },
+  { name: 'Sunken Boat', kinds: [0, 1, 2, 3, 4], moves: 26, goal: { bottle: 2, sand: 1 }, atOnce: 1, stars: [10500, 14500],
+    tip: 'Wash the sand while you wait for the next bottle.',
+    map: ['###..###', '##.L..##', '#......#', '........', '........', 'ssssssss', '#ssssss#', '##ssss##'] },
+  { name: 'Lighthouse', kinds: [0, 1, 2, 3, 4], moves: 26, goal: { bottle: 3, k: { 1: 20 } }, atOnce: 2, stars: [10250, 13000],
+    tip: 'Tall and narrow at the top, so plan each drop.',
+    map: ['##.LL.##', '##....##', '##....##', '#......#', '##....##', '##....##', '#......#', '........', '........'] },
+
+  { name: 'First Rocks', kinds: [0, 1, 2, 3, 4], moves: 13, goal: { rock: 1 }, stars: [5750, 8750],
+    tip: 'Make a line right beside a barnacle to knock it loose.',
+    map: ['........', '........', '........', '..r..r..', '.r.rr.r.', '..r..r..', '........', '........'] },
+  { name: 'Kelp Curtain', kinds: [0, 1, 2, 3, 4], moves: 18, goal: { k: { 2: 24, 0: 24 } }, stars: [10250, 14250],
+    tip: 'Kelp holds a piece in place. Use it in a line to free it.',
+    map: ['........', '........', 'n.n..n.n', 'n.n..n.n', '........', '.n.nn.n.', '........', '........'] },
+  { name: 'Old Anchor', kinds: [0, 1, 2, 3, 4], moves: 26, goal: { rock: 1, bottle: 2 }, atOnce: 1, stars: [13750, 17750],
+    tip: 'Big barnacles take two knocks.',
+    map: ['...L....', '........', '...rr...', '........', 'r..rr..r', 'r..RR..r', '.r.RR.r.', '#......#'] },
+  { name: 'The Grotto', kinds: [0, 1, 2, 3, 4], moves: 18, goal: { sand: 1, rock: 1 }, stars: [10250, 14500],
+    tip: 'Some barnacles sit on sand. Knock them off, then wash.',
+    map: ['#......#', '........', '........', 'n..xx..n', '.sxssxs.', '.ssSSss.', 'r.ssss.r', '##....##'] },
+  { name: 'Full Moon Tide', kinds: [0, 1, 2, 3, 4], moves: 26, goal: { sand: 1, bottle: 2, rock: 1 }, atOnce: 1, stars: [15750, 21000],
+    tip: 'Everything you know, all at once.',
+    map: ['##.L..##', '#......#', '........', '.n....n.', 'r.SssS.r', 'r.SssS.r', '..ssss..', '#n.rr.n#', '##....##'] },
+];
+LEVELS.forEach((l, i) => { l.id = i + 1; });
+root.AREAS = AREAS; root.LEVELS = LEVELS;
+})(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);
