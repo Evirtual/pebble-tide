@@ -153,6 +153,15 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     const used = game().used; await open(412, 883, localStorage.getItem(KEY)); await sleep(1100); eq(P().screen, 'play', 'screen'); eq(game().used, used, 'the same game'); same('after a reload');
     P().begin(10, 7); same('back to a sea level'); eq(qa('#board .pit').length, 0, 'no holes'); ok(/Wash away .* sand/.test($('goals').textContent + qa('#goals .goal').map(e => e.getAttribute('aria-label')).join()), 'sea words');
   });
+  await t('nothing shows through the header: signs fade away whole, dots leave room for stars, the panel is not shaded', async () => {
+    for (const [id, a] of [[1, 'sea'], [22, 'space']]) {
+      await open(412, 883); for (const l of P().LEVELS) P().S.best[l.id] = { score: 9000, stars: 2 }; P().S.through = true; P().goMap(id);
+      const m = $('map'), under = q('.top').getBoundingClientRect().bottom, bg = W.getComputedStyle(q('.top'), '::before'); ok(/calc\(100% - 28px\)/.test(bg.backgroundImage) && bg.bottom === '-28px', a + ' header is solid down to its edge: ' + bg.backgroundImage);
+      for (const h of qa('.zone h2')) for (const gap of [-30, -10, 0, 3, 60]) { m.scrollTop += h.getBoundingClientRect().top - under - gap; await sleep(60); const r = h.getBoundingClientRect(); if (Math.abs(r.top - under - gap) > 2) continue; eq(+css(h).opacity, gap > 30 ? 1 : 0, h.textContent + ' sign, ' + gap + 'px from the header'); }
+      eq(qa('.way mask rect').length, qa('.lvl').length, a + ' dots make room for every row of stars');
+    }
+    for (const id of [1, 8, 20, 101]) { P().begin(id, 3); eq(W.getComputedStyle(q('.top'), '::before').content, 'none', 'no shade over the panel'); const y = qa('#hud small').map(e => Math.round(e.getBoundingClientRect().top)); eq(new Set(y).size, 1, 'level ' + id + ' panel words in one line: ' + y); }
+  });
   await t('the menu fills an upright phone, and stays a side panel on wider screens', async () => {
     for (const [w, h] of [[280, 653], [412, 883], [600, 960]]) { await open(w, h); await click($('menuBtn')); const r = q('.drawer').getBoundingClientRect(); eq([r.left, r.top, r.width, r.height].map(Math.round).join(), [0, 0, w, h].join(), w + ' wide'); eq(css(q('.drawer')).borderRadius, '0px', w + ' corners'); await click($('menuClose')); ok(!$('menu').open, w + ' the X closes it'); }
     for (const [w, h] of [[851, 393], [1280, 800]]) { await open(w, h); await click($('menuBtn')); ok(q('.drawer').getBoundingClientRect().width <= 430, w + ' panel'); await click($('menuClose')); }

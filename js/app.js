@@ -121,7 +121,9 @@ function drawMap() {
   AREAS.forEach((a, n) => {
     if (a.world !== world) return;
     const z = el('zone', `${Ocean.life(n)}<h2>${a.name}</h2><p>${a.note}</p><div class="trail"></div>`), tr = z.querySelector('.trail'); z.dataset.z = n;
-    tr.innerHTML = `<svg class="way" viewBox="0 0 100 ${Ocean.TRAIL_H}" preserveAspectRatio="none" aria-hidden="true"><path d="${Ocean.trail(n)}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" vector-effect="non-scaling-stroke"/></svg>`;
+    // the dots leave room for the stars under a cleared level
+    const room = LEVELS.filter(l => l.area === n).map((l, i) => S.best[l.id] ? `<rect x="${Ocean.NODES[n][i][0] - 10}" y="${Ocean.NODES[n][i][1] + (l.boss ? 56 : 35)}" width="20" height="31"/>` : '').join('');
+    tr.innerHTML = `<svg class="way" viewBox="0 0 100 ${Ocean.TRAIL_H}" preserveAspectRatio="none" aria-hidden="true"><mask id="way${n}" maskUnits="userSpaceOnUse" x="-50" y="-100" width="200" height="1000"><path fill="#fff" d="M-50-100H150V900H-50Z"/>${room}</mask><path d="${Ocean.trail(n)}" mask="url(#way${n})" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" vector-effect="non-scaling-stroke"/></svg>`;
     LEVELS.filter(l => l.area === n).forEach((l, i) => {
       const b = document.createElement('button'), best = S.best[l.id], ok = open(l.id), [x, y] = Ocean.NODES[n][i];
       b.className = 'lvl' + (l.boss ? ' boss' : '') + (ok ? '' : ' lock') + (l.id === now && ok && !best ? ' now' : ''); b.dataset.id = l.id;
@@ -202,6 +204,8 @@ function tint() {   // scrolling down the map goes from the sunset into the deep
   const mid = innerHeight * .5; const zs = [...document.querySelectorAll('.zone')]; let a = +zs[0].dataset.z;
   zs.forEach(z => { if (z.getBoundingClientRect().top < mid) a = +z.dataset.z; });
   if (+document.documentElement.dataset.area !== a) look(a);
+  const under = document.querySelector('.top').getBoundingClientRect().bottom;   // a sign fades away whole, it is never cut by the header
+  document.querySelectorAll('.zone h2,.zone h2+p').forEach(e => { e.style.opacity = Math.max(0, Math.min(1, (e.getBoundingClientRect().top - under - 4) / 26)).toFixed(2); });
   if (depth.length) { const c = barAt($('map').scrollTop + 20); document.documentElement.style.setProperty('--top', c); if ($('cel').hidden && !document.querySelector('dialog[open]')) bar(c); }
 }
 $('map').addEventListener('scroll', tint, { passive: true });

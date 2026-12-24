@@ -19,7 +19,7 @@
 @media (orientation:landscape) and (max-height:620px){
 :root{--right:min(96vh,54vw)}
 #app:has(#play:not([hidden])){max-width:calc(96vh + 380px)}
-#app:has(#play:not([hidden])) .top{position:absolute;left:0;top:0;width:calc(100% - var(--right));padding-right:8px}#app:has(#play:not([hidden])) .top::before{content:none}
+#app:has(#play:not([hidden])) .top{position:absolute;left:0;top:0;width:calc(100% - var(--right));padding-right:8px}
 #play{position:absolute;inset:0;display:grid;grid-template:"head stage" calc(48px + max(6px,env(safe-area-inset-top))) "hud stage" auto "boss stage" auto "talk stage" minmax(0,1fr)/minmax(0,1fr) calc(var(--right) - max(12px,env(safe-area-inset-right)));padding-top:0;padding-bottom:max(6px,env(safe-area-inset-bottom))}
 #hud{grid-area:hud;grid-template-columns:1fr 1.8fr 1.15fr;padding-left:6px;padding-right:6px}#hud .col>b{font-size:21px}#hud .col:nth-child(3)>b{font-size:14px;line-height:1.75}.goal{font-size:15px}#boss{grid-area:boss}#stage{grid-area:stage;padding:8px 0 2px 12px}#talk{grid-area:talk;justify-content:center;gap:min(12px,2vh)}
 #card{width:min(94vw,620px)}#card .card{display:grid;grid-template-columns:38% minmax(0,1fr);column-gap:20px;align-content:center;padding:14px 20px 14px 0}#card .card>*{grid-column:2}
