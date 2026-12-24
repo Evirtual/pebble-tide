@@ -153,6 +153,10 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     const used = game().used; await open(412, 883, localStorage.getItem(KEY)); await sleep(1100); eq(P().screen, 'play', 'screen'); eq(game().used, used, 'the same game'); same('after a reload');
     P().begin(10, 7); same('back to a sea level'); eq(qa('#board .pit').length, 0, 'no holes'); ok(/Wash away .* sand/.test($('goals').textContent + qa('#goals .goal').map(e => e.getAttribute('aria-label')).join()), 'sea words');
   });
+  await t('the menu fills an upright phone, and stays a side panel on wider screens', async () => {
+    for (const [w, h] of [[280, 653], [412, 883], [600, 960]]) { await open(w, h); await click($('menuBtn')); const r = q('.drawer').getBoundingClientRect(); eq([r.left, r.top, r.width, r.height].map(Math.round).join(), [0, 0, w, h].join(), w + ' wide'); eq(css(q('.drawer')).borderRadius, '0px', w + ' corners'); await click($('menuClose')); ok(!$('menu').open, w + ' the X closes it'); }
+    for (const [w, h] of [[851, 393], [1280, 800]]) { await open(w, h); await click($('menuBtn')); ok(q('.drawer').getBoundingClientRect().width <= 430, w + ' panel'); await click($('menuClose')); }
+  });
   await t('popups, the menu and the celebration end in the colour of the navigation bar, and the status bar follows them', async () => {
     for (const [id, a] of [[2, 'sea'], [22, 'space']]) {
       await open(412, 883); P().begin(id, 3); const bar = () => q('meta[name=theme-color]').content, top = bar(), nav = css(W.document.documentElement).getPropertyValue('--nav').trim(), rgb = 'rgb(' + [1, 3, 5].map(i => parseInt(nav.slice(i, i + 2), 16)).join(', ') + ')';

@@ -115,6 +115,7 @@ dialog::backdrop{background:linear-gradient(#021420b8 calc(100% - 150px),#021420
 .wideb{width:100%}
 #menu{position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden}
 .drawer{position:absolute;top:0;bottom:0;left:max(0px,calc((100vw - var(--appw)) / 2));width:min(88vw,430px);display:flex;flex-direction:column;background:linear-gradient(#1d5a75,#0a3048 calc(100% - 60px),var(--nav));border-radius:0 26px 26px 0;padding-top:env(safe-area-inset-top);box-shadow:20px 0 50px #0009}
+@media (max-width:600px){.drawer{left:0;width:100%;border-radius:0;box-shadow:none}}   /* an upright phone: the menu takes the whole screen */
 #menu[open] .drawer{animation:slidein .28s cubic-bezier(.2,.8,.3,1)}@keyframes slidein{from{transform:translateX(-60px);opacity:0}}
 .dhd{display:flex;justify-content:space-between;align-items:center;padding:16px 14px 14px 22px}.dhd h2{margin:0;font:400 22px/1 Bungee,sans-serif}
 .x{width:44px;height:44px;border-radius:13px;font-size:28px;line-height:1}
