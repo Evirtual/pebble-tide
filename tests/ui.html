@@ -122,6 +122,14 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     ok(/user-scalable=no/.test(q('meta[name=viewport]').content), 'viewport'); eq(css($('board')).touchAction, 'none', 'board'); await click($('menuBtn')); W.getSelection().selectAllChildren($('menu')); eq(String(W.getSelection()).trim(), '', 'nothing selected in the menu'); for (const e of [$('menu'), W.document.documentElement, $('card')]) eq(css(e).userSelect, 'none', e.id || 'page');
     const ev = new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true }); q('#menu h2').dispatchEvent(ev); ok(ev.defaultPrevented, 'no menu'); await click($('menuClose'));
   });
+  await t('popups never scroll, not even while they open', async () => {
+    const still = (e, m) => ok(!/auto|scroll/.test(css(e).overflowY) || e.scrollHeight <= e.clientHeight, `${m} scrolls: ${e.scrollHeight} in ${e.clientHeight}`);
+    for (const [w, h] of [[355, 640], [412, 883]]) {
+      await open(w, h, st({ best: won(19) }), false);
+      for (const id of [1, 9, 20]) { P().askLevel(id); const c = q('#card .card'), an = c.getAnimations()[0]; for (const ms of an ? [0, 60, 160, 240, 320] : [0]) { if (an) { an.pause(); an.currentTime = ms; } still($('card'), `level ${id} popup at ${ms} ms`); still(c, `level ${id} card at ${ms} ms`); } $('card').close(); }
+      $('menuBtn').click(); const d = q('.drawer'), an = d.getAnimations()[0]; if (an) { an.pause(); an.currentTime = 0; } still($('menu'), 'menu'); $('menu').close();
+    }
+  });
   await t('stats count, and Reset asks first', async () => { await open(412, 883, st({ best: won(3), tries: 7, wins: 4 })); await click($('menuBtn')); await click($('mt-stats')); ok(/3 of 20/.test($('statList').textContent) && /6 of 60/.test($('statList').textContent), 'stats'); await click($('reset')); eq(Object.keys(P().S.best).length, 3, 'still there'); await click($('resetYes')); eq(Object.keys(P().S.best).length, 0, 'gone'); eq(qa('.lvl:not(.lock)').length, 1, 'map'); });
   await t('when the browser refuses to save, the game says so', async () => { await open(412, 883); P().begin(2, 3); const pr = W.Storage.prototype, was = pr.setItem; pr.setItem = () => { throw new Error('full'); }; const m = best(); await P().tryMove(m.a, m.b); pr.setItem = was; ok(/not letting the game save/.test($('say').textContent), $('say').textContent); });
   for (const [w, h] of [[355, 640], [412, 883], [1280, 800]]) await t(`layout at ${w} x ${h}: nothing cut off, overlapping or lopsided, no word left alone`, async () => {
