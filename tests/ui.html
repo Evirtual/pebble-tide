@@ -120,13 +120,16 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     ok(struck, 'it struck'); if (!game()) P().begin(101, 4); game().got.boss = 319; P().sync(); const m = best(); await P().tryMove(m.a, m.b); eq($('celTitle').textContent, 'Victory!', 'won'); lone($('cel'), 'victory'); await click($('celNext')); eq($('cKick').textContent, 'Level 6', 'on to level 6');
   });
   await t('someone who was past a boss before there were bosses keeps every open level', async () => { const o = st({ best: won(7) }); await open(412, 883, o); for (const id of [6, 7, 8]) ok(!q(`.lvl[data-id="${id}"]`).matches('.lock'), id + ' is open'); eq(q('.lvl.now').dataset.id, '8', 'carries on at 8'); ok(!q('.lvl[data-id="101"]').matches('.lock') && q('.lvl[data-id="102"]').matches('.lock'), 'the first boss can be tried'); await open(412, 883, st({ best: won(5) })); ok(!q('.lvl[data-id="6"]').matches('.lock'), 'level 6 stays open'); });
-  await t('powers fill, last their seconds and stop; the clock waits for windows; a free swim costs no move', async () => {
-    await open(412, 883); P().begin(2, 11); const now = () => W.performance.now(); await click($('p-swim')); ok(!(game().on.swim > 0) && /to go/.test($('say').textContent), 'not yet');
-    game().charge.swim = 69; game().charge.gold = 49; let m = best(); await P().tryMove(m.a, m.b); ok($('p-swim').matches('.ready') && P().heard.includes('ready'), 'ready'); await click($('p-swim')); ok($('p-swim').matches('.on') && css($('play')).backgroundImage === 'none', 'on'); const left = game().moves; m = best(); await P().tryMove(m.a, m.b); eq(game().moves, left, 'no move spent'); same('swimming');
-    await click($('menuBtn')); const was = game().on.swim; await sleep(350); eq(game().on.swim, was, 'waits for the menu'); await click($('menuClose')); await sleep(350); ok(game().on.swim < was, 'runs again');
-    game().on.swim = 50; await sleep(350); ok(!$('p-swim').matches('.on') && /is over/.test($('say').textContent), 'over'); m = best(); await P().tryMove(m.a, m.b); eq(game().moves, left - 1, 'moves count again');
-    key('2'); ok(game().on.gold > 0, 'key 2'); ok(css($('play')).backgroundImage === 'none', 'the page keeps its look');
-    await open(412, 883, localStorage.getItem(KEY)); await sleep(300); ok(game().on.gold > 0 || game().charge.gold >= 0, 'a reload keeps the powers');
+  await t('helpers fill as pieces go, then one tap changes the board at once, with no move spent', async () => {
+    await open(412, 883); P().begin(2, 11); await click($('p-swim')); ok(/to go/.test($('say').textContent), 'not yet');
+    game().charge.swim = 69; game().charge.gold = 49; let m = best(); await P().tryMove(m.a, m.b); ok($('p-swim').matches('.ready') && $('p-gold').matches('.ready') && P().heard.includes('ready'), 'ready');
+    const bubbles = () => game().c.filter(c => c.p && c.p.s === 'o').length;
+    let left = game().moves, n = bubbles(); await P().power('swim');
+    eq(game().moves, left, 'Bubble drift spends no move'); eq(bubbles() - n, 3, 'three bubbles'); eq(document.querySelectorAll('.drift').length, 0, 'the rising bubbles are gone'); same('after the drift'); ok(!$('p-swim').matches('.ready'), 'empty again'); ok(!P().busy, 'play goes on');
+    const score = game().score; left = game().moves; await P().power('gold');
+    eq(game().moves, left, 'Rip current spends no move'); ok(game().score > score, 'what it washed away scored'); same('after the rip current'); ok(!P().busy, 'play goes on');
+    key('1'); await sleep(50); ok(/to go/.test($('say').textContent), 'key 1 answers');
+    await open(412, 883, localStorage.getItem(KEY)); await sleep(300); ok(game().charge.gold >= 0 && !game().on, 'a reload keeps how full they are');
   });
   await t('with motion on, a win walks Nook to the next level before its card opens', async () => {
     await open(412, 883, null, false); P().begin(1, 9); await sleep(600); game().score = 9500; P().sync(); game().moves = 1; const m = best(); await P().tryMove(m.a, m.b); await click($('celNext')); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; ok(calm || $('sub').getAnimations().length && !$('card').open, 'on the way');
@@ -229,7 +232,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     for (const lv of some) {
       P().askLevel(lv.id); popup('card ' + lv.id);
       P().begin(lv.id, 3); await sleep(20); const N = lv.name + ': ', side = css($('play')).display === 'grid', B = lv.boss ? rect($('boss')) : null, hud = rect($('hud')), b = rect($('board')), s = rect($('say')), k = rect($('nook')), top = rect(q('.top'));
-      const parts = { hud, board: b, words: s, Nook: k, ...(B && { boss: B }), 'free swim': rect($('p-swim')), 'golden tide': rect($('p-gold')) }, E = Object.entries(parts);
+      const parts = { hud, board: b, words: s, Nook: k, ...(B && { boss: B }), 'bubble drift': rect($('p-swim')), 'rip current': rect($('p-gold')) }, E = Object.entries(parts);
       E.forEach(([a, r], i) => { ok(r.left >= -.5 && r.right <= w + .5 && r.top >= -.5 && r.bottom <= h + .5, `${N}${a} is off the screen (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`); E.slice(i + 1).forEach(([c, o]) => ok(r.right <= o.left + 1 || o.right <= r.left + 1 || r.bottom <= o.top + 1 || o.bottom <= r.top + 1, `${N}${a} and ${c} overlap (${[r.left, r.top, r.right, r.bottom, o.left, o.top, o.right, o.bottom].map(Math.round)})`)); });
       ok(rect($('soundBtn')).bottom <= b.top + 1 || rect($('soundBtn')).right <= b.left, N + 'board clear of the buttons'); ok(rect($('menuBtn')).bottom <= hud.top + 1, N + 'panel clear of the buttons');
       if (!side) for (const [a, r] of [['hud', hud], ['board', b], ['Nook', k]]) ok(Math.abs(r.left + r.right - 2 * mid) < 2.5, N + a + ' centred');

@@ -26,7 +26,7 @@ function validGame(g) {
   const lv = g && byId(g.lv);
   if (lv && g.got && !lv.boss !== !g.boss) return null;
   return lv && Array.isArray(g.c) && g.W === lv.map[0].length && g.H === lv.map.length && g.c.length === g.W * g.H && g.moves > 0 && g.moves <= 60 && !g.over && g.got && Array.isArray(g.got.k)
-    && (g.goal = lv.goal) && g.c.every((c, i) => !!c.h === '#o'.includes(lv.map.join('')[i]) && (!c.p || (c.p.k >= -2 && c.p.k <= 5))) ? Object.assign(g, { charge: { swim: 0, gold: 0, ...g.charge }, on: { swim: 0, gold: 0, ...g.on }, got: { ...g.got, boss: g.got.boss || 0 } }) : null;
+    && (g.goal = lv.goal) && g.c.every((c, i) => !!c.h === '#o'.includes(lv.map.join('')[i]) && (!c.p || (c.p.k >= -2 && c.p.k <= 5))) ? Object.assign(g, { charge: { swim: 0, gold: 0, ...g.charge }, on: undefined, got: { ...g.got, boss: g.got.boss || 0 } }) : null;
 }
 try {
   const s = JSON.parse(localStorage.getItem(KEY));
@@ -338,31 +338,25 @@ function hud(first) {
   $('bar').setAttribute('aria-label', `Stars: the first for the goals, the second at ${num(lv.stars[0])} points, the third at ${num(top)}`);
 }
 
-// ---------- powers: filled by clearing pieces, then on for a few seconds. Their clock stands still while pieces move or a window is open ----------
-const PNAME = { swim: ['Free swim', 'moves cost nothing'], gold: ['Golden tide', 'points and hits count double'] };
+// ---------- helpers: filled by clearing pieces, then one tap changes the board, without spending a move ----------
+const PNAME = { swim: ['Bubble drift', 'three pieces turn into bubbles'], gold: ['Rip current', 'a wave washes away the row you need most'] };
 function drawPowers() {
   const g = S.game; if (!g) return;
   for (const p in E.POWER) {
-    const b = $('p-' + p), on = g.on[p] > 0, q = on ? g.on[p] / E.POWER[p].ms : g.charge[p] / E.POWER[p].need, full = !on && q >= 1;
-    b.classList.toggle('on', on); b.classList.toggle('ready', full); b.style.setProperty('--v', Math.round(q * 100)); $('play').classList.toggle('on-' + p, on);
-    const t = on ? String(Math.ceil(g.on[p] / 1000)) : ''; if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
-    b.setAttribute('aria-label', `${PNAME[p][0]}: ${PNAME[p][1]} for ${E.POWER[p].ms / 1000} seconds. ${on ? 'On now' : full ? 'Ready' : Math.floor(q * 100) + '% full'}`);
+    const b = $('p-' + p), q = Math.min(1, g.charge[p] / E.POWER[p].need), full = q >= 1;
+    b.classList.toggle('ready', full); b.style.setProperty('--v', Math.round(q * 100));
+    b.setAttribute('aria-label', `${PNAME[p][0]}: ${PNAME[p][1]}. ${full ? 'Ready' : Math.floor(q * 100) + '% full'}`);
   }
 }
-function power(p) {
-  const g = S.game; if (!g || screen !== 'play' || g.over) return;
-  if (busy) return;
-  if (!E.usePower(g, p)) { SND.nope(); if (!(g.on[p] > 0)) say(`${PNAME[p][0]} fills up as you clear pieces. ${num(E.POWER[p].need - g.charge[p])} to go.`); return; }
-  told[p] = 0; save(); SND.power(); nook('hop'); shout(PNAME[p][0] + '!'); say(`For ${E.POWER[p].ms / 1000} seconds, ${PNAME[p][1]}.`); drawPowers(); pop($('p-' + p));
+async function power(p) {
+  const g = S.game; if (!g || screen !== 'play' || g.over || busy) return;
+  const lv = LV(), mine = epoch, r = E.usePower(g, lv, p);
+  if (!r.ok) { SND.nope(); say(`${PNAME[p][0]} fills up as you clear pieces. ${num(Math.max(0, E.POWER[p].need - g.charge[p]))} to go.`); return; }
+  busy = true; pick(-1); stopNudge(); told[p] = 0;
+  SND.power(); nook('hop'); say(`${PNAME[p][0]}: ${PNAME[p][1]}.`); drawPowers(); pop($('p-' + p));
+  await playOut(g, lv, r, mine);
 }
 for (const p in E.POWER) $('p-' + p).onclick = () => power(p);
-let clockT = performance.now();
-function clock(now = performance.now()) {
-  const dt = Math.min(300, now - clockT); clockT = now;
-  if (!S.game || screen !== 'play' || busy || document.hidden || document.querySelector('dialog[open]')) return;
-  for (const p in S.game.on) if (S.game.on[p] > 0) { S.game.on[p] = Math.max(0, S.game.on[p] - dt); if (!S.game.on[p]) { say(`${PNAME[p][0]} is over.`); save(); } drawPowers(); }
-}
-setInterval(clock, 100);
 
 // ---------- Nook ----------
 function say(t, stay) { clearTimeout(talkT); $('say').textContent = t; if (!stay && S.game) talkT = setTimeout(() => { if (screen === 'play' && !busy && S.game) $('say').textContent = LV().tip; }, 4200); }
@@ -432,13 +426,32 @@ function flyToGoal(e, i, type, k) {   // what a goal asks for flies up to it
 async function play(steps, mine) {
   for (const s of steps) {
     if (mine !== epoch) return false;
+    if (s.t === 'drift') {   // Bubble drift: bubbles rise from below the board, wobbling, and settle on their pieces
+      SND.bubble(); let last = 0;
+      const fr = $('fx').getBoundingClientRect(), bottom = $('board').getBoundingClientRect().bottom - fr.top;
+      s.at.forEach((q, n) => {
+        const [X, Y, c] = centre(q.i), d = n * 170, dur = 1050, land = calm() ? 0 : d + dur; last = Math.max(last, land);
+        if (!calm()) {
+          const f = el('drift', ''), w = c * .86, x0 = X + (n - 1) * c * .9, y0 = bottom + c * .7; f.style.cssText = `width:${w}px;height:${w}px`; $('app').append(f);
+          f.animate(Array.from({ length: 9 }, (_, k) => { const t = k / 8, e = 1 - (1 - t) ** 2, x = x0 + (X - x0) * e + Math.sin(t * Math.PI * 3) * c * .3 * (1 - t), y = y0 + (Y - y0) * e;
+            return { transform: `translate(${x - w / 2}px,${y - w / 2}px) scale(${.55 + .45 * e})`, opacity: k ? 1 : 0 }; }), { duration: dur, delay: d, easing: 'linear', fill: 'backwards' }).onfinish = () => f.remove();
+        }
+        setTimeout(() => {
+          if (mine !== epoch || !S.game) return;
+          const e = pc(q, q.i); if (calm()) return;
+          e.animate([{ scale: .5 }, { scale: 1.3 }, { scale: 1 }], { duration: 340, easing: 'ease-out' });
+          add({ t: 'ring', x: X, y: Y, R: c * .9, w: c * .2, col: '#d6f8ff', life: .45 }); splash(q.i, '#bff3ff', 6); SND.made();
+        }, land);
+      });
+      await sleep(last + 380);
+    }
     if (s.t === 'turn') {
       s.at.forEach((q, n) => { const e = pc(q, q.i); if (!calm()) { e.animate([{ scale: .6 }, { scale: 1.25 }, { scale: 1 }], { duration: 320, delay: n * (s.bonus ? 55 : 18), fill: 'backwards' }); } });
       if (s.bonus) { shout(T.bonus); shown.moves = 0; shown.score += s.pts; hud(); }
       SND.pearl(); await sleep(s.bonus ? 700 + s.at.length * 55 : 420);
     }
     if (s.t === 'clear') {
-      const delay = new Map(), c0 = $('board').clientWidth / S.game.W; let wait = 0;
+      const delay = new Map(), away = new Set(), c0 = $('board').clientWidth / S.game.W; let wait = 0;
       for (const q of s.fx) {
         const [x, y] = E.xy(S.game, q.i), [px, py, c] = centre(q.i);
         if (q.f === 'h' || q.f === 'v') {
@@ -454,6 +467,12 @@ async function play(steps, mine) {
           if (!calm()) { const im = new Image(); im.src = Art.stone(); im.style.cssText = `position:absolute;left:0;top:0;width:${c}px;height:${c}px;z-index:8`; $('app').append(im); im.animate(path, { duration: hop * q.to.length }).onfinish = () => im.remove(); }
           wait = Math.max(wait, hop * q.to.length);
         }
+        if (q.f === 'rip') {   // Rip current: a wave rolls along the row from the left; what it takes tumbles up and floats away
+          SND.tide(); const W = S.game.W;
+          add({ t: 'tide', x: px - c * .5, y: py, c, v: false, lo: 0, hi: W * c, life: .85 });
+          s.gone.forEach(g => { const [a, b] = E.xy(S.game, g.i); if (b === q.y) { delay.set(g.i, 90 + a * 60); away.add(g.i); } });
+          wait = Math.max(wait, 220 + W * 60);
+        }
         if (q.f === 'all') { SND.pearl(); SND.tide(); for (let n = 0; n < 4; n++) add({ t: 'ring', x: px, y: py, R: c * 9, w: c, col: ['#ff9ad5', '#ffe08a', '#7af0d0', '#8aa8ff'][n], life: .9, age: -n * .12 }); s.gone.forEach(g => { const [a, b] = E.xy(S.game, g.i); delay.set(g.i, Math.hypot(a - x, b - y) * 60); }); quake(); wait = 520; }
       }
       if (s.gone.length) SND.match(s.chain);
@@ -462,8 +481,9 @@ async function play(steps, mine) {
         const e = pcs.get(g.id); if (!e) return; pcs.delete(g.id);
         if (calm()) { e.remove(); return; }
         const d = delay.get(g.i) || 0, [x, y] = E.xy(S.game, g.i), here = `translate(${x * 100}%,${y * 100}%)`, m = into.get(g.i);
-        const fr = m !== undefined ? (([a, b]) => [{ transform: here }, { transform: `translate(${a * 100}%,${b * 100}%) scale(.7)`, opacity: .3 }])(E.xy(S.game, m)) : [{ transform: here }, { transform: here + ' scale(1.2)', offset: .35 }, { transform: here + ' scale(0)', opacity: .4 }];
-        e.animate(fr, { duration: 230, delay: d, easing: 'ease-in', fill: 'forwards' }).onfinish = () => e.remove();
+        const fr = away.has(g.i) ? (r => [{ transform: here }, { transform: `translate(${x * 100}%,${(y - .45) * 100}%) rotate(${r}deg) scale(1.08)`, offset: .3 }, { transform: `translate(${(x + r / 90) * 100}%,${(y - 2.4) * 100}%) rotate(${r * 3}deg) scale(.55)`, opacity: 0 }])((Math.random() - .5) * 70)
+          : m !== undefined ? (([a, b]) => [{ transform: here }, { transform: `translate(${a * 100}%,${b * 100}%) scale(.7)`, opacity: .3 }])(E.xy(S.game, m)) : [{ transform: here }, { transform: here + ' scale(1.2)', offset: .35 }, { transform: here + ' scale(0)', opacity: .4 }];
+        e.animate(fr, { duration: away.has(g.i) ? 720 : 230, delay: d, easing: away.has(g.i) ? 'ease-out' : 'ease-in', fill: 'forwards' }).onfinish = () => e.remove();
         if (g.k >= 0) { setTimeout(() => { if (mine === epoch && S.game) splash(g.i, K[g.k].col, s.gone.length > 24 ? 3 : 7); }, d + 60); flyToGoal(Art.piece({ k: g.k, s: 0 }), g.i, 'k', g.k); }
       });
       await sleep(wait);
@@ -532,12 +552,21 @@ async function tryMove(a, b) {
   }
   busy = true; pick(-1); stopNudge(); nook('');
   const ea = pcs.get(st.c[a].p.i), eb = pcs.get(st.c[b].p.i), ta = ea.style.transform, tb = eb.style.transform;
-  const swim = st.on.swim > 0, r = E.swap(st, lv, a, b);
+  const r = E.swap(st, lv, a, b);
   if (!r.ok) {
     SND.nope(); say('Those two make no line.');
     if (!calm()) { ea.animate([{ transform: ta }, { transform: tb }, { transform: ta }], { duration: 300, easing: 'ease-in-out' }); eb.animate([{ transform: tb }, { transform: ta }, { transform: tb }], { duration: 300, easing: 'ease-in-out' }); }
     await sleep(300); if (mine === epoch) { busy = false; restNudge(); } return;
   }
+  await playOut(st, lv, r, mine, async () => {
+    SND.swap();
+    ea.style.transform = tb; eb.style.transform = ta;
+    if (!calm()) { const o = { duration: 170, easing: 'ease-in-out' }; ea.animate([{ transform: ta }, { transform: tb }], o); eb.animate([{ transform: tb }, { transform: ta }], o); }
+    shown.moves--; if (shown.boss) shown.boss.wait = Math.max(0, shown.boss.wait - 1); hud(); await sleep(170);
+  });
+}
+// After a move or a helper: save, play the steps back, then the win, the loss or the next turn
+async function playOut(st, lv, r, mine, first) {
   // The result is saved before it is shown, so closing the app half way through a cascade loses nothing
   let end = null, before = null;
   if (st.over === 'won') {
@@ -546,20 +575,17 @@ async function tryMove(a, b) {
     end = { fin, stars };
   }
   const save1 = S.game; if (st.over) S.game = null; save(); S.game = save1;   // on screen until it has played out
-  SND.swap();
-  ea.style.transform = tb; eb.style.transform = ta;
-  if (!calm()) { const o = { duration: 170, easing: 'ease-in-out' }; ea.animate([{ transform: ta }, { transform: tb }], o); eb.animate([{ transform: tb }, { transform: ta }], o); }
-  if (!swim) shown.moves--; if (shown.boss && !swim) shown.boss.wait = Math.max(0, shown.boss.wait - 1); hud(); await sleep(170);
+  if (first) await first();
   if (mine !== epoch || !await play(r.steps, mine)) return;
   if (end) { say('Every goal reached!'); nook('hop'); await sleep(350); if (mine !== epoch || !await play(end.fin, mine)) return; }
-  sync(); hud();
+  sync(); hud(); drawPowers();
   if (st.over === 'won') { await sleep(400); if (mine !== epoch) return; S.game = null; return celebrate(lv, st.score, end.stars, before); }
   if (st.over === 'lost') { const list = E.left(st, lv); await sleep(350); if (mine !== epoch) return; S.game = null; return lost(lv, list); }
   if (saveFailed) say('This device is not letting the game save.');
-  else if (st.moves === 5) say('Five moves left.'); else if (r.chain > 3) say('That was some wave!');
+  else if (first && st.moves === 5) say('Five moves left.'); else if (r.chain > 3) say('That was some wave!');
   for (const p in E.POWER) if (st.charge[p] >= E.POWER[p].need && !(told[p] >= E.POWER[p].need)) { SND.ready(); pop($('p-' + p)); if (!saveFailed) say(`${PNAME[p][0]} is ready. Tap it when you like.`); }
   told = { ...st.charge };
-  busy = false; clockT = performance.now(); restNudge();
+  busy = false; restNudge();
 }
 function lost(lv, list) {
   nook('sad'); SND.lose();
@@ -653,7 +679,7 @@ $('rBoard').innerHTML = world ? rule(Art.hole(), 'Black hole', 'After every move
   : rule(Art.sand(1), 'Sand', 'Clear the piece on it. Dark sand takes two washes.') + rule(Art.piece({ b: 1 }), 'Bottle', 'Clear what is under it until it reaches the pale shore line.') + rule(Art.rock(1), 'Barnacle', 'Make a line right beside it, or hit it with a special. A crowded one takes two knocks.') + rule(Art.kelp(), 'Kelp', 'Holds a piece still. Use that piece in a line to tear it off.');
 }
 drawRules();
-$('rPowers').innerHTML = Object.entries(PNAME).map(([p, [a, b]]) => `<div class="rule"><span class="rp" style="--pc:${p === 'swim' ? '#6fe0ff' : '#ffd257'}">${$('p-' + p).querySelector('svg').outerHTML}</span><span><b>${a}</b>For ${E.POWER[p].ms / 1000} seconds, ${b}.</span></div>`).join('') + '<p>Clearing pieces fills them. Tap one when it glows. The clock waits while pieces are moving.</p>';
+$('rPowers').innerHTML = Object.entries(PNAME).map(([p, [a, b]]) => `<div class="rule"><span class="rp" style="--pc:${p === 'swim' ? '#6fe0ff' : '#ffd257'}">${$('p-' + p).querySelector('svg').outerHTML}</span><span><b>${a}</b>${b[0].toUpperCase() + b.slice(1)}.</span></div>`).join('') + '<p>Clearing pieces fills them. Tap one when it glows: it changes the board at once and does not use a move.</p>';
 function tab(t) { document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('tab-' + b.dataset.tab).hidden = !on; }); }
 function openMenu(t = 'play') {
   $('levelPart').hidden = screen !== 'play' || !S.game || busy; $('restartAsk').hidden = $('resetAsk').hidden = true; $('restart').hidden = $('reset').hidden = false;
@@ -681,7 +707,7 @@ showVersion($('ver'));
 drawSound();
 if (S.game) enter(); else goMap();
 document.fonts?.ready.then(() => { fitText($('tTitle'), 9); });
-if (TEST) window.__pt = { travel, power, clock, walk, byId, E, LEVELS, AREAS, heard, begin, goMap, askLevel, tryMove, showMove, enter, sync, hud, celebrate, lost, pcs, get S() { return S; }, get busy() { return busy; }, get screen() { return screen; }, get shown() { return shown; }, set shown(v) { shown = v; }, set fast(v) { fast = v; document.documentElement.classList.toggle('fast', v); }, get bits() { return bits.length; } };
+if (TEST) window.__pt = { travel, power, walk, byId, E, LEVELS, AREAS, heard, begin, goMap, askLevel, tryMove, showMove, enter, sync, hud, celebrate, lost, pcs, get S() { return S; }, get busy() { return busy; }, get screen() { return screen; }, get shown() { return shown; }, set shown(v) { shown = v; }, set fast(v) { fast = v; document.documentElement.classList.toggle('fast', v); }, get bits() { return bits.length; } };
 try { if ('serviceWorker' in navigator && !TEST && !window.Capacitor &&   // the Android app has every file inside already
    (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
 })();

@@ -127,9 +127,21 @@ test('a boss: pieces hit it, the weak spot three times as hard, sand shields it,
   const [b, l] = board(['aabd', 'cdac', 'bdcb', 'cbdc'], { goal: { boss: 99 } }); b.boss = { weak: 5, wait: 9 }; for (const c of b.c) c.sand = 2; E.swap(b, l, 2, 6);
   assert.equal(b.c.some(c => c.sand < 2), true); const dry = b.got.boss; assert.ok(dry >= 0 && dry < 3, 'the first line was all on sand');
 });
-test('powers: only when full, then a move is free or everything counts double', () => {
-  const lv = byId(2), go = p => { const st = E.start(lv, 7); if (p) { st.charge[p] = E.POWER[p].need - 1; assert.equal(E.usePower(st, p), false); st.charge[p]++; assert.equal(E.usePower(st, p), true); assert.equal(E.usePower(st, p), false); } const m = E.moves(st)[0]; E.swap(st, lv, m.a, m.b); return st; };
-  const a = go(), b = go('swim'), c = go('gold'); assert.equal(a.moves, lv.moves - 1); assert.equal(b.moves, lv.moves); assert.equal(b.score, a.score); assert.equal(c.score, 2 * a.score); assert.equal(b.charge.swim, 0, 'does not fill while it runs'); assert.ok(a.charge.swim > 0);
+test('helpers: only when full, then they change the board at once and spend no move', () => {
+  const lv = byId(2);
+  for (const p of ['swim', 'gold']) {
+    const st = E.start(lv, 7); st.charge[p] = E.POWER[p].need - 1; assert.equal(E.usePower(st, lv, p).ok, false, p + ' not yet');
+    st.charge[p]++; const moves = st.moves, r = E.usePower(st, lv, p);
+    assert.equal(r.ok, true); assert.equal(st.charge[p], 0); assert.equal(st.moves, moves, p + ' spends no move'); assert.equal(E.usePower(st, lv, p).ok, false, p + ' empty again');
+    assert.ok(full(st), p + ' leaves a full board'); assert.equal(E.groups(st).length, 0, p + ' leaves no line standing');
+  }
+  const st = E.start(lv, 7); st.charge.swim = 70; const r = E.usePower(st, lv, 'swim'), d = r.steps.find(s => s.t === 'drift');
+  assert.equal(d.at.length, 3, 'Bubble drift: three bubbles'); d.at.forEach(q => assert.equal(st.c[q.i].p.s, 'o'));
+  d.at.forEach((q, n) => d.at.slice(n + 1).forEach(o => { const [a, b] = E.xy(st, q.i), [c, e] = E.xy(st, o.i); assert.ok(Math.abs(a - c) + Math.abs(b - e) > 2, 'apart'); }));
+  const [b, l] = board(['bcdb', 'dbcd', 'adad', 'cbdb'], { goal: { k: { 0: 9 } } }); b.charge.gold = 50;
+  const rip = E.usePower(b, l, 'gold'), c = first(rip);
+  assert.equal(c.fx[0].f, 'rip'); assert.equal(c.fx[0].y, 2, 'Rip current takes the row with the pieces the goal needs');
+  assert.deepEqual(c.gone.map(g => g.i).sort((x, y) => x - y), [8, 9, 10, 11]); assert.ok(b.got.k[0] >= 2, 'they count for the goal'); assert.ok(b.score > 0);
 });
 test('a black hole turns the pieces around it one place clockwise after a move, and passes over what cannot move', () => {
   const lv = byId(21), ring = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]], h = E.holes(lv)[0]; let seen = 0, frozen = 0;

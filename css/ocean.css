@@ -59,7 +59,9 @@
 .pow.on i::before{background:color-mix(in srgb,var(--pc) 45%,#0d3a55)}.pow.on span{color:#fff}
 .pow b{position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);height:58px;display:none;place-items:center;font:400 22px/1 Bungee;color:#fff;text-shadow:0 2px 4px #000a}.pow.on b{display:grid}.pow.on svg{opacity:.28}
 #p-swim{--pc:#6fe0ff}#p-gold{--pc:#ffd257}
-#play.on-swim #board{box-shadow:0 0 0 3px #6fe0ff,0 0 34px #6fe0ff90;border-radius:18px}#play.on-gold #hud{box-shadow:0 0 0 2px #ffd257,0 0 26px #ffd25780}
+/* Bubble drift: a bubble rising from below the board to the piece it turns */
+.drift{position:absolute;left:0;top:0;z-index:8;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 34% 30%,#fff 0 9%,#ffffff00 16%),radial-gradient(circle,#bff3ff10 52%,#bff3ff66 66%,#e9fdffcc 71%,#ffffff00 73%)}
 
 /* ---------- the card before a level ---------- */
 #card .card{padding-top:0}

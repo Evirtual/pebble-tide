@@ -27,7 +27,7 @@ const bottle = st => ({ i: ++st.id, k: -2, s: 0, b: 1 });
 const SAND = { s: 1, S: 2, N: 1, x: 1 }, ROCK = { r: 1, R: 2, x: 1 }, NET = { n: 1, N: 1 };
 function start(lv, seed) {
   const st = { lv: lv.id, r: seed | 0, id: 0, W: lv.map[0].length, H: lv.map.length, kinds: lv.kinds, moves: lv.moves, used: 0, score: 0,
-    got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0, boss: 0 }, charge: { swim: 0, gold: 0 }, on: { swim: 0, gold: 0 }, toCome: 0, onBoard: lv.atOnce || 1, goal: lv.goal, over: '' };
+    got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0, boss: 0 }, charge: { swim: 0, gold: 0 }, toCome: 0, onBoard: lv.atOnce || 1, goal: lv.goal, over: '' };
   const chars = lv.map.join('');
   const cells = () => [...chars].map(c => ({ h: c === '#' || c === 'o' ? 1 : 0, sand: SAND[c] || 0, rock: ROCK[c] || 0, net: NET[c] || 0, p: null }));
   for (let n = 0; n < 500; n++) {
@@ -112,7 +112,7 @@ function clearing(st, chain) {
     const c = st.c[i], p = c.p;
     c.p = null; done.add(i); step.gone.push({ i, id: p.i, k: p.k, s: p.s });
     if (p.k >= 0) st.got.k[p.k]++;
-    if (st.boss && p.k >= 0 && !c.sand) step.dmg += (p.k === st.boss.weak ? 3 : 1) * (st.on?.gold > 0 ? 2 : 1);   // sand shields the boss
+    if (st.boss && p.k >= 0 && !c.sand) step.dmg += p.k === st.boss.weak ? 3 : 1;   // sand shields the boss
     pts(PTS.piece * Math.max(1, chain));
     if (c.sand) { c.sand--; st.got.sand++; pts(PTS.sand); step.sand.push({ i, n: c.sand }); }
     return p;
@@ -157,7 +157,7 @@ function clearing(st, chain) {
     if (p.s === 'k') skip(i, 3);
     if (p.s === 'p') pearl(i, common());
   }
-  const finish = steps => { if (st.on?.gold > 0) step.pts *= 2; st.got.boss += step.dmg; st.score += step.pts; steps.push(step); return step; };
+  const finish = steps => { st.got.boss += step.dmg; st.score += step.pts; steps.push(step); return step; };
   return { step, hit, remove, row, col, burst, arm, pearl, ofKind, targets, skip, knock, done, pts, finish };
 }
 
@@ -343,16 +343,63 @@ function spin(st, lv, steps) {
   if (step.at.length) steps.push(step);
   return step.at.length > 0;
 }
-// Powers fill up as pieces are cleared and then last a few seconds. The page runs their clock (st.on, in ms).
-const POWER = { swim: { need: 70, ms: 8000 }, gold: { need: 50, ms: 10000 } };
-const usePower = (st, p) => { if (st.over || st.on[p] > 0 || st.charge[p] < POWER[p].need) return false; st.charge[p] = 0; st.on[p] = POWER[p].ms; return true; };
+// Helpers fill up as pieces are cleared. Tapping a full one changes the board at once and spends no move.
+// swim is Bubble drift: three pieces, apart from each other, turn into bubbles for the player to set off.
+// gold is Rip current: a wave washes away the row the goals need most, and what it takes counts as cleared.
+// (The keys are the old ones, so a saved game keeps how full each one is.)
+const POWER = { swim: { need: 70, n: 3 }, gold: { need: 50 } };
+function ripRow(st) {   // the row worth most to the goals; on a tie, the lower one
+  const g = st.goal || {};
+  const worth = c => {
+    if (c.h) return 0;
+    if (c.rock) return g.rock ? 4 : 1;
+    if (!c.p || c.p.b || c.p.k === -3) return 0;
+    let v = 1;
+    if (c.net) return v + 1;
+    if (c.p.k >= 0 && g.k?.[c.p.k] > st.got.k[c.p.k]) v += 3;
+    if (c.sand && g.sand) v += 3 + c.sand;
+    if (st.boss && !c.sand && c.p.k === st.boss.weak) v += 2;
+    if (c.p.s) v += 2;
+    return v;
+  };
+  let best = -1, at = 0;
+  for (let y = 0; y < st.H; y++) {
+    let v = rnd(st) * .5 + y * .01;
+    for (let x = 0; x < st.W; x++) v += worth(st.c[ix(st, x, y)]);
+    if (v > best) { best = v; at = y; }
+  }
+  return at;
+}
+function usePower(st, lv, p) {
+  const steps = [];
+  if (st.over || !POWER[p] || st.charge[p] < POWER[p].need) return { ok: false, steps };
+  if (p === 'swim') {
+    const spots = st.c.flatMap((c, i) => plain(c) ? [i] : []), at = [];
+    const apart = i => at.every(j => { const [a, b] = xy(st, i), [c, d] = xy(st, j); return Math.abs(a - c) + Math.abs(b - d) > 2; });
+    for (const strict of [true, false]) {
+      const pool = spots.filter(i => !at.includes(i));
+      while (at.length < POWER.swim.n && pool.length) { const i = pool.splice(Math.floor(rnd(st) * pool.length), 1)[0]; if (!strict || apart(i)) at.push(i); }
+    }
+    if (!at.length) return { ok: false, steps };
+    at.forEach(i => { st.c[i].p.s = 'o'; });
+    steps.push({ t: 'drift', at: at.map(i => ({ i, id: st.c[i].p.i, k: st.c[i].p.k, s: 'o' })) });
+  } else {
+    const y = ripRow(st), C = clearing(st, 1);
+    C.step.fx.push({ f: 'rip', i: ix(st, 0, y), y });
+    for (let x = 0; x < st.W; x++) C.hit(ix(st, x, y));
+    C.finish(steps); settle(st, steps, 1);
+  }
+  st.charge[p] = 0;
+  if (met(st, lv)) st.over = 'won';
+  else if (!moves(st).length) shuffle(st, steps);
+  return { ok: true, steps };
+}
 // One move. ok is false (and nothing changes) when the two pieces make nothing.
 function swap(st, lv, a, b) {
   const steps = [];
   if (st.over || !near(st, a).includes(b) || !movable(st.c[a]) || !movable(st.c[b]) || !worth(st, a, b)) return { ok: false, steps };
   const both = combo(st.c[a].p, st.c[b].p);
-  const swim = st.on?.swim > 0;   // a free swim: no move is spent and a boss does not count it
-  flip(st, a, b); if (!swim) st.moves--; st.used++;
+  flip(st, a, b); st.moves--; st.used++;
   let chain = 0;
   if (both) { runCombo(st, a, b, steps); chain = 1; }
   chain = settle(st, steps, chain, [b, a]);
@@ -360,11 +407,11 @@ function swap(st, lv, a, b) {
   if (met(st, lv)) st.over = 'won';
   else if (st.moves <= 0) st.over = 'lost';
   else {
-    if (st.boss && !swim && --st.boss.wait <= 0) strike(st, lv, steps);
+    if (st.boss && --st.boss.wait <= 0) strike(st, lv, steps);
     if (!moves(st).length) shuffle(st, steps);
   }
   const n = steps.reduce((s, q) => s + (q.gone ? q.gone.filter(g => g.k >= 0).length : 0), 0);
-  if (st.charge) for (const p in POWER) if (!(st.on[p] > 0)) st.charge[p] = Math.min(POWER[p].need, st.charge[p] + n);
+  if (st.charge) for (const p in POWER) st.charge[p] = Math.min(POWER[p].need, st.charge[p] + n);
   return { ok: true, steps, chain };
 }
 // Spring tide: every move left over turns a piece into a tide, then every special on the board goes

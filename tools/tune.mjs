@@ -10,7 +10,8 @@ const require = createRequire(import.meta.url);
 const { Engine: E } = require('../js/engine.js'), { LEVELS, byId } = require('../js/levels.js');
 
 export function botMove(st, lv, salt, smart = true) {
-  if (smart) for (const p in E.POWER) if (E.usePower(st, p)) st.on[p] = p === 'swim' ? 4 : 5;   // counted in moves here: about what a quick player gets out of the seconds
+  if (smart) for (const p in E.POWER) E.usePower(st, lv, p);   // a helper is used as soon as it is full
+  if (st.over) return null;
   const list = E.moves(st).sort((a, b) => b.v - a.v);
   if (!smart) return list[Math.floor((Math.sin(salt * 12.9898) * 43758.5453 % 1 + 1) % 1 * list.length)];
   const cand = list.length > 14 ? [...list.slice(0, 8), ...list.slice(8).filter((_, i) => (i + salt) % 2 === 0).slice(0, 8)] : list;
@@ -32,8 +33,8 @@ export function botMove(st, lv, salt, smart = true) {
 }
 export function play(lv, seed, smart = true) {
   const st = E.start(lv, seed);
-  while (!st.over) { const m = botMove(st, lv, seed * 131 + st.used, smart); if (!E.swap(st, lv, m.a, m.b).ok) throw new Error('bot made a bad move'); for (const p in st.on) if (st.on[p] > 0) st.on[p]--; }
-  const spare = st.moves; st.on = { swim: 0, gold: 0 };
+  while (!st.over) { const m = botMove(st, lv, seed * 131 + st.used, smart); if (!m) break; if (!E.swap(st, lv, m.a, m.b).ok) throw new Error('bot made a bad move'); }
+  const spare = st.moves;
   if (st.over === 'won') E.finale(st);
   return { won: st.over === 'won', spare, score: st.score, st };
 }
