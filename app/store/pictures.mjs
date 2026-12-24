@@ -2,7 +2,7 @@
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const here = import.meta.dirname, { chromium } = createRequire(path.join(here, '../../node_modules/arcade-kit/package.json'))('playwright-core');
-const b = await chromium.launch({ channel: 'msedge' }), out = f => path.join(here, f);
+const b = await chromium.launch(process.env.EXE ? { executablePath: process.env.EXE } : { channel: 'msedge' }), out = f => path.join(here, f);
 const p = await b.newPage({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3 });   // 1080 x 1920
 await p.goto('http://localhost:5196/?test'); await p.evaluate(() => document.fonts.ready);
 const shot = async (n, f, wait = 900) => { await p.evaluate(f); await p.waitForTimeout(wait); await p.screenshot({ path: out(`phone-${n}.png`) }); };
