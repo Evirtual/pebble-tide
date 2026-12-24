@@ -17,7 +17,7 @@
 .lvl.boss.now .stone{box-shadow:0 6px 0 #5a0f2c,0 0 0 6px #ff9a8655,0 0 34px #ff6a5a}
 #sub{position:absolute;z-index:3;width:66px;margin:-86px 0 0 -33px;pointer-events:none}#sub svg{display:block;width:100%;overflow:visible;animation:subbob 2.4s ease-in-out infinite alternate}@keyframes subbob{from{transform:translateY(3px) rotate(-3deg)}to{transform:translateY(-5px) rotate(3deg)}}
 .lvl.boss+#sub{margin-top:-112px}
-.mapend{position:relative;z-index:2;padding:26px 34px 50px}
+.mapend{position:relative;z-index:2;padding:26px 34px 50px;text-wrap:balance}   /* even lines, never one or two words alone */
 .life{position:absolute;z-index:0;pointer-events:none;transform:translateX(-50%)}.life svg{display:block;width:100%;overflow:visible}
 .life.swim{left:100%;transform:none;opacity:.8;animation:swim var(--t) linear var(--d) infinite}@keyframes swim{to{transform:translateX(calc(-1 * (100vw + var(--w) + 20px)))}}
 .life.swim.r{left:auto;right:100%;animation-name:swimr}.life.swim.r svg{transform:scaleX(-1)}@keyframes swimr{to{transform:translateX(calc(100vw + var(--w) + 20px))}}
@@ -100,5 +100,6 @@
 #map::after{content:"";position:sticky;z-index:4;bottom:0;display:block;height:124px;margin-top:-124px;pointer-events:none;background:linear-gradient(transparent,color-mix(in srgb,var(--nav) 12%,transparent) 25%,color-mix(in srgb,var(--nav) 42%,transparent) 50%,color-mix(in srgb,var(--nav) 80%,transparent) 75%,var(--nav) 96%)}
 #mapIn{padding-bottom:max(84px,env(safe-area-inset-bottom))}
 [data-z="4"] .mapend{padding:52px 34px 88px}   /* in the middle of the moon ground, not on its edge */
+[data-z="3"] .mapend{padding:18px 34px 190px}   /* in open water under the gate: the floor, pinned to the bottom, stays clear below it */
 /* wide windows have no such bar under them, so space can stay purple to the end */
 @media (min-width:768px){[data-area="4"]{--nav:#17103f}}
