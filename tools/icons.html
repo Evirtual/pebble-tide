@@ -20,10 +20,18 @@ async function draw(size, mask) {
   if (!mask) { g.lineWidth = s * .02; g.strokeStyle = '#ffd257'; g.beginPath(); g.roundRect(s * .03, s * .03, s * .94, s * .94, s * .18); g.stroke(); }
   return c;
 }
+// Chrome paints the whole maskable square on a web game's start screen, over the manifest's background_color, so
+// outside the circle a launcher shows (radius a third of the icon) the tile fades into exactly that colour:
+// the start screen shows a round glow, not a square, and the home-screen icon does not change.
+function fadeEdge(c, bg) {
+  const g = c.getContext('2d'), s = c.width, f = g.createRadialGradient(s / 2, s / 2, s * .36, s / 2, s / 2, s * .47);
+  f.addColorStop(0, bg + '00'); f.addColorStop(1, bg); g.fillStyle = f; g.fillRect(0, 0, s, s);
+}
 document.fonts.load('40px Bungee').then(async () => {
+  const BG = (await (await fetch('../manifest.webmanifest')).json()).background_color;
   const save = new URLSearchParams(location.search).has('save'), log = [];
   for (const [name, size, mask] of [['icon-512', 512, false], ['icon-192', 192, false], ['icon-maskable-512', 512, true], ['apple-touch-icon', 180, true]]) {
-    const c = await draw(size, mask); document.getElementById('out').append(c);
+    const c = await draw(size, mask); document.getElementById('out').append(c); if (name === 'icon-maskable-512') fadeEdge(c, BG);
     if (save) { const b = await new Promise(r => c.toBlob(r, 'image/png')); log.push(name + ': ' + (await fetch('/__icon/' + name + '.png', { method: 'PUT', body: b })).status); }
   }
   document.title = save ? 'saved ' + log.join(', ') : 'drawn';
