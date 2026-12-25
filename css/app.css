@@ -16,6 +16,9 @@ body{overflow:hidden;color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;
    colour set on the whole page made the phone restyle every one of the map's thousands of shapes on every scroll step */
 @property --scroll{syntax:"<color>";inherits:false;initial-value:#0000}
 body.tinted{background:linear-gradient(var(--scroll),color-mix(in srgb,var(--scroll) 80%,transparent) 50px,transparent 130px),radial-gradient(75% 24% at 50% 15%,color-mix(in srgb,var(--glow) 60%,transparent),transparent),linear-gradient(var(--scroll) 40px,var(--mid) 45%,var(--nav) 96%),var(--nav)}
+/* where the map covers all of this, one plain colour will do: as four gradients the phone drew the whole screen again, unseen, at
+   every step of a scroll, most of all in the sunset where Nook starts */
+body.tinted.covered{background:var(--scroll);transition:none}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none;padding:0}
 button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #board:focus-visible{border-radius:18px}

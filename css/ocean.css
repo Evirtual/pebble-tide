@@ -47,10 +47,11 @@
 /* a boss's face shows one mood at a time: calm unless something around it says otherwise */
 .bossart .mood{display:none}.bossart .m-calm{display:inline}[data-mood="hurt"] .bossart .m-calm{display:none}[data-mood="hurt"] .bossart .m-hurt{display:inline}[data-mood="angry"] .bossart .m-calm{display:none}[data-mood="angry"] .bossart .m-angry{display:inline}[data-mood="smug"] .bossart .m-calm{display:none}[data-mood="smug"] .bossart .m-smug{display:inline}[data-mood="worry"] .bossart .m-calm{display:none}[data-mood="worry"] .bossart .m-worry{display:inline}[data-mood="sleep"] .bossart .m-calm{display:none}[data-mood="sleep"] .bossart .m-sleep{display:inline}
 [data-mood="sleep"] .bossart .fin,[data-mood="sleep"] .bossart .lampg{animation-duration:3.2s}[data-mood="sleep"] .bossart .lampg circle{opacity:.12}
-.bossart .zzz path{transform-box:fill-box;transform-origin:50% 50%;animation:zzz 2.4s ease-out infinite both;animation-delay:calc(var(--i) * .8s)}@keyframes zzz{0%{opacity:0;transform:translate(-6px,8px) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translate(6px,-10px) scale(1.1)}}
+.bossart .zzz path{transform-box:fill-box;transform-origin:50% 50%}[data-mood="sleep"] .bossart .zzz path{animation:zzz 2.4s ease-out infinite both;animation-delay:calc(var(--i) * .8s)}   /* only while it sleeps: hidden, it still made the page work on every frame */
+@keyframes zzz{0%{opacity:0;transform:translate(-6px,8px) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translate(6px,-10px) scale(1.1)}}
 #bossPic[data-mood="sleep"] svg{animation-duration:3.6s}
 .bossart .fin{transform-origin:100% 50%;animation:finl .9s ease-in-out infinite alternate}.bossart .fin.r{transform-origin:0 50%;animation-name:finr}@keyframes finl{from{transform:rotate(-6deg)}to{transform:rotate(9deg)}}@keyframes finr{from{transform:rotate(6deg)}to{transform:rotate(-9deg)}}
-.bossart .beye{transform-origin:50% 50%;animation:blink 3.8s infinite}.bossart .lampg{transform-origin:50% 0;animation:finl 1.6s ease-in-out infinite alternate}
+.bossart .beye{transform-origin:50% 50%;animation:blink 3.8s infinite}[data-mood] .bossart .beye{animation:none}.bossart .lampg{transform-origin:50% 0;animation:finl 1.6s ease-in-out infinite alternate}
 #boss{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;margin-top:12px;text-align:center}
 #bossPic{width:clamp(96px,16vh,150px)}#bossPic svg{display:block;width:100%;animation:bossbob 2.2s ease-in-out infinite alternate}@keyframes bossbob{from{transform:translateY(3px)}to{transform:translateY(-4px)}}
 .bchip small{display:block;font:600 13px/1.2 Rubik;color:var(--dim)}.bchip b{display:grid;place-items:center;height:42px;margin-top:5px;font:400 26px/1 Bungee}.bchip img{width:40px;height:40px}

@@ -185,6 +185,7 @@ function paintSea() {
   $('app').style.setProperty('--hd', document.querySelector('.top').offsetHeight + 'px');
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
   depth = Ocean.DEPTH[world].map(([z, q, c, t]) => [z || q ? zs[z].offsetTop + zs[z].offsetHeight * q : 0, c, rgb(t)]);
+  document.body.classList.toggle('covered', $('mapIn').offsetHeight >= $('map').clientHeight);   // space is short: on a very tall window the page shows below it
   $('mapIn').style.background = `linear-gradient(${depth.map(([y, c]) => `${c} ${y.toFixed(1)}px`).join(',')})`;
 }
 function barAt(y) {

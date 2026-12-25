@@ -177,6 +177,18 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     }
     for (const id of [1, 8, 20, 101]) { P().begin(id, 3); eq(W.getComputedStyle(q('.top'), '::before').content, 'none', 'no shade over the panel'); const y = qa('#hud small').map(e => Math.round(e.getBoundingClientRect().top)); eq(new Set(y).size, 1, 'level ' + id + ' panel words in one line: ' + y); }
   });
+  await t('scrolling the map draws nothing that is hidden behind it, and nothing hidden moves', async () => {
+    const early = st({ best: won(4) }), late = st({ best: { ...won(20), 101: { score: 1, stars: 1 }, 102: { score: 1, stars: 1 }, 103: { score: 1, stars: 1 }, 104: { score: 1, stars: 1 } } });
+    // a moving part that is not on the screen can still make the page work on every frame
+    const hidden = async m => { await sleep(450);   /* parts of the map stand still during a scroll and until they are seen to be on the screen */ const h = W.document.getAnimations().filter(a => a.playState === 'running' && a.effect.target.isConnected && !a.effect.target.getClientRects().length).map(a => a.animationName); eq(h.join(), '', m + ': moves while hidden'); };
+    for (const [w, h] of [[412, 919], [919, 412], [1280, 800]]) {
+      await open(w, h, early, false); P().goMap(5); const m = $('map'), bg = () => css(W.document.body); await hidden(`map at ${w}`);
+      const cols = new Set(); for (let y = 0; y < 900; y += 90) { m.scrollTop = y; m.dispatchEvent(new W.Event('scroll')); eq(bg().backgroundImage, 'none', `${w} at ${y}: the page behind the map is one plain colour`); cols.add(bg().backgroundColor); } ok(cols.size > 5, 'and it follows the scroll');
+      P().begin(5, 3); ok(/gradient/.test(bg().backgroundImage), 'a level has its own background'); await hidden('level'); P().begin(101, 3); await hidden('fight');
+    }
+    await open(412, 919, late, false); P().S.through = true; P().goMap(101); await hidden('a beaten boss'); ok(qa('.lvl[data-id="101"] .zzz path')[0].getAnimations().length === 1 || W.matchMedia('(prefers-reduced-motion: reduce)').matches, 'a beaten boss still snores'); P().goMap(105); await hidden('space');
+    await open(900, 2000, late); P().S.through = true; P().goMap(21); ok(rect($('mapIn')).height < rect($('map')).height && /gradient/.test(css(W.document.body).backgroundImage), 'below a map that is too short, the page keeps its picture');
+  });
   await t('scrolling the map never restyles the whole page, and holds every moving part still', async () => {
     await open(412, 883, st({ best: { ...won(20), 101: { score: 1, stars: 1 }, 104: { score: 1, stars: 1 } } }), false);
     for (const world of ['sea', 'space']) {
