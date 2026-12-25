@@ -20,7 +20,7 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 - **Bosses**: every piece cleared hits, its weak spot three times as hard; pieces on sand do nothing. Every few moves it
   strikes with kelp, sand or barnacles and its weak spot changes.
 - **Black holes** (space): after every move each one turns the pieces around it one place clockwise. In space the pieces
-  are friendly creatures; moon dust, asteroids and frost work like sand, barnacles and kelp. The specials and powers do the same
+  are comets, moons, gems, planets and rockets; moon dust, asteroids and frost work like sand, barnacles and kelp. The specials and powers do the same
   under names of their own: beam, nova, saucer, wishing star, Star seeds and Solar wind.
 - Goals: points, pieces of a kind, sand to wash away (dark sand twice), bottles to bring to the shore line, barnacles to
   knock off (a line right beside them, or a special). Kelp holds a piece until it is used in a line.

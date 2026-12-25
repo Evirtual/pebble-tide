@@ -190,6 +190,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     for (const e of ['rSpecials', 'rCombos', 'rPowers', 'rBoard']) ok(!/\btides?\b|bubble|pearl|stone|wave|undefined/i.test($(e).textContent), 'no word of the sea in ' + e + ': ' + $(e).textContent);
     ok(qa('#goals img').some(i => i.src === A.piece({ k: 2, s: 0 })), 'the goal shows the piece on the board'); same('space');
     const over = q('#board .over img'), [, , c] = at(0); ok(rect(over).width > c * .9, 'frost goes round its whole piece');
+    eq(P().byId(21).goal.k[4] && A.KINDS[1].slice(0, 5).map(k => k.many).join(), 'comets,moons,gems,planets,rockets', 'what the goals call them');
     // sizes and outlines, measured on the pictures themselves
     const mask = async k => { const im = new W.Image(); im.src = A.piece({ k, s: 0 }); await im.decode(); const v = W.document.createElement('canvas'); v.width = v.height = 100; const x = v.getContext('2d'); x.drawImage(im, 0, 0, 100, 100); const d = x.getImageData(0, 0, 100, 100).data; return Array.from({ length: 10000 }, (_, i) => d[i * 4 + 3] > 150); };
     const M = []; for (let k = 0; k < 6; k++) M.push(await mask(k));
