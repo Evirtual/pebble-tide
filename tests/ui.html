@@ -165,6 +165,20 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     }
     for (const id of [1, 8, 20, 101]) { P().begin(id, 3); eq(W.getComputedStyle(q('.top'), '::before').content, 'none', 'no shade over the panel'); const y = qa('#hud small').map(e => Math.round(e.getBoundingClientRect().top)); eq(new Set(y).size, 1, 'level ' + id + ' panel words in one line: ' + y); }
   });
+  await t('scrolling the map never restyles the whole page, and holds every moving part still', async () => {
+    await open(412, 883, st({ best: { ...won(20), 101: { score: 1, stars: 1 }, 104: { score: 1, stars: 1 } } }), false);
+    for (const world of ['sea', 'space']) {
+      if (world === 'space') { P().S.through = true; P().goMap(21); }
+      const m = $('map'), wrote = []; await sleep(80);
+      const live = $('mapIn').getAnimations({ subtree: true }).map(a => a.effect.target); ok(live.length > 5, world + ': things move'); ok(live.every(e => e.classList.contains('mv')), world + ': all that moves is marked');
+      const see = new W.MutationObserver(l => l.forEach(x => wrote.push(x.attributeName))); see.observe(W.document.documentElement, { attributes: true });
+      for (let y = 0; y <= m.scrollHeight; y += 200) { m.scrollTop = y; await sleep(20); }
+      eq(wrote.join(), '', world + ': nothing written on the page itself'); see.disconnect();
+      const run = qa('#mapIn svg *').filter(e => css(e).animationName !== 'none' && css(e).animationPlayState.includes('running')); ok(m.matches('.scrolling'), 'scrolling'); eq(run.length, 0, world + ': parts still moving while it scrolls');
+      await sleep(400); ok(!m.matches('.scrolling') && qa('#mapIn svg *').some(e => css(e).animationName !== 'none' && css(e).animationPlayState.includes('running')), world + ': they move again');
+      eq(qa('.zone:not(.seen) *,.far *').filter(e => css(e).animationName !== 'none' && css(e).animationPlayState.includes('running')).length, 0, world + ': out of sight holds still');
+    }
+  });
   await t('the menu fills an upright phone, and is a panel in the middle on wider screens', async () => {
     for (const [w, h] of [[280, 653], [412, 883], [600, 960]]) { await open(w, h); await click($('menuBtn')); const r = q('.drawer').getBoundingClientRect(); eq([r.left, r.top, r.width, r.height].map(Math.round).join(), [0, 0, w, h].join(), w + ' wide'); eq(css(q('.drawer')).borderRadius, '0px', w + ' corners'); await click($('menuClose')); ok(!$('menu').open, w + ' the X closes it'); }
     for (const [w, h] of [[620, 900], [851, 393], [1024, 1366], [1280, 800], [2560, 1440]]) { await open(w, h); await click($('menuBtn')); q('.drawer').getAnimations().forEach(a => a.finish()); const r = q('.drawer').getBoundingClientRect(); ok(Math.abs(r.left - (w - r.right)) < 2 && Math.abs(r.top - (h - r.bottom)) < 2, w + ' in the middle: ' + [r.left, r.top, r.right, r.bottom]); ok(r.left >= 20 && r.top >= 15 && r.width <= 520 && r.height <= 720, w + ' a panel with room around it'); $('menu').click(); ok(!$('menu').open, w + ' a click beside it closes it'); }

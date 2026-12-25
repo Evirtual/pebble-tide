@@ -109,7 +109,7 @@ function setSound(on) { S.sound = on; drawSound(); save(); if (on) SND.tap(); }
 const bar = c => { document.querySelector('meta[name=theme-color]').content = c; };
 // a popup darkens the page, so the status bar darkens with it; the menu covers nearly all of it, so the bar takes the menu's colour
 const dimmed = c => { const n = c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/[\d.]+/g).slice(0, 3).map(Number); return `rgb(${n.map((v, i) => Math.round(v * .28 + [2, 20, 32][i] * .72)).join(', ')})`; };
-const topColour = () => getComputedStyle(document.documentElement).getPropertyValue('--top').trim();
+const topColour = () => getComputedStyle(document.querySelector('.top')).getPropertyValue('--top').trim();
 function dress(w) {   // the pieces, the words and Nook's clothes of a world
   if (w === world) return;
   world = w; K = Art.world(w); T = TALK[w]; $('nook').innerHTML = Art.nook(); drawRules(); drawSky();
@@ -152,6 +152,8 @@ function drawMap() {
     }
     if (world && a === AREAS.find(q => q.world === world)) z.prepend(gateButton());
   });
+  // what moves is marked, so that holding it still restyles those few parts and not every shape on the map
+  box.getAnimations({ subtree: true }).forEach(a => a.effect.target.classList.add('mv'));
 }
 const gateOpen = () => !!S.best[104];
 function gateButton() {
@@ -212,11 +214,10 @@ function goMap(at) {
 }
 function tint() {   // scrolling down the map goes from the sunset into the deep
   if (screen !== 'map') return;
-  const mid = innerHeight * .5; const zs = [...document.querySelectorAll('.zone')]; let a = +zs[0].dataset.z;
-  zs.forEach(z => { if (z.getBoundingClientRect().top < mid) a = +z.dataset.z; });
-  if (+document.documentElement.dataset.area !== a) look(a);
+  // the page's data-area stays as it was when the map opened: writing it at every border restyled the whole map, a stop of
+  // some 200 ms on a phone. Nothing on the map needs it, the water is painted by paintSea and the header coloured below
   const under = document.querySelector('.top').getBoundingClientRect().bottom;   // a sign fades away whole, it is never cut by the header
-  document.querySelectorAll('.zone h2,.zone h2+p,.zone .zst').forEach(e => { e.style.opacity = Math.max(0, Math.min(1, (e.getBoundingClientRect().top - under - 4) / 26)).toFixed(2); });
+  [...document.querySelectorAll('.zone h2,.zone h2+p,.zone .zst')].map(e => [e, String(+Math.max(0, Math.min(1, (e.getBoundingClientRect().top - under - 4) / 26)).toFixed(2))]).forEach(([e, o]) => { if (e.style.opacity !== o) e.style.opacity = o; });   // all measured first, then only what changed is written
   if (depth.length) { const c = barAt($('map').scrollTop + 20); tintTop(c); if ($('cel').hidden && !document.querySelector('dialog[open]')) bar(c); }
 }
 $('map').addEventListener('scroll', tint, { passive: true });
