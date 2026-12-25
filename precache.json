@@ -13,7 +13,6 @@
  "js/app.js",
  "js/art.js",
  "js/engine.js",
- "js/fx.js",
  "js/levels.js",
  "js/ocean.js",
  "js/version.js"

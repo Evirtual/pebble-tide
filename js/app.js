@@ -300,8 +300,7 @@ function fit() {
   const st = $('stage'), cs = getComputedStyle(st), w = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const c = Math.floor(Math.min(w / S.game.W, h / S.game.H, innerHeight >= 1150 || getComputedStyle($('play')).display === 'grid' ? 84 : 64) * 2) / 2;
   $('board').style.cssText = `--c:${c}px;width:${c * S.game.W}px;height:${c * S.game.H}px`;
-  if (!fx) startFx();
-  const cv = $('fx'), size = [cv.clientWidth, cv.clientHeight, Math.min(2, devicePixelRatio || 1)]; if (String(size) !== String(fxSize)) fx.size(...fxSize = size);
+  const cv = $('fx'), r = Math.min(2, devicePixelRatio || 1); cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r;
   drawAhead();
 }
 const sizes = new ResizeObserver(() => { fit(); if (screen === 'map') { paintSea(); tint(); } fitText($('tTitle'), 9); });
@@ -437,15 +436,9 @@ $('nook').innerHTML = Art.nook();
 $('nook').onclick = () => { SND.tap(); nook('hop'); if (showMove()) say(RM.matches ? 'Try the two pieces with a white frame.' : 'Try those two.'); };
 
 // ---------- drops, waves and beams, on one canvas over everything ----------
-let fx = null, fxSize = [1, 1, 1], batch = null, ends = [];   // ends: when each of them is over, to know how many there are
-function startFx() {
-  const here = () => { const old = $('fx'), cv = old.cloneNode(); old.replaceWith(cv); fx = Fx(cv); fx.size(...fxSize); };   // drawn by the page itself
-  const cv = $('fx'); if (!window.Worker || !cv.transferControlToOffscreen) { fx = Fx(cv); return; }
-  try {
-    const w = new Worker('js/fx.js'), off = cv.transferControlToOffscreen(); w.onerror = here; w.postMessage({ canvas: off }, [off]);
-    fx = { size: (...a) => w.postMessage({ size: a }), add(b) { if (batch) return void batch.push(b); batch = [b]; queueMicrotask(() => { w.postMessage(batch); batch = null; }); } };   // all that starts together goes over together
-  } catch { here(); }
-}
+// Tried in a thread of its own (commit 76e0c30): smoother while the page is busy, but where the graphics are the slow part it drew so
+// many more frames that all the rest waited. Not without a measurement on a real phone
+const cx = $('fx').getContext('2d'); let bits = [], rafOn = false, lastT = 0;
 // Where the board is, measured once and kept until its size changes: measuring it for every splash made the phone lay the page out
 // dozens of times in one step. Not kept while the board shakes, when it is a few pixels off
 let spot = null, shaken = -1e9;
@@ -454,8 +447,47 @@ function centre(i) {
   if (!p) { const b = $('board').getBoundingClientRect(), a = $('fx').getBoundingClientRect(); p = [b.left - a.left, b.top - a.top, b.width]; if (performance.now() - shaken > 400) spot = p; }
   const c = p[2] / S.game.W, [x, y] = E.xy(S.game, i); return [p[0] + (x + .5) * c, p[1] + (y + .5) * c, c];
 }
-function add(b) { if (calm()) return; fx.add(b); if (TEST) { const now = performance.now(); ends = ends.filter(t => t > now); ends.push(now + (b.life - (b.age || 0)) * 1000); } }
+function add(b) { if (calm() || bits.length > 420) return; bits.push({ age: 0, ...b }); if (!rafOn) { rafOn = true; lastT = performance.now(); requestAnimationFrame(frame); } }
 function splash(i, col, n = 7) { const [x, y, c] = centre(i); for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, v = c * (1.5 + Math.random() * 3.4); add({ t: 'd', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - c * 2, r: c * (.04 + Math.random() * .08), col: k % 3 ? col : '#ffffff', life: .45 + Math.random() * .3, g: c * 14 }); } }
+function frame(now) {
+  const dt = Math.min(.04, (now - lastT) / 1000), k = Math.min(2, devicePixelRatio || 1); lastT = now;
+  cx.setTransform(k, 0, 0, k, 0, 0); cx.clearRect(0, 0, 9999, 9999);
+  bits = bits.filter(b => (b.age += dt) < b.life);
+  for (const b of bits) {
+    if (b.age < 0) continue;
+    const q = b.age / b.life; cx.globalAlpha = Math.min(1, (1 - q) * 1.8);
+    if (b.t === 'd') { b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; cx.fillStyle = b.col; cx.beginPath(); cx.arc(b.x, b.y, b.r, 0, 7); cx.fill(); }
+    if (b.t === 'ring') { cx.strokeStyle = b.col; cx.lineWidth = b.w * (1 - q) + 1; cx.beginPath(); cx.arc(b.x, b.y, b.R * (1 - (1 - q) ** 3), 0, 7); cx.stroke(); }
+    if (b.t === 'beam') { const p = Math.min(1, q * 2.6); cx.lineCap = 'round'; for (const [w, c] of [[9, b.col], [3, '#fff']]) { cx.strokeStyle = c; cx.lineWidth = w * (1 - q * .7); cx.beginPath(); cx.moveTo(b.x, b.y); cx.quadraticCurveTo((b.x + b.X) / 2 + b.bend, (b.y + b.Y) / 2 - b.bend, b.x + (b.X - b.x) * p, b.y + (b.Y - b.y) * p); cx.stroke(); } }
+    if (b.t === 'gust') {   // solar wind: streaks of light blow along the row, each at its own pace
+      cx.lineCap = 'round';
+      for (let n = 0; n < 11; n++) {
+        const v = .75 + (n * 7 % 11) / 22, head = b.x + b.W * Math.min(1.1, q * 1.45 * v), len = b.c * (1.1 + n % 4 * .5), y = b.y + ((n * 5 % 11) / 10 - .5) * b.c * .9 + Math.sin(q * 7 + n) * b.c * .07, x0 = Math.max(b.x, head - len), x1 = Math.min(b.x + b.W, head); if (x1 <= x0) continue;
+        const g = cx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, '#ffb84d00'); g.addColorStop(1, n % 3 ? '#ffd76e' : '#fffbe6'); cx.strokeStyle = g; cx.lineWidth = b.c * (n % 3 ? .09 : .14); cx.beginPath(); cx.moveTo(x0, y); cx.lineTo(x1, y); cx.stroke();
+      }
+    }
+    if (b.t === 'tide') {   // two wave fronts run out from the piece that started them
+      cx.save(); cx.translate(b.x, b.y); if (b.v) cx.rotate(Math.PI / 2);
+      const e = 1 - (1 - q) ** 2, h = b.c * .44;
+      for (const [s, len] of [[-1, b.lo], [1, b.hi]]) {
+        const L = len * e; if (L < 2) continue;
+        const g = cx.createLinearGradient(0, 0, s * L, 0); [0, .6, 1].forEach((p, i) => g.addColorStop(p, T.fx.front[i]));
+        if (b.beam) {   // in space: a straight beam with a pointed head
+          for (const [w, o] of [[.62, .45], [.26, 1]]) { cx.globalAlpha *= o; cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, -h * w); cx.lineTo(s * Math.max(0, L - h), -h * w); cx.lineTo(s * L, 0); cx.lineTo(s * Math.max(0, L - h), h * w); cx.lineTo(0, h * w); cx.closePath(); cx.fill(); cx.globalAlpha /= o; }
+          continue;
+        }
+        cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, -h * .5);
+        for (let x = 0; x <= L; x += 6) cx.lineTo(s * x, -h * (.55 + .45 * x / L) + Math.sin(x / 9 + b.age * 26) * h * .16);
+        cx.arc(s * L, 0, h, -Math.PI / 2, Math.PI / 2, s < 0);
+        for (let x = L; x >= 0; x -= 6) cx.lineTo(s * x, h * (.55 + .45 * x / L) + Math.sin(x / 9 + b.age * 26 + 2) * h * .16);
+        cx.closePath(); cx.fill();
+      }
+      cx.restore();
+    }
+  }
+  cx.globalAlpha = 1;
+  if (bits.length) requestAnimationFrame(frame); else { cx.clearRect(0, 0, 9999, 9999); rafOn = false; }
+}
 // Every movement of a move being played back starts here, so that it can be found again to make it faster
 let moving = [];
 function move(e, frames, how) { const a = e.animate(frames, how); moving.push(a); return a; }
@@ -525,7 +557,7 @@ async function play(steps, mine, pace = 1) {
         const [x, y] = E.xy(S.game, q.i), [px, py, c] = centre(q.i);
         if (q.f === 'h' || q.f === 'v') {
           const v = q.f === 'v'; SND.tide();
-          add({ t: 'tide', x: px, y: py, c, v, lo: (v ? y : x) * c + c * .5, hi: ((v ? S.game.H - 1 - y : S.game.W - 1 - x)) * c + c * .5, life: .5, beam: world, front: T.fx.front });
+          add({ t: 'tide', x: px, y: py, c, v, lo: (v ? y : x) * c + c * .5, hi: ((v ? S.game.H - 1 - y : S.game.W - 1 - x)) * c + c * .5, life: .5, beam: world });
           s.gone.forEach(g => { const [a, b] = E.xy(S.game, g.i); if (v ? a === x : b === y) delay.set(g.i, Math.min(delay.get(g.i) ?? 999, Math.abs(v ? b - y : a - x) * 36)); }); wait = Math.max(wait, 240);
         }
         if (q.f === 'o') { SND.bubble(); add({ t: 'ring', x: px, y: py, R: c * (q.r + .9), w: c * .5, col: T.fx.ring, life: .5 }); for (let n = 0; n < 12; n++) splash(q.i, T.fx.drop, 1); quake(); wait = Math.max(wait, 120); }
@@ -538,7 +570,7 @@ async function play(steps, mine, pace = 1) {
         }
         if (q.f === 'rip') {   // Rip current: a wave rolls along the row from the left; what it takes tumbles up and floats away. In space a gust of light, and it all blows off to the right
           SND.tide(); const W = S.game.W;
-          add(world ? { t: 'gust', x: px - c * .5, y: py, c, W: W * c, life: .85 } : { t: 'tide', x: px - c * .5, y: py, c, v: false, lo: 0, hi: W * c, life: .85, front: T.fx.front });
+          add(world ? { t: 'gust', x: px - c * .5, y: py, c, W: W * c, life: .85 } : { t: 'tide', x: px - c * .5, y: py, c, v: false, lo: 0, hi: W * c, life: .85 });
           s.gone.forEach(g => { const [a, b] = E.xy(S.game, g.i); if (b === q.y) { delay.set(g.i, 90 + a * 60); away.add(g.i); } });
           wait = Math.max(wait, 220 + W * 60);
         }
@@ -789,7 +821,7 @@ showVersion($('ver'));
 drawSound();
 if (S.game) enter(); else goMap();
 document.fonts?.ready.then(() => { fitText($('tTitle'), 9); });
-if (TEST) window.__pt = { travel, power, walk, byId, E, LEVELS, AREAS, heard, begin, goMap, askLevel, tryMove, showMove, enter, sync, hud, celebrate, lost, pcs, get S() { return S; }, get busy() { return busy; }, get screen() { return screen; }, get shown() { return shown; }, set shown(v) { shown = v; }, set fast(v) { fast = v; document.documentElement.classList.toggle('fast', v); }, get bits() { return ends.filter(t => t > performance.now()).length; }, get ready() { return ready.size; } };
+if (TEST) window.__pt = { travel, power, walk, byId, E, LEVELS, AREAS, heard, begin, goMap, askLevel, tryMove, showMove, enter, sync, hud, celebrate, lost, pcs, get S() { return S; }, get busy() { return busy; }, get screen() { return screen; }, get shown() { return shown; }, set shown(v) { shown = v; }, set fast(v) { fast = v; document.documentElement.classList.toggle('fast', v); }, get bits() { return bits.length; }, get ready() { return ready.size; } };
 try { if ('serviceWorker' in navigator && !TEST && !window.Capacitor &&   // the Android app has every file inside already
    (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
 })();
