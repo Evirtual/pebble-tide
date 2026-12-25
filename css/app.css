@@ -67,7 +67,7 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 #goals.many .goal{flex-direction:column;gap:3px;font-size:14px}#goals.many .goal img{width:27px;height:27px}
 .goal img{width:32px;height:32px}.goal.ok{color:#8ff0b8}
 #bar{grid-column:1/-1;position:relative;height:10px;margin:14px 20px 4px;border-radius:5px;background:#0005;box-shadow:inset 0 0 0 1px #ffffff26}
-#barFill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:5px;background:linear-gradient(90deg,#7fe3ff,#ffd257);transition:width .4s ease-out}
+#barFill,#barFill i{position:absolute;inset:0;border-radius:5px;overflow:hidden}#barFill i{transform:translateX(-100%);transition:transform .4s ease-out}#barFill i i{border-radius:0;transform-origin:0 50%;background:linear-gradient(90deg,#7fe3ff,#ffd257)}
 #bar img{position:absolute;top:50%;width:26px;height:26px;margin:-14px 0 0 -13px;transition:transform .3s}
 #stage{flex:1;min-height:0;display:grid;place-items:center;padding:14px 0 10px}
 #board{position:relative;touch-action:none;outline-offset:6px;--c:44px}
@@ -77,7 +77,7 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 .sand{padding:1.5px}.sand img,.over img{width:100%;height:100%;display:block}
 .shore::after{content:"";position:absolute;left:12%;right:12%;bottom:-7px;height:5px;border-radius:3px;background:#d9fbff;opacity:.85}
 .pc{will-change:transform;z-index:2}
-.pc img{position:absolute;inset:-2.2%;width:104.4%;height:104.4%}   /* the shadow is in the picture, which has room around the piece */
+.pc img{position:absolute;inset:-2.2%;width:104.4%;height:104.4%;will-change:transform}   /* the shadow is in the picture, which has room around the piece */
 .pc.sp img{inset:-5.68%;width:111.36%;height:111.36%}
 .over{z-index:3;padding:2%;pointer-events:none}
 .pc.sel img{animation:sel .5s ease-in-out infinite alternate}@keyframes sel{to{transform:scale(1.13)}}
@@ -95,7 +95,7 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 #shout{position:absolute;left:0;right:0;top:46%;z-index:9;text-align:center;pointer-events:none;opacity:0;font:400 clamp(30px,10vw,54px)/1.1 Bungee,sans-serif;color:#fff;text-shadow:0 4px 0 #0b4f74,0 0 26px #7fe3ff;white-space:nowrap}
 #talk{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:4px}
 #say{margin:0;min-height:44px;max-width:330px;display:grid;place-items:center;text-align:center;font-size:15px;line-height:1.4;font-weight:500;color:#eefbff}
-#nook{width:clamp(84px,13vh,124px);line-height:0}#nook svg{width:100%;overflow:visible}
+#nook{width:clamp(84px,13vh,124px);line-height:0}#nook svg{width:100%;overflow:visible;will-change:transform}
 #nook g,.who g,#sub g{transform-box:fill-box;transform-origin:50% 100%}
 #nook .eyes,.who .eyes,#sub .eyes{transform-origin:50% 50%;animation:blink 4.6s infinite}@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
 #nook .claw,.who .claw,#sub .claw{animation:claw 2.6s ease-in-out infinite alternate}#nook .claw.r,.who .claw.r,#sub .claw.r{animation-direction:alternate-reverse}@keyframes claw{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
@@ -151,16 +151,19 @@ dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:12px 16px}dt{color:v
 /* ---------- level done ---------- */
 #cel{position:fixed;inset:0;z-index:30;overflow:hidden;display:grid;place-items:center;padding:var(--safe-top) var(--safe-side) var(--safe-bottom);background:#000}
 #cel::before,#cel::after{content:"";position:absolute;z-index:1;left:0;right:0;pointer-events:none}#cel::before{top:0;height:90px;background:linear-gradient(#000,transparent)}#cel::after{bottom:0;height:min(34vh,300px);background:linear-gradient(transparent,var(--nav))}#cel .box{z-index:2}
+body.done #app,body.done #sky{display:none}   /* nothing of the level goes on, or stays in the phone's memory, behind the black */
 #cel canvas{position:absolute;inset:0;width:100%;height:100%}
-.rays{position:absolute;left:50%;top:42%;width:170vmax;height:170vmax;margin:-85vmax;opacity:.42;background:repeating-conic-gradient(#5ccdf2 0 7deg,transparent 7deg 18deg);-webkit-mask:radial-gradient(closest-side,#000,transparent 72%);mask:radial-gradient(closest-side,#000,transparent 72%)}
+/* the rays turn under a still shade that darkens to the black behind them. A mask on the turning rays looked the same, but the phone had to cut out a picture far bigger than its screen at every frame */
+.rays,.rays::before,.rays::after{position:absolute;left:50%;top:42%;width:124vmax;height:124vmax;margin:-62vmax}.rays::before,.rays::after{content:"";left:0;top:0;margin:0;width:100%;height:100%}
+.rays::before{opacity:.42;background:repeating-conic-gradient(#5ccdf2 0 7deg,transparent 7deg 18deg)}.rays::after{background:radial-gradient(circle,transparent,#000 61.2vmax)}
 .box{position:relative;width:min(100%,480px);padding:30px 22px;text-align:center;background:radial-gradient(closest-side,#000c,#0008 60%,transparent)}
 .stars.big{gap:8px;margin:0 0 24px}.stars.big img{width:clamp(76px,22vw,104px);height:clamp(76px,22vw,104px)}.stars.big img:nth-child(2){margin-top:-22px}
 #celTitle{margin:0;font:400 clamp(34px,11vw,58px)/1.1 Bungee,sans-serif;white-space:nowrap;color:#fff;text-shadow:0 4px 0 #0b4f74,0 0 30px var(--glow)}
 #celPlace{margin:14px 0 0;font-weight:600;color:#dff6ff}
-#celScore{margin:20px 0 0;font:400 clamp(36px,11vw,54px)/1.1 Bungee,sans-serif;color:var(--gold)}
+#celScore{will-change:transform;margin:20px 0 0;font:400 clamp(36px,11vw,54px)/1.1 Bungee,sans-serif;color:var(--gold)}
 #celSub{margin:12px 0 0;font-weight:500;color:#dff6ff;min-height:24px}
 #celBtns{margin-top:34px}
-#cel.in .rays{animation:roll 40s linear infinite}
+#cel.in .rays::before{animation:roll 40s linear infinite}
 #cel.in #celTitle{animation:big .55s .1s cubic-bezier(.2,1.6,.4,1) both}@keyframes big{from{transform:scale(.3);opacity:0}}
 #cel.in #celStars img.on{animation:drop .5s cubic-bezier(.2,1.7,.4,1) both}#celStars img:nth-child(1){animation-delay:.5s!important}#celStars img:nth-child(2){animation-delay:.85s!important}#celStars img:nth-child(3){animation-delay:1.2s!important}
 @keyframes drop{from{transform:scale(2.4) rotate(-50deg);opacity:0}}

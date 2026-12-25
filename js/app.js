@@ -127,7 +127,7 @@ function dress(w) {   // the pieces, the words and Nook's clothes of a world
   for (const p in T.power) { const b = $('p-' + p); b.querySelector('svg').outerHTML = POWPIC[w][p]; b.querySelector('span').textContent = T.power[p][0]; b.title = `${T.power[p][0]} (${p === 'swim' ? 1 : 2})`; }
 }
 function drawSky() { $('sky').innerHTML = world ? Ocean.art.nebula + Ocean.art.stars : ''; $('sky').querySelectorAll('svg').forEach(s => s.setAttribute('preserveAspectRatio', 'xMidYMid slice')); }
-function look(a) { dress(AREAS[a].world); document.documentElement.dataset.area = a; tintTop(''); bar(topColour()); }
+function look(a) { document.body.classList.remove('done'); dress(AREAS[a].world); document.documentElement.dataset.area = a; tintTop(''); bar(topColour()); }
 function tintTop(c) { const b = document.body, t = document.querySelector('.top'); b.classList.toggle('tinted', !!c); if (c) { b.style.setProperty('--scroll', c); t.style.setProperty('--top', c); } else { b.style.removeProperty('--scroll'); t.style.removeProperty('--top'); } }
 function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitText($('tTitle'), 9); }
 function fitText(e, min) { e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && f > min) e.style.fontSize = (f -= .5) + 'px'; }
@@ -216,7 +216,7 @@ function walk(id) {
 const starSum = () => Object.values(S.best).reduce((a, b) => a + b.stars, 0);
 function goMap(at) {
   at ||= worldOf(current()) && !S.through ? 104 : current();   // the first time to space goes through the gate
-  epoch++; screen = 'map'; busy = false; $('play').classList.remove('moving'); stopNudge();
+  epoch++; screen = 'map'; busy = false; $('app').classList.remove('inlevel'); $('play').classList.remove('moving'); stopNudge();
   if (S.game?.over) S.game = null;   // left while a finished level was still playing out: its result is saved already, there is nothing to carry on
   $('play').hidden = true; $('map').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = true;
   look(area(at)); title('PEBBLE TIDE');   // the stars are counted place by place on the map, and in all under Stats
@@ -280,7 +280,7 @@ function begin(id, seed) {
   save(); enter();
 }
 function enter() {
-  epoch++; screen = 'play'; busy = false; $('play').classList.remove('moving'); sel = -1;
+  epoch++; screen = 'play'; busy = false; $('app').classList.add('inlevel'); $('play').classList.remove('moving'); sel = -1;
   const lv = LV();
   $('map').hidden = true; $('play').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = false;
   look(area(lv.id)); title(lv.name.toUpperCase(), lv.label);
@@ -291,11 +291,13 @@ function enter() {
   say(lv.tip, true); arrive(); restNudge();
 }
 function fit() {
+  spot = null;
   if (screen !== 'play' || !S.game) return;
   const st = $('stage'), cs = getComputedStyle(st), w = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const c = Math.floor(Math.min(w / S.game.W, h / S.game.H, innerHeight >= 1150 || getComputedStyle($('play')).display === 'grid' ? 84 : 64) * 2) / 2;
   $('board').style.cssText = `--c:${c}px;width:${c * S.game.W}px;height:${c * S.game.H}px`;
   const cv = $('fx'), r = Math.min(2, devicePixelRatio || 1); cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r;
+  drawAhead();
 }
 const sizes = new ResizeObserver(() => { fit(); if (screen === 'map') { paintSea(); tint(); } fitText($('tTitle'), 9); });
 for (const id of ['app', 'stage']) sizes.observe($(id));
@@ -320,11 +322,30 @@ function ground(i, sand, rock, net) {   // draws what a place has on it, only wh
   const o = rock ? 'r' + rock : net ? 'n' : 0;
   if (q.on !== o) { layer('over', rock ? Art.rock(rock) : net ? Art.kelp() : '', 'over'); q.on = o; }
 }
+// The pieces of a level are drawn once, at the size they have on this screen, and kept as plain pictures. Every wave brings some
+// twenty new pieces, and as SVG each of them had its colours and its blurred shadow worked out again. One at a time, a little after
+// the level opens; until its picture is there, a piece is shown as the SVG it is made from
+let ready = new Map(), readyAt = 0;
+async function drawAhead() {
+  const lv = LV(), size = parseFloat($('board').style.getPropertyValue('--c')) * (devicePixelRatio || 1), key = `${world} ${lv.id} ${size}`; if (readyAt === key || fast) return;
+  readyAt = key; const old = ready, all = ready = new Map();
+  const list = [...lv.kinds.flatMap(k => [0, 'h', 'v', 'o', 'k'].map(s => ({ k, s }))), { k: -1, s: 'p' }, { k: -3, s: 'O' }, ...lv.goal.bottle ? [{ k: -2, s: 0, b: 1 }] : []];
+  for (const p of list) {
+    const src = Art.onBoard(p), im = new Image(), cv = document.createElement('canvas'), pic = new Image(); im.src = src;
+    try {
+      await im.decode(); if (ready !== all) break;
+      cv.width = cv.height = Math.ceil(size * (p.s ? 1.1136 : 1.044)); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      const blob = await new Promise(done => cv.toBlob(done)); pic.src = URL.createObjectURL(blob); await pic.decode(); all.set(src, pic);   // the picture is held here, so a new piece has it at once
+    } catch { break; }
+    await new Promise(go => setTimeout(go, 20));
+  }
+  setTimeout(() => old.forEach(q => URL.revokeObjectURL(q.src)), 5000);
+}
 function pc(p, i) {
   let e = pcs.get(p.id ?? p.i);
   if (!e) { e = el('pc', '<img alt="">'); pcs.set(p.id ?? p.i, e); $('board').append(e); }
   const key = `${p.k}${p.s}${p.b || ''}`;
-  if (e.dataset.key !== key) { e.dataset.key = key; e.className = 'pc' + (p.s ? ` sp s-${p.s}` : ''); e.firstChild.src = Art.onBoard(p); }
+  if (e.dataset.key !== key) { e.dataset.key = key; e.className = 'pc' + (p.s ? ` sp s-${p.s}` : ''); const src = Art.onBoard(p); e.firstChild.src = ready.get(src)?.src || src; }
   if (i !== undefined) at(e, i);
   return e;
 }
@@ -341,7 +362,14 @@ function arrive() {   // the board drops in, column by column
   if (calm()) return;
   S.game.c.forEach((c, i) => { if (!c.p) return; const [x, y] = E.xy(S.game, i), e = pcs.get(c.p.i); e.animate([{ transform: `translate(${x * 100}%,${(y - S.game.H - 1) * 100}%)`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: `translate(${x * 100}%,${y * 100}%)` }], { duration: 420, delay: 35 * Math.abs(x - (S.game.W - 1) / 2) + (S.game.H - y) * 26, easing: 'cubic-bezier(.3,1.25,.5,1)', fill: 'backwards' }); });
 }
-const pop = e => { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
+// Starts a short CSS movement, again if it is still going. Taking the class off and on only works with a layout of the whole page in between
+function again(e, cls) {
+  if (!e.classList.contains(cls)) { e.classList.add(cls); return; }
+  const a = e.getAnimations({ subtree: true }).find(q => q.animationName === cls);
+  if (a) a.currentTime = 0; else if (!calm()) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
+}
+$('play').addEventListener('animationend', e => { const c = e.animationName; if (['pop', 'hop', 'quake'].includes(c)) e.target.closest('.' + c)?.classList.remove(c); });
+const pop = e => again(e, 'pop');
 function hud(first) {
   const lv = LV(), list = E.left(shown, lv), set = (e, v) => { if (e.textContent !== v) { e.textContent = v; if (!first) pop(e); } };
   set($('vMoves'), String(shown.moves)); $('vMoves').classList.toggle('low', shown.moves <= 3);
@@ -360,7 +388,8 @@ function hud(first) {
   drawPowers();
   // the bar: goals reached earn the first star, points the other two
   const top = lv.stars[1], met = list.every(g => !g.left);
-  $('barFill').style.width = Math.min(100, 100 * shown.score / top) + '%';
+  const f = Math.min(1, shown.score / top), clip = $('barFill').firstChild;   // slid and stretched, not made wider: a new width at every frame is a layout and a new picture of the page at every frame
+  clip.style.transform = `translateX(${(f - 1) * 100}%)`; clip.firstChild.style.transform = `translateX(${(1 - f) * 100}%) scaleX(${f})`;
   [[0, met], [lv.stars[0] / top, met && shown.score >= lv.stars[0]], [1, met && shown.score >= top]].forEach(([p, on], i) => { const s = $('bs' + (i + 1)); s.style.left = p * 100 + '%'; if (s.dataset.on !== String(!!on)) { s.dataset.on = !!on; s.src = Art.star(on); if (on && !first) pop(s); } });
   $('bar').setAttribute('aria-label', `Stars: the first for the goals, the second at ${num(lv.stars[0])} points, the third at ${num(top)}`);
 }
@@ -387,7 +416,7 @@ for (const p in E.POWER) $('p-' + p).onclick = () => power(p);
 
 // ---------- Nook ----------
 function say(t, stay) { clearTimeout(talkT); $('say').textContent = t; if (!stay && S.game) talkT = setTimeout(() => { if (screen === 'play' && !busy && S.game) $('say').textContent = LV().tip; }, 4200); }
-function nook(c) { const n = $('nook'); n.classList.remove('hop'); n.classList.toggle('sad', c === 'sad'); if (c === 'hop') { void n.offsetWidth; n.classList.add('hop'); } }
+function nook(c) { const n = $('nook'); n.classList.toggle('sad', c === 'sad'); if (c === 'hop') again(n, 'hop'); else n.classList.remove('hop'); }
 let nudgeT = 0;
 function stopNudge() { clearTimeout(nudgeT); document.querySelectorAll('.nudge').forEach(e => e.classList.remove('nudge')); }
 function showMove() {
@@ -404,7 +433,14 @@ $('nook').onclick = () => { SND.tap(); nook('hop'); if (showMove()) say(RM.match
 
 // ---------- drops, waves and beams, on one canvas over everything ----------
 const cx = $('fx').getContext('2d'); let bits = [], rafOn = false, lastT = 0;
-function centre(i) { const b = $('board').getBoundingClientRect(), a = $('fx').getBoundingClientRect(), c = b.width / S.game.W, [x, y] = E.xy(S.game, i); return [b.left - a.left + (x + .5) * c, b.top - a.top + (y + .5) * c, c]; }
+// Where the board is, measured once and kept until its size changes: measuring it for every splash made the phone lay the page out
+// dozens of times in one step. Not kept while the board shakes, when it is a few pixels off
+let spot = null, shaken = -1e9;
+function centre(i) {
+  let p = spot;
+  if (!p) { const b = $('board').getBoundingClientRect(), a = $('fx').getBoundingClientRect(); p = [b.left - a.left, b.top - a.top, b.width]; if (performance.now() - shaken > 400) spot = p; }
+  const c = p[2] / S.game.W, [x, y] = E.xy(S.game, i); return [p[0] + (x + .5) * c, p[1] + (y + .5) * c, c];
+}
 function add(b) { if (calm() || bits.length > 420) return; bits.push({ age: 0, ...b }); if (!rafOn) { rafOn = true; lastT = performance.now(); requestAnimationFrame(frame); } }
 function splash(i, col, n = 7) { const [x, y, c] = centre(i); for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, v = c * (1.5 + Math.random() * 3.4); add({ t: 'd', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - c * 2, r: c * (.04 + Math.random() * .08), col: k % 3 ? col : '#ffffff', life: .45 + Math.random() * .3, g: c * 14 }); } }
 function frame(now) {
@@ -446,18 +482,21 @@ function frame(now) {
   cx.globalAlpha = 1;
   if (bits.length) requestAnimationFrame(frame); else { cx.clearRect(0, 0, 9999, 9999); rafOn = false; }
 }
-function shout(t) { if (calm()) return; $('shout').textContent = t; $('shout').animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.1)', offset: .25 }, { opacity: 1, transform: 'scale(1)', offset: .7 }, { opacity: 0, transform: 'translateY(-30px)' }], { duration: 1000, easing: 'ease-out' }); }
+// Every movement of a move being played back starts here, so that it can be found again to make it faster
+let moving = [];
+function move(e, frames, how) { const a = e.animate(frames, how); moving.push(a); return a; }
+function shout(t) { if (calm()) return; $('shout').textContent = t; move($('shout'), [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.1)', offset: .25 }, { opacity: 1, transform: 'scale(1)', offset: .7 }, { opacity: 0, transform: 'translateY(-30px)' }], { duration: 1000, easing: 'ease-out' }); }
 function plus(i, n) {
   if (calm() || !n) return;
   const e = el('plus', '+' + num(n)), [x, y] = E.xy(S.game, i); $('board').append(e);
-  e.animate([{ transform: `translate(${x * 100}%,${y * 100}%) scale(.5)`, opacity: 0 }, { transform: `translate(${x * 100}%,${y * 100 - 20}%) scale(1.1)`, opacity: 1, offset: .3 }, { transform: `translate(${x * 100}%,${y * 100 - 75}%)`, opacity: 0 }], { duration: 850, easing: 'ease-out' }).onfinish = () => e.remove();
+  move(e, [{ transform: `translate(${x * 100}%,${y * 100}%) scale(.5)`, opacity: 0 }, { transform: `translate(${x * 100}%,${y * 100 - 20}%) scale(1.1)`, opacity: 1, offset: .3 }, { transform: `translate(${x * 100}%,${y * 100 - 75}%)`, opacity: 0 }], { duration: 850, easing: 'ease-out' }).onfinish = () => e.remove();
 }
-function flyToGoal(e, i, type, k) {   // what a goal asks for flies up to it
+function flyToGoal(e, i, type, k, seen = {}) {   // what a goal asks for flies up to it. seen: where the goals are, measured once for all that fly together
   const n = E.goals(LV()).findIndex(g => g.t === type && (type !== 'k' || g.k === k)); if (n < 0 || calm() || !$('goals').children[n]) return;
-  const im = $('goals').children[n].firstChild.getBoundingClientRect(), app = $('app').getBoundingClientRect(), [x, y, c] = centre(i), f = new Image();
+  const [im, app] = seen[n] ||= [$('goals').children[n].firstChild.getBoundingClientRect(), $('app').getBoundingClientRect()], [x, y, c] = centre(i), f = new Image();
   f.src = e; f.style.cssText = `position:absolute;left:0;top:0;width:${c}px;height:${c}px;z-index:7`; $('app').append(f);
   const X = im.left - app.left + im.width / 2 - c / 2, Y = im.top - app.top + im.height / 2 - c / 2;
-  f.animate([{ transform: `translate(${x - c / 2}px,${y - c / 2}px)` }, { transform: `translate(${(x + X) / 2 - c / 2 + (x - X) * .2}px,${(y + Y) / 2}px) scale(1.15)`, offset: .45 }, { transform: `translate(${X}px,${Y}px) scale(.55)`, opacity: .7 }], { duration: 560 + Math.random() * 160, easing: 'ease-in' }).onfinish = () => f.remove();
+  move(f, [{ transform: `translate(${x - c / 2}px,${y - c / 2}px)` }, { transform: `translate(${(x + X) / 2 - c / 2 + (x - X) * .2}px,${(y + Y) / 2}px) scale(1.15)`, offset: .45 }, { transform: `translate(${X}px,${Y}px) scale(.55)`, opacity: .7 }], { duration: 560 + Math.random() * 160, easing: 'ease-in' }).onfinish = () => f.remove();
 }
 
 // ---------- playing a move back, step by step ----------
@@ -475,7 +514,7 @@ function setMood(m, ms) {
 }
 // pace below 1 plays it all faster, the pictures and the waits alike
 async function play(steps, mine, pace = 1) {
-  const rest = ms => { if (pace < 1 && !calm()) $('app').getAnimations({ subtree: true }).forEach(a => { if (!(a instanceof CSSAnimation || a instanceof CSSTransition)) a.playbackRate = 1 / pace; }); return sleep(ms * pace); };
+  const rest = ms => { if (pace < 1) { moving.forEach(a => { a.playbackRate = 1 / pace; }); moving = []; } else moving.splice(0, moving.length - 200); return sleep(ms * pace); };
   for (const s of steps) {
     if (mine !== epoch) return false;
     if (s.open) shout(T.bonus);
@@ -489,25 +528,25 @@ async function play(steps, mine, pace = 1) {
         const [X, Y, c] = centre(q.i), d = n * 170, dur = 1050, land = calm() ? 0 : d + dur; last = Math.max(last, land);
         if (!calm()) {
           const f = el(world ? 'drift seed' : 'drift', ''), w = c * .86, x0 = X + (n - 1) * c * .9, y0 = from(c); f.style.cssText = `width:${w}px;height:${w}px`; $('app').append(f);
-          f.animate(Array.from({ length: 9 }, (_, k) => { const t = k / 8, e = 1 - (1 - t) ** 2, x = x0 + (X - x0) * e + Math.sin(t * Math.PI * 3) * c * .3 * (1 - t), y = y0 + (Y - y0) * e;
+          move(f, Array.from({ length: 9 }, (_, k) => { const t = k / 8, e = 1 - (1 - t) ** 2, x = x0 + (X - x0) * e + Math.sin(t * Math.PI * 3) * c * .3 * (1 - t), y = y0 + (Y - y0) * e;
             return { transform: `translate(${x - w / 2}px,${y - w / 2}px) scale(${.55 + .45 * e})`, opacity: k ? 1 : 0 }; }), { duration: dur, delay: d, easing: 'linear', fill: 'backwards' }).onfinish = () => f.remove();
         }
         setTimeout(() => {
           if (mine !== epoch || !S.game) return;
           const e = pc(q, q.i); if (calm()) return;
-          e.animate([{ scale: .5 }, { scale: 1.3 }, { scale: 1 }], { duration: 340, easing: 'ease-out' });
+          move(e, [{ scale: .5 }, { scale: 1.3 }, { scale: 1 }], { duration: 340, easing: 'ease-out' });
           add({ t: 'ring', x: X, y: Y, R: c * .9, w: c * .2, col: T.fx.ring, life: .45 }); splash(q.i, T.fx.drop, 6); SND.made();
         }, land * pace);
       });
       await rest(last + 380);
     }
     if (s.t === 'turn') {
-      s.at.forEach((q, n) => { const e = pc(q, q.i); if (!calm()) { e.animate([{ scale: .6 }, { scale: 1.25 }, { scale: 1 }], { duration: 320, delay: n * (s.bonus ? 55 : 18), fill: 'backwards' }); } });
+      s.at.forEach((q, n) => { const e = pc(q, q.i); if (!calm()) { move(e, [{ scale: .6 }, { scale: 1.25 }, { scale: 1 }], { duration: 320, delay: n * (s.bonus ? 55 : 18), fill: 'backwards' }); } });
       if (s.bonus) { shown.moves = 0; shown.score += s.pts; hud(); }
       SND.pearl(); await rest(s.bonus ? 700 + s.at.length * 55 : 420);
     }
     if (s.t === 'clear') {
-      const delay = new Map(), away = new Set(), c0 = $('board').clientWidth / S.game.W; let wait = 0;
+      const delay = new Map(), away = new Set(), goalsAt = {}; let wait = 0;
       for (const q of s.fx) {
         const [x, y] = E.xy(S.game, q.i), [px, py, c] = centre(q.i);
         if (q.f === 'h' || q.f === 'v') {
@@ -520,7 +559,7 @@ async function play(steps, mine, pace = 1) {
         if (q.f === 'k' && q.to.length) {   // the stone hops from place to place, with a ring on the water at each; in space a saucer flies there upright
           const hop = q.to.length > 3 ? 110 : 190; SND.skip(q.to.length); let fromX = px, fromY = py; const path = [{ transform: `translate(${px - c / 2}px,${py - c / 2}px)`, offset: 0 }];
           q.to.forEach((t, n) => { const [X, Y] = centre(t), N = q.to.length; path.push({ transform: `translate(${(fromX + X) / 2 - c / 2}px,${Math.min(fromY, Y) - c * 1.3}px) rotate(${world ? (n % 2 ? 16 : -16) : (n + .5) * 200}deg) scale(1.15)`, offset: (n + .5) / N, easing: 'ease-in' }, { transform: `translate(${X - c / 2}px,${Y - c / 2}px) rotate(${world ? 0 : (n + 1) * 200}deg)`, offset: (n + 1) / N, easing: 'ease-out' }); add({ t: 'ring', x: X, y: Y, R: c * .95, w: c * .22, col: T.fx.hop, life: .45, age: -(n + 1) * hop / 1000 }); delay.set(t, (n + 1) * hop - 60); fromX = X; fromY = Y; });
-          if (!calm()) { const im = new Image(); im.className = 'hop'; im.src = Art.stone(); im.style.cssText = `position:absolute;left:0;top:0;width:${c}px;height:${c}px;z-index:8`; $('app').append(im); im.animate(path, { duration: hop * q.to.length }).onfinish = () => im.remove(); }
+          if (!calm()) { const im = new Image(); im.className = 'hop'; im.src = Art.stone(); im.style.cssText = `position:absolute;left:0;top:0;width:${c}px;height:${c}px;z-index:8`; $('app').append(im); move(im, path, { duration: hop * q.to.length }).onfinish = () => im.remove(); }
           wait = Math.max(wait, hop * q.to.length);
         }
         if (q.f === 'rip') {   // Rip current: a wave rolls along the row from the left; what it takes tumbles up and floats away. In space a gust of light, and it all blows off to the right
@@ -539,19 +578,19 @@ async function play(steps, mine, pace = 1) {
         const d = delay.get(g.i) || 0, [x, y] = E.xy(S.game, g.i), here = `translate(${x * 100}%,${y * 100}%)`, m = into.get(g.i);
         const fr = away.has(g.i) ? (r => [{ transform: here }, { transform: `translate(${x * 100}%,${(y - .45) * 100}%) rotate(${r}deg) scale(1.08)`, offset: .3 }, { transform: `translate(${(x + (world ? 2.6 : r / 90)) * 100}%,${(y - (world ? .9 : 2.4)) * 100}%) rotate(${r * 3}deg) scale(.55)`, opacity: 0 }])((Math.random() - .5) * 70)
           : m !== undefined ? (([a, b]) => [{ transform: here }, { transform: `translate(${a * 100}%,${b * 100}%) scale(.7)`, opacity: .3 }])(E.xy(S.game, m)) : [{ transform: here }, { transform: here + ' scale(1.2)', offset: .35 }, { transform: here + ' scale(0)', opacity: .4 }];
-        e.animate(fr, { duration: away.has(g.i) ? 720 : 230, delay: d, easing: away.has(g.i) ? 'ease-out' : 'ease-in', fill: 'forwards' }).onfinish = () => e.remove();
-        if (g.k >= 0) { setTimeout(() => { if (mine === epoch && S.game) splash(g.i, K[g.k].col, s.gone.length > 24 ? 3 : 7); }, (d + 60) * pace); flyToGoal(Art.piece({ k: g.k, s: 0 }), g.i, 'k', g.k); }
+        move(e, fr, { duration: away.has(g.i) ? 720 : 230, delay: d, easing: away.has(g.i) ? 'ease-out' : 'ease-in', fill: 'forwards' }).onfinish = () => e.remove();
+        if (g.k >= 0) { setTimeout(() => { if (mine === epoch && S.game) splash(g.i, K[g.k].col, s.gone.length > 24 ? 3 : 7); }, (d + 60) * pace); flyToGoal(Art.piece({ k: g.k, s: 0 }), g.i, 'k', g.k, goalsAt); }
       });
       await rest(wait);
       if (mine !== epoch) return false;
       s.sand.forEach(q => { ground(q.i, q.n, 0, 0); splash(q.i, T.col.sand, 5); });
       s.rocks.forEach(q => { ground(q.i, cells[q.i].sn, q.n, 0); splash(q.i, T.col.rock, 9); }); if (s.rocks.length) SND.rock();
       s.nets.forEach(i => { ground(i, cells[i].sn, 0, 0); splash(i, T.col.net, 8); }); if (s.nets.length) SND.kelp();
-      s.made.forEach(m => { const e = pc(m, m.i); if (!calm()) e.animate([{ scale: .2 }, { scale: 1.35 }, { scale: 1 }], { duration: 360, easing: 'ease-out' }); });
+      s.made.forEach(m => { const e = pc(m, m.i); if (!calm()) move(e, [{ scale: .2 }, { scale: 1.35 }, { scale: 1 }], { duration: 360, easing: 'ease-out' }); });
       if (s.made.some(m => m.from)) SND.made();
       if (!toldStone && s.made.some(m => m.s === 'k')) { toldStone = true; say(T.hop); }
       shown.score += s.pts; s.gone.forEach(g => { if (g.k >= 0) shown.got.k[g.k]++; }); shown.got.sand += s.sand.length; shown.got.rock += s.rocks.filter(q => !q.n).length;
-      if (shown.boss && s.dmg) { shown.got.boss += s.dmg; SND.hurt(); setMood(shown.got.boss >= LV().goal.boss ? 'sleep' : 'hurt', 650); if (!calm()) $('bossPic').animate([{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-5deg)', filter: 'brightness(1.9)' }, { transform: 'translateX(6px) rotate(4deg)' }, { transform: 'none' }], { duration: 260 }); }
+      if (shown.boss && s.dmg) { shown.got.boss += s.dmg; SND.hurt(); setMood(shown.got.boss >= LV().goal.boss ? 'sleep' : 'hurt', 650); if (!calm()) move($('bossPic'), [{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-5deg)', filter: 'brightness(1.9)' }, { transform: 'translateX(6px) rotate(4deg)' }, { transform: 'none' }], { duration: 260 }); }
       hud();
       const m = s.gone[Math.floor(s.gone.length / 2)]; if (m) plus(m.i, s.pts);
       const w = T.words[Math.min(s.chain, T.words.length - 1)]; if (w && s.chain > 2) { shout(w); nook('hop'); } else if (s.combo || s.made.length) nook('hop');
@@ -559,19 +598,25 @@ async function play(steps, mine, pace = 1) {
     }
     if (s.t === 'fall') {
       const T = n => 105 * Math.max(0, n) ** .74; let end = 0;   // falling speeds up: later cells take less time
+      // A piece squashes a little as it lands. Fall and squash are one movement of the piece, half the work for the phone. Two are needed
+      // where something else takes hold of the piece before the squash is over, and for specials, whose picture moves by itself
+      const next = steps[steps.indexOf(s) + 1], held = new Set(next?.t === 'clear' ? next.gone.map(g => g.id) : []), free = ['clear', 'power', 'turn', 'drift'].includes(next?.t);
       for (const p of s.paths) {
         const e = pc(p), last = p.p[p.p.length - 1], t0 = T(p.p[0][0]), t1 = T(last[0]); end = Math.max(end, t1);
         e.style.transform = `translate(${last[1] * 100}%,${last[2] * 100}%)`;
         if (calm()) continue;
-        e.animate(p.p.map(([t, x, y]) => ({ transform: `translate(${x * 100}%,${y * 100}%)`, offset: Math.min(1, (T(t) - t0) / (t1 - t0 || 1)), opacity: p.isNew && t === p.p[0][0] ? 0 : 1 })), { duration: t1 - t0, delay: t0, fill: 'backwards' });
-        e.firstChild.animate([{ transform: 'none' }, { transform: 'scale(1.1,.88) translateY(6%)' }, { transform: 'scale(.97,1.04)' }, { transform: 'none' }], { duration: 230, delay: t1 });
+        const one = free && !p.s && !held.has(p.id), dur = t1 - t0 + (one ? 230 : 0), still = one ? ' scale(1,1) translateY(0%)' : '';
+        const fall = p.p.map(([t, x, y]) => ({ transform: `translate(${x * 100}%,${y * 100}%)${still}`, offset: Math.min(1, (T(t) - t0) / (dur || 1)), opacity: p.isNew && t === p.p[0][0] ? 0 : 1 }));
+        if (one) [[1.1, .88, 6.264], [.97, 1.04, 0], [1, 1, 0]].forEach(([a, b, c], n) => fall.push({ transform: `translate(${last[1] * 100}%,${last[2] * 100}%) scale(${a},${b}) translateY(${c}%)`, offset: n > 1 ? 1 : (t1 - t0 + 230 * (n + 1) / 3) / dur, opacity: 1 }));
+        move(e, fall, { duration: dur, delay: t0, fill: 'backwards' });
+        if (!one) move(e.firstChild, [{ transform: 'none' }, { transform: 'scale(1.1,.88) translateY(6%)' }, { transform: 'scale(.97,1.04)' }, { transform: 'none' }], { duration: 230, delay: t1 });
       }
       await rest(calm() ? 120 : end + 60);
     }
     if (s.t === 'spin') {   // the black holes turn what lies around them
       SND.spin();
-      if (!calm()) s.holes.forEach(i => { pits.get(i)?.animate([{ transform: 'none' }, { transform: 'rotate(180deg) scale(1.16)', offset: .5 }, { transform: 'rotate(360deg)' }], { duration: 460, easing: 'ease-in-out' }); const [x, y, c] = centre(i); add({ t: 'ring', x, y, R: c * 1.5, w: c * .14, col: '#c78bff', life: .5 }); });
-      s.at.forEach(q => { const e = pcs.get(q.id), from = e.style.transform; at(e, q.i); if (!calm()) e.animate([{ transform: from }, { transform: e.style.transform }], { duration: 380, delay: 40, easing: 'cubic-bezier(.5,0,.3,1.2)', fill: 'backwards' }); });
+      if (!calm()) s.holes.forEach(i => { move(pits.get(i), [{ transform: 'none' }, { transform: 'rotate(180deg) scale(1.16)', offset: .5 }, { transform: 'rotate(360deg)' }], { duration: 460, easing: 'ease-in-out' }); const [x, y, c] = centre(i); add({ t: 'ring', x, y, R: c * 1.5, w: c * .14, col: '#c78bff', life: .5 }); });
+      s.at.forEach(q => { const e = pcs.get(q.id), from = e.style.transform; at(e, q.i); if (!calm()) move(e, [{ transform: from }, { transform: e.style.transform }], { duration: 380, delay: 40, easing: 'cubic-bezier(.5,0,.3,1.2)', fill: 'backwards' }); });
       await rest(440);
     }
     if (s.t === 'deliver') {
@@ -581,7 +626,7 @@ async function play(steps, mine, pace = 1) {
     }
     if (s.t === 'strike') {
       SND.roar(); setMood('angry'); say(`${LV().name} strikes back! Its weak spot is now ${K[s.weak].many}.`); shown.boss = { ...S.game.boss };
-      if (!calm()) { $('bossPic').animate([{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.12)', offset: .35 }, { transform: 'translateY(26px) scale(1.25)', offset: .55 }, { transform: 'none' }], { duration: 620, easing: 'ease-in-out' }); await rest(330); if (mine !== epoch) return false; quake(); }
+      if (!calm()) { move($('bossPic'), [{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.12)', offset: .35 }, { transform: 'translateY(26px) scale(1.25)', offset: .55 }, { transform: 'none' }], { duration: 620, easing: 'ease-in-out' }); await rest(330); if (mine !== epoch) return false; quake(); }
       s.nets.forEach(i => { ground(i, cells[i].sn, 0, 1); splash(i, T.col.net, 7); });
       s.sand.forEach(q => { ground(q.i, q.n, 0, 0); splash(q.i, T.col.sand, 7); });
       s.rocks.forEach(q => { const e = pcs.get(q.id); pcs.delete(q.id); e?.remove(); ground(q.i, cells[q.i].sn, 1, 0); splash(q.i, T.col.rock, 9); });
@@ -589,13 +634,13 @@ async function play(steps, mine, pace = 1) {
     }
     if (s.t === 'shuffle') {
       say(T.stir); SND.tide();
-      s.at.forEach(q => { const e = pcs.get(q.id), from = e.style.transform; pc({ id: q.id, k: q.k, s: 0 }, q.i); if (!calm()) e.animate([{ transform: from }, { transform: e.style.transform }], { duration: 620, easing: 'ease-in-out' }); });
+      s.at.forEach(q => { const e = pcs.get(q.id), from = e.style.transform; pc({ id: q.id, k: q.k, s: 0 }, q.i); if (!calm()) move(e, [{ transform: from }, { transform: e.style.transform }], { duration: 620, easing: 'ease-in-out' }); });
       await rest(700);
     }
   }
   return mine === epoch;
 }
-function quake() { if (calm()) return; const b = $('stage'); b.classList.remove('quake'); void b.offsetWidth; b.classList.add('quake'); }
+function quake() { if (calm()) return; shaken = performance.now(); again($('stage'), 'quake'); }
 
 async function tryMove(a, b) {
   if (busy || !S.game || screen !== 'play') return;
@@ -660,7 +705,7 @@ function celebrate(lv, score, stars, before) {
   $('celPlace').textContent = lv.boss ? `You beat ${lv.name}` : full(lv);
   $('celSub').textContent = saveFailed ? 'This device is not letting the game save this.' : !before ? (stars < 3 ? `${num(lv.stars[stars - 1])} points earn ${stars === 1 ? 'a second' : 'the third'} star` : 'All three stars at the first go') : score > before.score ? `New best, was ${num(before.score)}` : `Your best is ${num(before.score)}`;
   const next = after(lv.id), last = !next; $('celNext').textContent = last ? 'Play again' : worldOf(next.id) !== world ? 'To the gate' : next.boss ? 'Next' : 'Next level';
-  box.hidden = false; box.classList.remove('in'); void box.offsetWidth; box.classList.add('in'); bar('#000000'); SND.win();
+  box.hidden = false; document.body.classList.add('done'); box.classList.remove('in'); void box.offsetWidth; box.classList.add('in'); bar('#000000'); SND.win();
   [...Array(stars).keys()].forEach(n => setTimeout(() => mine === epoch && SND.star(n), calm() ? 0 : 650 + n * 350));
   const t0 = performance.now(), dur = calm() ? 0 : 1300;
   const count = () => { if (mine !== epoch) return; const q = dur ? Math.min(1, (performance.now() - t0) / dur) : 1; $('celScore').textContent = num(score * (1 - (1 - q) ** 3)); if (q < 1) requestAnimationFrame(count); }; count();
@@ -668,8 +713,11 @@ function celebrate(lv, score, stars, before) {
   const cv = box.querySelector('canvas'), g = cv.getContext('2d'), k = Math.min(2, devicePixelRatio || 1), W = cv.width = innerWidth * k, H = cv.height = innerHeight * k;
   const ims = K.map((_, n) => { const im = new Image(); im.src = Art.piece({ k: n, s: 0 }); return im; }), still = RM.matches;
   const drops = Array.from({ length: fast ? 0 : still ? 14 : Math.min(60, 26 + Math.round(innerWidth / 24)) }, (_, n) => ({ x: Math.random() * W, y: still ? Math.random() * H : -Math.random() * H * 1.3, v: (1.6 + Math.random() * 2.6) * k, s: (20 + Math.random() * 24) * k, a: Math.random() * 6.3, w: (Math.random() - .5) * .06, im: ims[n % 6] }));
+  // each one is drawn once at its own size, and after that only moved: as SVG the phone drew all of them again at every frame
+  const cell = Math.ceil(44 * k) + 4, sheet = document.createElement('canvas'); let drawn = false; sheet.width = cell * 8; sheet.height = cell * Math.ceil(drops.length / 8);
+  const draw = () => { const q = sheet.getContext('2d'); drops.forEach((d, n) => { d.cx = n % 8 * cell; d.cy = Math.floor(n / 8) * cell; q.drawImage(d.im, d.cx + 2, d.cy + 2, d.s, d.s); }); return true; };
   let prev = t0;
-  const rain = now => { if (mine !== epoch) return; const f = Math.min(3, (now - prev) / 16.7); prev = now; g.clearRect(0, 0, W, H); for (const d of drops) { if (!still) { d.y += d.v * f; d.a += d.w * f; if (d.y > H + d.s) { d.y = -d.s; d.x = Math.random() * W; } } g.save(); g.translate(d.x, d.y); g.rotate(d.a); if (d.im.complete) g.drawImage(d.im, -d.s / 2, -d.s / 2, d.s, d.s); g.restore(); } if (!still) requestAnimationFrame(rain); };
+  const rain = now => { if (mine !== epoch) return; const f = Math.min(3, (now - prev) / 16.7); prev = now; g.clearRect(0, 0, W, H); drawn ||= ims.every(i => i.complete) && draw(); for (const d of drops) { if (!still) { d.y += d.v * f; d.a += d.w * f; if (d.y > H + d.s) { d.y = -d.s; d.x = Math.random() * W; } } g.save(); g.translate(d.x, d.y); g.rotate(d.a); if (drawn) g.drawImage(sheet, d.cx, d.cy, cell, cell, -d.s / 2 - 2, -d.s / 2 - 2, cell, cell); g.restore(); } if (!still) requestAnimationFrame(rain); };
   if (drops.length) still ? Promise.all(ims.map(i => i.decode().catch(() => {}))).then(() => rain(t0)) : requestAnimationFrame(rain);
   const leave = go => () => { SND.tap(); box.hidden = true; bar(topColour()); go(); };
   $('celMap').onclick = leave(() => { const far = next && worldOf(next.id) !== world; goMap((far ? lv : next || lv).id); if (!before && next && !far) walk(next.id); });
@@ -767,7 +815,7 @@ showVersion($('ver'));
 drawSound();
 if (S.game) enter(); else goMap();
 document.fonts?.ready.then(() => { fitText($('tTitle'), 9); });
-if (TEST) window.__pt = { travel, power, walk, byId, E, LEVELS, AREAS, heard, begin, goMap, askLevel, tryMove, showMove, enter, sync, hud, celebrate, lost, pcs, get S() { return S; }, get busy() { return busy; }, get screen() { return screen; }, get shown() { return shown; }, set shown(v) { shown = v; }, set fast(v) { fast = v; document.documentElement.classList.toggle('fast', v); }, get bits() { return bits.length; } };
+if (TEST) window.__pt = { travel, power, walk, byId, E, LEVELS, AREAS, heard, begin, goMap, askLevel, tryMove, showMove, enter, sync, hud, celebrate, lost, pcs, get S() { return S; }, get busy() { return busy; }, get screen() { return screen; }, get shown() { return shown; }, set shown(v) { shown = v; }, set fast(v) { fast = v; document.documentElement.classList.toggle('fast', v); }, get bits() { return bits.length; }, get ready() { return ready.size; } };
 try { if ('serviceWorker' in navigator && !TEST && !window.Capacitor &&   // the Android app has every file inside already
    (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
 })();

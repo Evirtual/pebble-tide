@@ -158,6 +158,19 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     ok(glow > 5 && !dark, `both glow until they go (${glow}, ${dark})`); ok([...said].some(s => /^Rip current/.test(s)) && [...said].some(s => /^Bubble drift/.test(s)), 'both are named: ' + [...said].join(' | ')); eq(P().shown.score, P().S.best[1].score, 'score'); ok(!$('cel').hidden, 'won');
     ok(/still full when you win/.test($('rPowers').textContent), 'the rules say so');
   });
+  // each of these once made the end of a level stutter on a phone
+  await t('the busiest ending stays light: only movements the phone does without laying the page out, the board measured now and then, nothing going on behind the celebration', async () => {
+    for (const id of [17, 24, 104]) {
+      await open(412, 915, st({ best: won(20) }), false); P().S.through = true; P().begin(id, 7); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; if (calm) return;
+      for (let i = 0; i < 100 && P().ready < 20; i++) await sleep(50); ok(P().ready >= 20, 'the pieces are drawn ahead: ' + P().ready);
+      const g = game(), m = best(); for (const q of P().E.goals(P().byId(id))) q.t === 'k' ? g.got.k[q.k] = q.n : g.got[q.t] = q.n; g.moves = 9; g.charge.gold = 50; g.charge.swim = 70; P().sync(); P().hud();
+      const b = $('board'), real = b.getBoundingClientRect, kinds = new Set(); let measured = 0, going = true, looks = 0, plain = 0, all = 0; b.getBoundingClientRect = () => { measured++; return real.call(b); };
+      const look = (async () => { while (going) { looks++; if ($('cel').hidden) { for (const a of W.document.getAnimations()) for (const k of a.effect.getKeyframes()) for (const p in k) if (!['offset', 'computedOffset', 'easing', 'composite'].includes(p)) kinds.add(p); for (const e of qa('#board .pc img')) { all++; if (e.src.startsWith('blob:')) plain++; } } await sleep(60); } })();
+      await P().tryMove(m.a, m.b); going = false; await look; const odd = [...kinds].filter(k => !['transform', 'opacity', 'scale', 'filter', 'animationTimingFunction'].includes(k));
+      ok(looks > 20 && kinds.has('transform'), id + ': watched'); eq(odd.join(), '', id + ': what moves in a way that lays the page out'); ok(measured < 60, id + ': the board was measured ' + measured + ' times'); ok(plain > all / 3, `${id}: ${plain} of ${all} pieces are ready-made pictures`);
+      ok(!$('cel').hidden, id + ': won'); await sleep(100); eq(W.document.getAnimations().filter(a => !$('cel').contains(a.effect.target)).length, 0, id + ': nothing moves behind the celebration'); eq($('app').getClientRects().length, 0, id + ': the level is put away'); eq(css(q('.rays')).maskImage + W.getComputedStyle(q('.rays'), '::before').maskImage, 'nonenone', id + ': no mask over the turning rays');
+      await click($('celMap')); ok($('app').getClientRects().length && rect($('map')).height > 300 && qa('.lvl').length, id + ': the map is back'); }
+  });
   await t('with motion on, a win walks Nook to the next level before its card opens', async () => {
     await open(412, 883, null, false); P().begin(1, 9); await sleep(600); game().score = 9500; P().sync(); game().moves = 1; const m = best(); await P().tryMove(m.a, m.b); await click($('celNext')); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; ok(calm || $('sub').getAnimations().length && !$('card').open, 'on the way');
     for (let i = 0; i < 40 && !$('card').open; i++) await sleep(50); eq($('cKick').textContent, 'Level 2', 'arrived'); const n = rect($('sub')), s = rect(q('.lvl[data-id="2"]')); ok(Math.abs(n.left + n.right - s.left - s.right) < 3, 'over the level');
