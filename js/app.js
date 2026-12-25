@@ -279,7 +279,7 @@ function enter() {
 }
 function fit() {
   if (screen !== 'play' || !S.game) return;
-  const st = $('stage'), cs = getComputedStyle(st), w = st.clientWidth, h = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const st = $('stage'), cs = getComputedStyle(st), w = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const c = Math.floor(Math.min(w / S.game.W, h / S.game.H, innerHeight >= 1150 || getComputedStyle($('play')).display === 'grid' ? 84 : 64) * 2) / 2;
   $('board').style.cssText = `--c:${c}px;width:${c * S.game.W}px;height:${c * S.game.H}px`;
   const cv = $('fx'), r = Math.min(2, devicePixelRatio || 1); cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r;

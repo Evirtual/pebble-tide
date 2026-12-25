@@ -85,7 +85,7 @@
 #card[open] .gline img{animation:float 1.2s ease-in-out infinite alternate}
 #cScene .bub{animation-name:bubs;bottom:-14px}@keyframes bubs{0%{transform:none;opacity:0}20%{opacity:.8}100%{transform:translate(8px,-170px);opacity:0}}
 #cYes{animation:none}#card[open] #cYes{animation:invite 1.6s ease-in-out 1s infinite}@keyframes invite{0%,70%,100%{transform:none}85%{transform:scale(1.04)}}
-@media (max-height:700px){#cScene{height:112px;margin-bottom:14px}#cScene .preview{height:76px;margin-bottom:10px}#cScene .bossart{width:128px}#cScene .who{width:100px}#boss{margin-top:8px}#hp{height:12px;margin-top:3px}.bchip b{height:34px;margin-top:2px;font-size:22px}.bchip img{width:32px;height:32px}#bossPic{width:88px}
+@media (max-height:700px){#cScene{height:106px;margin-bottom:14px}#cScene .preview{height:76px;margin-bottom:10px}#cScene .bossart{width:128px}#cScene .who{width:100px}#boss{margin-top:8px}#hp{height:12px;margin-top:3px}.bchip b{height:34px;margin-top:2px;font-size:22px}.bchip img{width:32px;height:32px}#bossPic{width:88px}
 .pow i{width:46px;height:46px}.pow svg{width:27px;height:27px}.pow b{height:46px;font-size:18px}.pow{gap:3px}#crew{gap:10px}}
 .rp{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 4px var(--pc)}.rp svg{width:26px;height:26px}
 /* reduced motion and the tests: nothing here may move. Things that cross the water stand still where they can be seen */
@@ -107,7 +107,7 @@
 [data-z="4"] h2{background:#1d1048c9}[data-z="4"]>p{text-shadow:0 1px 4px #170d3f,0 0 10px #170d3f}
 /* Android's navigation bar below the page has one fixed colour (--nav), so the map sinks into it instead of stopping at its edge */
 #map::after{content:"";position:sticky;z-index:4;bottom:0;display:block;height:124px;margin-top:-124px;pointer-events:none;background:linear-gradient(transparent,color-mix(in srgb,var(--nav) 12%,transparent) 25%,color-mix(in srgb,var(--nav) 42%,transparent) 50%,color-mix(in srgb,var(--nav) 80%,transparent) 75%,var(--nav) 96%)}
-#mapIn{padding-bottom:max(84px,env(safe-area-inset-bottom))}
+#mapIn{padding-bottom:max(84px,calc(48px + var(--safe-bottom)))}   /* the floor of the map stands clear of the phone's buttons */
 [data-z="4"] .mapend{padding:52px 34px 88px}   /* in the middle of the moon ground, not on its edge */
 [data-z="3"] .mapend{padding:18px 34px 190px}   /* in open water under the gate: the floor, pinned to the bottom, stays clear below it */
 /* wide windows have no such bar under them, so space can stay purple to the end */

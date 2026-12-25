@@ -247,24 +247,32 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     [568, 320], [640, 360], [844, 390], [932, 430],                                                      // phones on their side
     [600, 960], [717, 512], [768, 1024], [841, 701], [1024, 768], [1024, 1366], [1366, 1024],            // tablets and open folding phones, both ways up
     [1024, 600], [1366, 657], [1920, 1080], [2560, 1440], [3440, 1440]];                                  // laptops and monitors
+  // The same with a phone's own bars around the game: [width, height, [top, right, bottom, left], [what the shared rule must keep free on top, at the bottom]]
+  const BARS = [[412, 919, [66, 0, 36, 0], [66, 36]], [393, 851, [24, 0, 24, 0], [36, 36]], [393, 851, [48, 0, 48, 0], [60, 60]], [360, 640, [24, 0, 24, 0], [36, 36]], [360, 640, [24, 0, 48, 0], [36, 60]], [412, 919, [0, 0, 0, 0], [12, 12]],
+    [919, 412, [24, 0, 24, 66], [30, 30]], [851, 393, [0, 48, 0, 0], [6, 6]], [640, 360, [24, 48, 0, 0], [30, 6]]];
   const kindOf = lv => [lv.map[0].length, lv.map.length, P().E.goals(lv).length, !!lv.boss].join();
-  for (const [n, [w, h]] of SIZES.entries()) await t(`layout at ${w} x ${h}: nothing cut off, overlapping or lopsided, no word left alone`, async () => {
+  for (const [n, [w, h, bars, free]] of [...SIZES, ...BARS].entries()) await t(`layout at ${w} x ${h}${bars ? `, bars of ${bars.join(', ')}` : ''}: nothing cut off, overlapping or lopsided, no word left alone`, async () => {
     const mid = w / 2, bad = new Set(), ok = (c, m) => { if (!c) bad.add(m); }, soft = fn => { try { fn(); } catch (e) { bad.add(e.message); } };
-    const inside = (e, m) => { const r = rect(e); ok(r.left >= -.5 && r.right <= w + .5 && r.top >= -.5 && r.bottom <= h + .5, `${m} is off the screen (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`); };
+    const [bT, bR, , bL] = bars || [0, 0, 0, 0], [T, B] = free || (h <= 480 ? [6, 6] : [12, 12]);   // nothing to read or press may lie under a bar or in the gap beside it
+    const clear = r => r.left >= bL - .5 && r.right <= w - bR + .5 && r.top >= T - .5 && r.bottom <= h - B + .5;
+    const inside = (e, m) => { const r = rect(e); ok(clear(r), `${m} is off the screen (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`); };
     const popup = m => { const c = q('#card .card'); inside(c, m); inside($('cYes'), m + ' button'); ok(c.scrollHeight <= c.clientHeight + 1, `${m} scrolls: ${c.scrollHeight} in ${c.clientHeight}`); soft(() => lone($('card'), m)); $('card').close(); };
     await open(w, h, st({ best: { ...won(20), 104: { score: 1, stars: 1 } } }));
+    if (bars) { ['top', 'right', 'bottom', 'left'].forEach((s, i) => W.document.documentElement.style.setProperty('--safe-area-inset-' + s, bars[i] + 'px')); P().goMap(20); await sleep(40); }
+    eq(Math.round(rect($('menuBtn')).top - Math.max(0, (rect(q('.top')).height - T - parseFloat(css(q('.top')).paddingBottom) - rect($('menuBtn')).height) / 2)), T, 'the header starts right under the gap');
     for (const world of ['sea', 'space']) {
       if (world === 'space') { await click($('gate')); await sleep(40); }
+      if (bars) { const m = $('map'), was = m.scrollTop; m.scrollTop = 1e6; const r = W.document.createRange(); r.selectNodeContents(q('.mapend')); ok(r.getBoundingClientRect().bottom <= h - B, 'the last words of the map are clear of the bar'); m.scrollTop = was; }
       soft(() => lone($('map'), world)); ok(Math.abs(rect($('tTitle')).left + rect($('tTitle')).right - 2 * mid) < 2, 'title centred'); inside($('menuBtn'), 'menu button'); inside($('soundBtn'), 'sound button');
       qa('.lvl,.zone h2').forEach(e => { const r = rect(e); ok(r.left >= 0 && r.right <= w, 'map item ' + (e.dataset.id || e.textContent) + ' inside'); });
       const L = qa('.lvl,.zone h2,.zone > p,#gate'); L.forEach((x, i) => L.slice(i + 1).forEach(y => { const a = rect(x), b = rect(y); ok(a.right < b.left + 2 || b.right < a.left + 2 || a.bottom < b.top + 2 || b.bottom < a.top + 2, `${x.dataset.id || x.textContent} and ${y.dataset.id || y.textContent} overlap on the map`); }));
     }
-    const seen = new Set(), some = P().LEVELS.filter(l => n < 3 || !seen.has(kindOf(l)) && seen.add(kindOf(l)));
+    const seen = new Set(), some = P().LEVELS.filter(l => n < 3 || bars && l.boss || !seen.has(kindOf(l)) && seen.add(kindOf(l)));
     for (const lv of some) {
       P().askLevel(lv.id); popup('card ' + lv.id);
       P().begin(lv.id, 3); await sleep(20); const N = lv.name + ': ', side = css($('play')).display === 'grid', B = lv.boss ? rect($('boss')) : null, hud = rect($('hud')), b = rect($('board')), s = rect($('say')), k = rect($('nook')), top = rect(q('.top'));
       const parts = { hud, board: b, words: s, Nook: k, ...(B && { boss: B }), 'bubble drift': rect($('p-swim')), 'rip current': rect($('p-gold')) }, E = Object.entries(parts);
-      E.forEach(([a, r], i) => { ok(r.left >= -.5 && r.right <= w + .5 && r.top >= -.5 && r.bottom <= h + .5, `${N}${a} is off the screen (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`); E.slice(i + 1).forEach(([c, o]) => ok(r.right <= o.left + 1 || o.right <= r.left + 1 || r.bottom <= o.top + 1 || o.bottom <= r.top + 1, `${N}${a} and ${c} overlap (${[r.left, r.top, r.right, r.bottom, o.left, o.top, o.right, o.bottom].map(Math.round)})`)); });
+      E.forEach(([a, r], i) => { ok(clear(r), `${N}${a} is off the screen (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`); E.slice(i + 1).forEach(([c, o]) => ok(r.right <= o.left + 1 || o.right <= r.left + 1 || r.bottom <= o.top + 1 || o.bottom <= r.top + 1, `${N}${a} and ${c} overlap (${[r.left, r.top, r.right, r.bottom, o.left, o.top, o.right, o.bottom].map(Math.round)})`)); });
       ok(rect($('soundBtn')).bottom <= b.top + 1 || rect($('soundBtn')).right <= b.left, N + 'board clear of the buttons'); ok(rect($('menuBtn')).bottom <= hud.top + 1, N + 'panel clear of the buttons');
       if (!side) for (const [a, r] of [['hud', hud], ['board', b], ['Nook', k]]) ok(Math.abs(r.left + r.right - 2 * mid) < 2.5, N + a + ' centred');
       else ok(Math.abs((hud.left - 0) - (w - b.right)) < 60 && Math.abs(k.left + k.right - hud.left - hud.right) < 2.5, `${N}the two halves balance (${Math.round(hud.left)} left, ${Math.round(w - b.right)} right)`);
