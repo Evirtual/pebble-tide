@@ -179,6 +179,11 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       eq(qa('.zone:not(.seen) *,.far *').filter(e => css(e).animationName !== 'none' && css(e).animationPlayState.includes('running')).length, 0, world + ': out of sight holds still');
     }
   });
+  await t('the gulls fly across the sky, one each way, and rest at the sides when motion is off', async () => {
+    await open(412, 883, null, false); $('map').scrollTop = 0; const x = () => qa('.life.fly').map(e => rect(e).left), a = x(); eq(a.length, 2, 'gulls'); await sleep(300); const b = x();
+    ok(Math.abs(b[0] - a[0]) > 1 && Math.abs(b[1] - a[1]) > 1, 'both move'); ok((b[0] - a[0]) * (b[1] - a[1]) < 0 || Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) > 200, 'opposite ways');
+    ok(W.CSS.supports('left:var(--x)') && qa('.life.fly').every(e => /%/.test(e.style.getPropertyValue('--x'))), 'each has a place to rest');
+  });
   await t('the menu fills an upright phone, and is a panel in the middle on wider screens', async () => {
     for (const [w, h] of [[280, 653], [412, 883], [600, 960]]) { await open(w, h); await click($('menuBtn')); const r = q('.drawer').getBoundingClientRect(); eq([r.left, r.top, r.width, r.height].map(Math.round).join(), [0, 0, w, h].join(), w + ' wide'); eq(css(q('.drawer')).borderRadius, '0px', w + ' corners'); await click($('menuClose')); ok(!$('menu').open, w + ' the X closes it'); }
     for (const [w, h] of [[620, 900], [851, 393], [1024, 1366], [1280, 800], [2560, 1440]]) { await open(w, h); await click($('menuBtn')); q('.drawer').getAnimations().forEach(a => a.finish()); const r = q('.drawer').getBoundingClientRect(); ok(Math.abs(r.left - (w - r.right)) < 2 && Math.abs(r.top - (h - r.bottom)) < 2, w + ' in the middle: ' + [r.left, r.top, r.right, r.bottom]); ok(r.left >= 20 && r.top >= 15 && r.width <= 520 && r.height <= 720, w + ' a panel with room around it'); $('menu').click(); ok(!$('menu').open, w + ' a click beside it closes it'); }

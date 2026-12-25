@@ -28,7 +28,8 @@
 /* on the horizon: the hull rocks behind a strip of water that stays level */
 .life.afloat{transform:translate(-50%,-83%)}.life.afloat::after{content:"";position:absolute;left:-14%;right:-14%;top:83%;height:15px;border-top:2px solid #e4fbff;background:linear-gradient(#46a9b8,#45a7b6);-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
 .life.drift{opacity:.8}.life.drift svg{animation:driftj var(--t) ease-in-out var(--d) infinite alternate}@keyframes driftj{from{transform:translate(-8px,26px) rotate(-5deg)}to{transform:translate(10px,-30px) rotate(6deg)}}
-.life.rock svg,.life.glide svg{animation:rock var(--t) ease-in-out var(--d) infinite alternate}@keyframes rock{from{transform:translateY(2px) rotate(-5deg)}to{transform:translateY(-4px) rotate(5deg)}}
+.life.fly{opacity:1}.life.fly svg{animation:fly 3.4s ease-in-out var(--d) infinite}@keyframes fly{0%,46%,100%{transform:none}7%,23%,39%{transform:translateY(3px) scaleY(.35)}15%,31%{transform:translateY(-3px) scaleY(1.25)}70%{transform:translateY(5px)}}   /* three beats, then a glide */
+.life.rock svg{animation:rock var(--t) ease-in-out var(--d) infinite alternate}@keyframes rock{from{transform:translateY(2px) rotate(-5deg)}to{transform:translateY(-4px) rotate(5deg)}}
 .life g,.life path,.life circle,.bossart g{transform-box:fill-box}
 .blade{transform-origin:50% 100%;animation:blade 3.4s ease-in-out infinite alternate}@keyframes blade{from{transform:skewX(-9deg)}to{transform:skewX(9deg)}}
 .ray{animation:ray 6s ease-in-out infinite alternate}@keyframes ray{to{opacity:.02;transform:translateX(26px)}}
@@ -88,7 +89,7 @@
 .pow i{width:46px;height:46px}.pow svg{width:27px;height:27px}.pow b{height:46px;font-size:18px}.pow{gap:3px}#crew{gap:10px}}
 .rp{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 4px var(--pc)}.rp svg{width:26px;height:26px}
 /* reduced motion and the tests: nothing here may move. Things that cross the water stand still where they can be seen */
-@media (prefers-reduced-motion:reduce){.life.swim{left:16%}.life.swim.r{right:16%}.bub{opacity:.4;bottom:30%}}
+@media (prefers-reduced-motion:reduce){.life.swim{left:16%}.life.swim.r{right:16%}.life.fly,.life.fly.r{left:var(--x);right:auto;transform:translateX(-50%)}.bub{opacity:.4;bottom:30%}}
 
 /* ---------- the gate, and space behind it ---------- */
 #gate{position:relative;z-index:2;display:block;width:190px;margin:0 auto}#gate svg{display:block;width:100%;overflow:visible}#gate.open{filter:drop-shadow(0 0 22px #a877ee)}

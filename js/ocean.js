@@ -59,15 +59,15 @@ const join = n => {
 const DEPTH = [[[0, 0, '#6b4279', '#6b4279'], [0, .13, '#d2828a', '#7a4c7c'], [0, .22, '#ffbd8c', '#6a5783'], [0, .2549, '#ffd9a0', '#5a6189'], [0, .255, '#46a9b8', '#596289'], [0, .5, '#2a8fa4', '#2b7389'], [1, 0, '#23829a', '#1f6b82'], [1, .45, '#227a98', '#1e6581'], [2, 0, '#23628c', '#1f5479'], [2, .5, '#27508a', '#214577'], [3, 0, '#24397a', '#1f316a'], [3, .4, '#1a2259', '#181f52'], [3, .75, '#10194a', '#101844'], [3, 1, '#072b40', '#0a2442']],
   [[0, 0, '#170d3f', '#170d3f'], [0, .25, '#2c1763', '#21114d'], [0, .5, '#44206e', '#321857'], [0, .72, '#2f1a66', '#241352'], [0, .88, '#17113f', '#130d38'], [0, 1, 'var(--nav)', '#0c1738']]];
 
-// [picture, how it moves, left %, top %, width px, seconds, delay]   'swim' crosses from right to left, 'swim r' from left to right
+// [picture, how it moves, left %, top %, width px, seconds, delay]   'swim' crosses from right to left, 'swim r' from left to right; 'fly' beats its wings on the way (its left % is where it stays when motion is off)
 const LIFE = [
-  [['sun', 'breathe', 50, 13, 190, 6, 0], ['gull', 'glide', 16, 9, 34, 7, 0], ['gull', 'glide', 80, 6, 26, 9, -3], ['boat', 'rock afloat', 80, 25.5, 62, 5, 0], ['school', 'swim', 0, 48, 120, 26, -6], ['blues', 'swim r', 0, 71, 104, 31, -20], ],
+  [['sun', 'breathe', 50, 13, 190, 6, 0], ['gull', 'swim r fly', 16, 16.5, 36, 23, -9], ['gull', 'swim fly', 80, 13.5, 27, 31, -20], ['boat', 'rock afloat', 80, 25.5, 62, 5, 0], ['school', 'swim', 0, 48, 120, 26, -6], ['blues', 'swim r', 0, 71, 104, 31, -20], ],
   [['rays', 'beams', 50, 0, 520, 0, 0], ['turtle', 'swim', 0, 30, 112, 38, -10], ['blues', 'swim r', 0, 52, 120, 29, -4], ['school', 'swim', 0, 70, 104, 24, -16]],
   [['jelly', 'drift', 13, 20, 58, 8, 0], ['jelly', 'drift', 86, 50, 46, 10, -4], ['jelly', 'drift', 10, 57, 38, 9, -2], ['school', 'swim r', 0, 40, 96, 33, -12]],
   [['jelly', 'drift', 84, 36, 54, 8, -5], ['plankton', '', 50, 0, 560, 0, 0], ['whale', 'swim', 0, 36, 250, 60, -22], ['jelly', 'drift', 88, 64, 40, 9, -3], ['coral', 'stand', 11, 100, 90, 0, 0], ['coral', 'stand', 89, 100, 76, 0, 0], ['bed', 'floor', 50, 100, 412, 0, 0]],
   [['nebula', '', 30, 6, 560, 0, 0], ['nebula', 'turned', 74, 52, 560, 0, 0], ['stars', 'fill', 50, 0, 560, 0, 0], ['saturn', 'breathe', 82, 17, 150, 9, 0], ['comet', 'swim', 0, 33, 110, 15, -4], ['satellite', 'drift', 14, 27, 78, 9, 0], ['ufo', 'swim r', 0, 47, 74, 30, -12], ['boulders', 'drift', 86, 63, 96, 11, -3], ['comet', 'swim', 0, 72, 74, 21, -15], ['moonbed', 'floor', 50, 100, 412, 0, 0]],
 ];
-const life = n => LIFE[n].map(([a, how, x, y, w, t, d]) => `<div class="life ${how}" style="${how.startsWith('swim') ? '' : `left:${x}%;`}top:${y}%;width:${w}px;--w:${w}px;--t:${t}s;--d:${d}s">${ART[a]}</div>`).join('')
+const life = n => LIFE[n].map(([a, how, x, y, w, t, d]) => `<div class="life ${how}" style="${how.includes('fly') ? `--x:${x}%;` : how.startsWith('swim') ? '' : `left:${x}%;`}top:${y}%;width:${w}px;--w:${w}px;--t:${t}s;--d:${d}s">${ART[a]}</div>`).join('')
   + range(n < 4 ? 9 : 0).map(i => `<i class="bub" style="left:${(i * 41 + n * 13) % 96 + 2}%;--s:${5 + i * 7 % 9}px;--t:${7 + i % 4 * 2}s;--d:${-i * 1.9}s"></i>`).join('');
 
 const lifeAll = n => (FLOOR[n] ? `<div class="life join">${join(n)}</div>` : '') + life(n);
