@@ -23,7 +23,7 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
   are planets, comets and rockets; moon dust, asteroids and frost work like sand, barnacles and kelp.
 - Goals: points, pieces of a kind, sand to wash away (dark sand twice), bottles to bring to the shore line, barnacles to
   knock off (a line right beside them, or a special). Kelp holds a piece until it is used in a line.
-- Reaching the goals earns one star; points earn the other two. Moves left over turn into tides at the end.
+- Reaching the goals earns one star; points earn the other two. At the end a power that is full goes off by itself, then moves left over turn into tides.
 - Nook the hermit crab shows a move when tapped. Two pieces wiggle after eight quiet seconds (Menu, Nudges).
 - If no move is left, the pieces are stirred. A reload carries on in the middle of a level.
 - Keys: arrows and Enter play, `H` shows a move, `1` and `2` the powers, `M` sound, `?` rules, `Esc` back.

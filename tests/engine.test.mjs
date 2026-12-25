@@ -116,6 +116,17 @@ test('the end: goals met wins at once, moves used up loses, the spring tide spen
   assert.equal(st.over, 'won'); const s0 = st.score, left = st.moves; E.finale(st); assert.equal(st.moves, 0); assert.ok(st.score >= s0 + left * E.PTS.move);
   st = E.start(LEVELS[1], 3); st.moves = 1; m = E.moves(st)[0]; E.swap(st, LEVELS[1], m.a, m.b); assert.equal(st.over, 'lost'); assert.equal(E.swap(st, LEVELS[1], m.a, m.b).ok, false);
 });
+test('the end: a helper that is full goes off once by itself, before the moves left over; one that is not full does nothing', () => {
+  for (const id of [1, 9, 21, 101, 105]) for (const spare of [0, 4]) for (const [gold, swim] of [[0, 0], [49, 69], [50, 0], [0, 70], [50, 70]]) for (let seed = 1; seed <= 6; seed++) {
+    const st = E.start(byId(id), seed), at = `level ${id}, ${spare} moves, wave ${gold}, bubbles ${swim}, seed ${seed}`; st.over = 'won'; st.moves = spare; st.charge = { swim, gold };
+    const s0 = st.score, steps = E.finale(st), fired = steps.filter(s => s.t === 'power').map(s => s.p), want = [...(swim === 70 ? ['swim'] : []), ...(gold === 50 ? ['gold'] : [])];
+    assert.deepEqual(fired, want, at); assert.deepEqual(st.charge, { swim: swim === 70 ? 0 : swim, gold: gold === 50 ? 0 : gold }, at + ': nothing fills again');
+    assert.equal(steps.filter(s => s.t === 'drift').length, swim === 70 ? 1 : 0, at); assert.equal(steps.filter(s => s.fx?.some(f => f.f === 'rip')).length, gold === 50 ? 1 : 0, at);
+    const turn = steps.findIndex(s => s.t === 'turn'); assert.equal(turn >= 0, spare > 0, at); if (turn >= 0) assert.ok(steps.findLastIndex(s => s.t === 'power') < turn, at + ': helpers first');
+    assert.equal(st.score - s0, steps.reduce((a, s) => a + (s.pts || 0), 0), at + ': every point is in a step that is shown'); if (want.length) assert.ok(st.score > s0, at);
+    assert.equal(st.moves, 0); assert.ok(full(st), at); assert.ok(!st.c.some(c => c.p?.s), at + ': no special is left'); assert.equal(steps.filter(s => s.open).length, want.length || spare ? 1 : 0, at);
+  }
+});
 test('a boss: pieces hit it, the weak spot three times as hard, sand shields it, it strikes on time', () => {
   const lv = byId(101); let st = E.start(lv, 5);
   for (let n = 1; n <= 8 && !st.over; n++) {

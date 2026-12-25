@@ -143,6 +143,21 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     key('1'); await sleep(50); ok(/to go/.test($('say').textContent), 'key 1 answers');
     await open(412, 883, localStorage.getItem(KEY)); await sleep(300); ok(game().charge.gold >= 0 && !game().on, 'a reload keeps how full they are');
   });
+  await t('the end of a won level: every full helper goes off once by itself, and the score shown is the score saved', async () => {
+    const used = []; await open(412, 883, st({ best: won(4) }));
+    // everything is reached already, so the next move wins; the screen adds the steps up one by one, the save has the engine's own sum
+    const win = async (id, gold, swim, moves) => { P().S.through = true; P().begin(id, 5); const g = game(), m = best(); for (const q of P().E.goals(P().byId(id))) q.t === 'score' ? g.score = q.n : q.t === 'k' ? g.got.k[q.k] = q.n : g.got[q.t] = q.n;
+      g.charge.gold = gold ? 50 : -999; g.charge.swim = swim ? 70 : -999; g.moves = moves; P().sync(); P().hud(); delete P().S.best[id]; let went = 0; P().heard.push = x => { if (x === 'power') went++; return Array.prototype.push.call(P().heard, x); }; const before = $('p-gold').matches('.ready');
+      await P().tryMove(m.a, m.b); const w = `level ${id}, wave ${gold}, bubbles ${swim}, ${moves - 1} moves left`; eq(before, !!gold, w + ': glows before'); ok(!$('cel').hidden, w + ': won');
+      eq(went, gold + swim, w + ': helpers that went off'); ok(!$('p-gold').matches('.ready') && !$('p-swim').matches('.ready'), w + ': empty after');
+      const b = P().S.best[id]; eq(P().shown.score, b.score, w + ': the steps add up to the score saved'); eq($('celScore').textContent, b.score.toLocaleString('en-US'), w + ': score shown'); eq(qa('#celStars .on').length, b.stars, w + ': stars'); eq(b.stars, P().E.stars(P().byId(id), b.score), w + ': stars for all the points'); used.push(w); };
+    for (const id of [1, 21, 101]) for (const [g, s] of [[0, 0], [1, 0], [0, 1], [1, 1]]) for (const m of [1, 4]) await win(id, g, s, m); eq(used.length, 24, 'all tried');
+    // with motion on: it keeps its glow until its turn, and is played in full
+    await open(412, 883, st({ best: won(4) }), false); P().begin(1, 5); await sleep(700); const g = game(), m = best(), said = new Set(); g.score = 9500; g.charge.gold = 50; g.charge.swim = 70; g.moves = 1; P().sync(); P().hud(); let glow = 0, dark = 0, going = true;
+    const look = (async () => { while (going) { said.add($('say').textContent); if (!P().heard.includes('power')) $('p-swim').matches('.ready') && $('p-gold').matches('.ready') ? glow++ : dark++; await sleep(20); } })(); await P().tryMove(m.a, m.b); going = false; await look;
+    ok(glow > 5 && !dark, `both glow until they go (${glow}, ${dark})`); ok([...said].some(s => /^Rip current/.test(s)) && [...said].some(s => /^Bubble drift/.test(s)), 'both are named: ' + [...said].join(' | ')); eq(P().shown.score, P().S.best[1].score, 'score'); ok(!$('cel').hidden, 'won');
+    ok(/still full when you win/.test($('rPowers').textContent), 'the rules say so');
+  });
   await t('with motion on, a win walks Nook to the next level before its card opens', async () => {
     await open(412, 883, null, false); P().begin(1, 9); await sleep(600); game().score = 9500; P().sync(); game().moves = 1; const m = best(); await P().tryMove(m.a, m.b); await click($('celNext')); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; ok(calm || $('sub').getAnimations().length && !$('card').open, 'on the way');
     for (let i = 0; i < 40 && !$('card').open; i++) await sleep(50); eq($('cKick').textContent, 'Level 2', 'arrived'); const n = rect($('sub')), s = rect(q('.lvl[data-id="2"]')); ok(Math.abs(n.left + n.right - s.left - s.right) < 3, 'over the level');

@@ -355,10 +355,11 @@ function hud(first) {
 
 // ---------- helpers: filled by clearing pieces, then one tap changes the board, without spending a move ----------
 const PNAME = { swim: ['Bubble drift', 'three pieces turn into bubbles'], gold: ['Rip current', 'a wave washes away the row you need most'] };
+let due = {};   // helpers that will go off by themselves at the end of a won level: they glow until their turn comes
 function drawPowers() {
   const g = S.game; if (!g) return;
   for (const p in E.POWER) {
-    const b = $('p-' + p), q = Math.min(1, g.charge[p] / E.POWER[p].need), full = q >= 1;
+    const b = $('p-' + p), q = due.g === g && due[p] ? 1 : Math.min(1, g.charge[p] / E.POWER[p].need), full = q >= 1;
     b.classList.toggle('ready', full); b.style.setProperty('--v', Math.round(q * 100));
     b.setAttribute('aria-label', `${PNAME[p][0]}: ${PNAME[p][1]}. ${full ? 'Ready' : Math.floor(q * 100) + '% full'}`);
   }
@@ -450,9 +451,15 @@ function setMood(m, ms) {
   if (m) e.dataset.mood = m; else delete e.dataset.mood;
   if (ms) moodT = setTimeout(() => { moodT = 0; setMood(baseMood()); }, ms);
 }
-async function play(steps, mine) {
+// pace below 1 plays it all faster, the pictures and the waits alike
+async function play(steps, mine, pace = 1) {
+  const rest = ms => { if (pace < 1 && !calm()) $('app').getAnimations({ subtree: true }).forEach(a => { if (!(a instanceof CSSAnimation || a instanceof CSSTransition)) a.playbackRate = 1 / pace; }); return sleep(ms * pace); };
   for (const s of steps) {
     if (mine !== epoch) return false;
+    if (s.open) shout(T.bonus);
+    if (s.t === 'power') {   // at the end of a won level a full helper goes off by itself
+      due[s.p] = false; SND.power(); nook('hop'); say(`${PNAME[s.p][0]}: one last time!`); drawPowers(); pop($('p-' + s.p)); await rest(260);
+    }
     if (s.t === 'drift') {   // Bubble drift: bubbles rise from below the board, wobbling, and settle on their pieces
       SND.bubble(); let last = 0;
       const fr = $('fx').getBoundingClientRect(), bottom = $('board').getBoundingClientRect().bottom - fr.top;
@@ -468,14 +475,14 @@ async function play(steps, mine) {
           const e = pc(q, q.i); if (calm()) return;
           e.animate([{ scale: .5 }, { scale: 1.3 }, { scale: 1 }], { duration: 340, easing: 'ease-out' });
           add({ t: 'ring', x: X, y: Y, R: c * .9, w: c * .2, col: '#d6f8ff', life: .45 }); splash(q.i, '#bff3ff', 6); SND.made();
-        }, land);
+        }, land * pace);
       });
-      await sleep(last + 380);
+      await rest(last + 380);
     }
     if (s.t === 'turn') {
       s.at.forEach((q, n) => { const e = pc(q, q.i); if (!calm()) { e.animate([{ scale: .6 }, { scale: 1.25 }, { scale: 1 }], { duration: 320, delay: n * (s.bonus ? 55 : 18), fill: 'backwards' }); } });
-      if (s.bonus) { shout(T.bonus); shown.moves = 0; shown.score += s.pts; hud(); }
-      SND.pearl(); await sleep(s.bonus ? 700 + s.at.length * 55 : 420);
+      if (s.bonus) { shown.moves = 0; shown.score += s.pts; hud(); }
+      SND.pearl(); await rest(s.bonus ? 700 + s.at.length * 55 : 420);
     }
     if (s.t === 'clear') {
       const delay = new Map(), away = new Set(), c0 = $('board').clientWidth / S.game.W; let wait = 0;
@@ -511,9 +518,9 @@ async function play(steps, mine) {
         const fr = away.has(g.i) ? (r => [{ transform: here }, { transform: `translate(${x * 100}%,${(y - .45) * 100}%) rotate(${r}deg) scale(1.08)`, offset: .3 }, { transform: `translate(${(x + r / 90) * 100}%,${(y - 2.4) * 100}%) rotate(${r * 3}deg) scale(.55)`, opacity: 0 }])((Math.random() - .5) * 70)
           : m !== undefined ? (([a, b]) => [{ transform: here }, { transform: `translate(${a * 100}%,${b * 100}%) scale(.7)`, opacity: .3 }])(E.xy(S.game, m)) : [{ transform: here }, { transform: here + ' scale(1.2)', offset: .35 }, { transform: here + ' scale(0)', opacity: .4 }];
         e.animate(fr, { duration: away.has(g.i) ? 720 : 230, delay: d, easing: away.has(g.i) ? 'ease-out' : 'ease-in', fill: 'forwards' }).onfinish = () => e.remove();
-        if (g.k >= 0) { setTimeout(() => { if (mine === epoch && S.game) splash(g.i, K[g.k].col, s.gone.length > 24 ? 3 : 7); }, d + 60); flyToGoal(Art.piece({ k: g.k, s: 0 }), g.i, 'k', g.k); }
+        if (g.k >= 0) { setTimeout(() => { if (mine === epoch && S.game) splash(g.i, K[g.k].col, s.gone.length > 24 ? 3 : 7); }, (d + 60) * pace); flyToGoal(Art.piece({ k: g.k, s: 0 }), g.i, 'k', g.k); }
       });
-      await sleep(wait);
+      await rest(wait);
       if (mine !== epoch) return false;
       s.sand.forEach(q => { ground(q.i, q.n, 0, 0); splash(q.i, T.col.sand, 5); });
       s.rocks.forEach(q => { ground(q.i, cells[q.i].sn, q.n, 0); splash(q.i, T.col.rock, 9); }); if (s.rocks.length) SND.rock();
@@ -526,7 +533,7 @@ async function play(steps, mine) {
       hud();
       const m = s.gone[Math.floor(s.gone.length / 2)]; if (m) plus(m.i, s.pts);
       const w = T.words[Math.min(s.chain, T.words.length - 1)]; if (w && s.chain > 2) { shout(w); nook('hop'); } else if (s.combo || s.made.length) nook('hop');
-      await sleep(235 + Math.max(0, ...delay.values()) * .6);
+      await rest(235 + Math.max(0, ...delay.values()) * .6);
     }
     if (s.t === 'fall') {
       const T = n => 105 * Math.max(0, n) ** .74; let end = 0;   // falling speeds up: later cells take less time
@@ -537,31 +544,31 @@ async function play(steps, mine) {
         e.animate(p.p.map(([t, x, y]) => ({ transform: `translate(${x * 100}%,${y * 100}%)`, offset: Math.min(1, (T(t) - t0) / (t1 - t0 || 1)), opacity: p.isNew && t === p.p[0][0] ? 0 : 1 })), { duration: t1 - t0, delay: t0, fill: 'backwards' });
         e.firstChild.animate([{ transform: 'none' }, { transform: 'scale(1.1,.88) translateY(6%)' }, { transform: 'scale(.97,1.04)' }, { transform: 'none' }], { duration: 230, delay: t1 });
       }
-      await sleep(calm() ? 120 : end + 60);
+      await rest(calm() ? 120 : end + 60);
     }
     if (s.t === 'spin') {   // the black holes turn what lies around them
       SND.spin();
       if (!calm()) s.holes.forEach(i => { pits.get(i)?.animate([{ transform: 'none' }, { transform: 'rotate(180deg) scale(1.16)', offset: .5 }, { transform: 'rotate(360deg)' }], { duration: 460, easing: 'ease-in-out' }); const [x, y, c] = centre(i); add({ t: 'ring', x, y, R: c * 1.5, w: c * .14, col: '#c78bff', life: .5 }); });
       s.at.forEach(q => { const e = pcs.get(q.id), from = e.style.transform; at(e, q.i); if (!calm()) e.animate([{ transform: from }, { transform: e.style.transform }], { duration: 380, delay: 40, easing: 'cubic-bezier(.5,0,.3,1.2)', fill: 'backwards' }); });
-      await sleep(440);
+      await rest(440);
     }
     if (s.t === 'deliver') {
       SND.bottle(); nook('hop');
       s.got.forEach(g => { const e = pcs.get(g.id); pcs.delete(g.id); e?.remove(); splash(g.i, '#8fe3c8', 14); flyToGoal(Art.piece({ b: 1 }), g.i, 'bottle'); plus(g.i, E.PTS.bottle); });
-      shown.got.bottle += s.got.length; shown.score += s.pts; hud(); await sleep(420);
+      shown.got.bottle += s.got.length; shown.score += s.pts; hud(); await rest(420);
     }
     if (s.t === 'strike') {
       SND.roar(); setMood('angry'); say(`${LV().name} strikes back! Its weak spot is now ${K[s.weak].many}.`); shown.boss = { ...S.game.boss };
-      if (!calm()) { $('bossPic').animate([{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.12)', offset: .35 }, { transform: 'translateY(26px) scale(1.25)', offset: .55 }, { transform: 'none' }], { duration: 620, easing: 'ease-in-out' }); await sleep(330); if (mine !== epoch) return false; quake(); }
+      if (!calm()) { $('bossPic').animate([{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.12)', offset: .35 }, { transform: 'translateY(26px) scale(1.25)', offset: .55 }, { transform: 'none' }], { duration: 620, easing: 'ease-in-out' }); await rest(330); if (mine !== epoch) return false; quake(); }
       s.nets.forEach(i => { ground(i, cells[i].sn, 0, 1); splash(i, T.col.net, 7); });
       s.sand.forEach(q => { ground(q.i, q.n, 0, 0); splash(q.i, T.col.sand, 7); });
       s.rocks.forEach(q => { const e = pcs.get(q.id); pcs.delete(q.id); e?.remove(); ground(q.i, cells[q.i].sn, 1, 0); splash(q.i, T.col.rock, 9); });
-      hud(); setMood('smug', 1300); await sleep(380);
+      hud(); setMood('smug', 1300); await rest(380);
     }
     if (s.t === 'shuffle') {
       say(T.stir); SND.tide();
       s.at.forEach(q => { const e = pcs.get(q.id), from = e.style.transform; pc({ id: q.id, k: q.k, s: 0 }, q.i); if (!calm()) e.animate([{ transform: from }, { transform: e.style.transform }], { duration: 620, easing: 'ease-in-out' }); });
-      await sleep(700);
+      await rest(700);
     }
   }
   return mine === epoch;
@@ -597,7 +604,8 @@ async function playOut(st, lv, r, mine, first) {
   // The result is saved before it is shown, so closing the app half way through a cascade loses nothing
   let end = null, before = null;
   if (st.over === 'won') {
-    before = S.best[lv.id] || null; const fin = E.finale(st), stars = E.stars(lv, st.score);
+    before = S.best[lv.id] || null; due = { g: st }; for (const p in E.POWER) due[p] = st.charge[p] >= E.POWER[p].need;
+    const fin = E.finale(st), stars = E.stars(lv, st.score);
     S.best[lv.id] = { score: Math.max(st.score, before?.score || 0), stars: Math.max(stars, before?.stars || 0) }; S.wins++;
     end = { fin, stars };
   }
@@ -606,8 +614,8 @@ async function playOut(st, lv, r, mine, first) {
   if (first) await first();
   if (mine !== epoch || !await play(r.steps, mine)) return;
   if (hp >= 0) { if (st.over === 'won') setMood('sleep'); else if (shown.got.boss === hp && !moodT) setMood('smug', 1100); }
-  if (end) { say('Every goal reached!'); nook('hop'); await sleep(350); if (mine !== epoch || !await play(end.fin, mine)) return; }
-  sync(); hud(); drawPowers();
+  if (end) { say('Every goal reached!'); nook('hop'); await sleep(350); if (mine !== epoch || !await play(end.fin, mine, end.fin.some(s => s.t === 'power') ? .55 : 1)) return; }   // more to see, so it goes by faster
+  due = {}; sync(); hud(); drawPowers();
   if (st.over === 'won') { await sleep(400); if (mine !== epoch) return; S.game = null; return celebrate(lv, st.score, end.stars, before); }
   if (st.over === 'lost') { const list = E.left(st, lv); await sleep(350); if (mine !== epoch) return; S.game = null; return lost(lv, list); }
   if (saveFailed) say('This device is not letting the game save.');
@@ -708,7 +716,7 @@ $('rBoard').innerHTML = world ? rule(Art.hole(), 'Black hole', 'After every move
   : rule(Art.sand(1), 'Sand', 'Clear the piece on it. Dark sand takes two washes.') + rule(Art.piece({ b: 1 }), 'Bottle', 'Clear what is under it until it reaches the pale shore line.') + rule(Art.rock(1), 'Barnacle', 'Make a line right beside it, or hit it with a special. A crowded one takes two knocks.') + rule(Art.kelp(), 'Kelp', 'Holds a piece still. Use that piece in a line to tear it off.');
 }
 drawRules();
-$('rPowers').innerHTML = Object.entries(PNAME).map(([p, [a, b]]) => `<div class="rule"><span class="rp" style="--pc:${p === 'swim' ? '#6fe0ff' : '#ffd257'}">${$('p-' + p).querySelector('svg').outerHTML}</span><span><b>${a}</b>${b[0].toUpperCase() + b.slice(1)}.</span></div>`).join('') + '<p>Clearing pieces fills them. Tap one when it glows: it changes the board at once and does not use a move.</p>';
+$('rPowers').innerHTML = Object.entries(PNAME).map(([p, [a, b]]) => `<div class="rule"><span class="rp" style="--pc:${p === 'swim' ? '#6fe0ff' : '#ffd257'}">${$('p-' + p).querySelector('svg').outerHTML}</span><span><b>${a}</b>${b[0].toUpperCase() + b.slice(1)}.</span></div>`).join('') + '<p>Clearing pieces fills them. Tap one when it glows: it changes the board at once and does not use a move. One that is still full when you win goes off by itself, for more points.</p>';
 function tab(t) { document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('tab-' + b.dataset.tab).hidden = !on; }); }
 function openMenu(t = 'play') {
   $('levelPart').hidden = screen !== 'play' || !S.game || busy; $('restartAsk').hidden = $('resetAsk').hidden = true; $('restart').hidden = $('reset').hidden = false;

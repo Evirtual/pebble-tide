@@ -370,9 +370,7 @@ function ripRow(st) {   // the row worth most to the goals; on a tie, the lower 
   }
   return at;
 }
-function usePower(st, lv, p) {
-  const steps = [];
-  if (st.over || !POWER[p] || st.charge[p] < POWER[p].need) return { ok: false, steps };
+function firePower(st, p, steps) {
   if (p === 'swim') {
     const spots = st.c.flatMap((c, i) => plain(c) ? [i] : []), at = [];
     const apart = i => at.every(j => { const [a, b] = xy(st, i), [c, d] = xy(st, j); return Math.abs(a - c) + Math.abs(b - d) > 2; });
@@ -380,7 +378,7 @@ function usePower(st, lv, p) {
       const pool = spots.filter(i => !at.includes(i));
       while (at.length < POWER.swim.n && pool.length) { const i = pool.splice(Math.floor(rnd(st) * pool.length), 1)[0]; if (!strict || apart(i)) at.push(i); }
     }
-    if (!at.length) return { ok: false, steps };
+    if (!at.length) return false;
     at.forEach(i => { st.c[i].p.s = 'o'; });
     steps.push({ t: 'drift', at: at.map(i => ({ i, id: st.c[i].p.i, k: st.c[i].p.k, s: 'o' })) });
   } else {
@@ -390,6 +388,11 @@ function usePower(st, lv, p) {
     C.finish(steps); settle(st, steps, 1);
   }
   st.charge[p] = 0;
+  return true;
+}
+function usePower(st, lv, p) {
+  const steps = [];
+  if (st.over || !POWER[p] || st.charge[p] < POWER[p].need || !firePower(st, p, steps)) return { ok: false, steps };
   if (met(st, lv)) st.over = 'won';
   else if (!moves(st).length) shuffle(st, steps);
   return { ok: true, steps };
@@ -414,9 +417,16 @@ function swap(st, lv, a, b) {
   if (st.charge) for (const p in POWER) st.charge[p] = Math.min(POWER[p].need, st.charge[p] + n);
   return { ok: true, steps, chain };
 }
-// Spring tide: every move left over turns a piece into a tide, then every special on the board goes
+// Spring tide: a helper that is full goes off by itself, every move left over turns a piece into a tide, then every special on
+// the board goes. The bubbles come first: the wave sets off those in its row, the others burst together with the tides. The other
+// way round they are worth 15 to 25% less.
+// Nothing cleared here fills a helper again.
 function finale(st) {
   const steps = [];
+  for (const p of ['swim', 'gold']) {
+    if (!(st.charge?.[p] >= POWER[p].need)) continue;
+    const now = []; if (firePower(st, p, now)) steps.push({ t: 'power', p }, ...now);
+  }
   const spots = st.c.flatMap((c, i) => plain(c) ? [i] : []), turned = [];
   while (st.moves > 0) {
     st.moves--; st.score += PTS.move;
@@ -431,6 +441,7 @@ function finale(st) {
     const C = clearing(st, 1); sp.forEach(C.hit); C.finish(steps);
     settle(st, steps, 1);
   }
+  if (['power', 'turn'].includes(steps[0]?.t)) steps[0].open = true;
   return steps;
 }
 
