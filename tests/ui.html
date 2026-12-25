@@ -29,6 +29,8 @@ async function open(w, h, saved = null, fast = true) {
 }
 const click = async e => { ok(e, 'nothing to click'); ok(!e.disabled && rect(e).width > 0, 'can be clicked: ' + (e.id || e.className)); e.click(); await sleep(15); };
 const idle = async () => { for (let i = 0; i < 400 && P().busy && $('cel').hidden && !$('card').open; i++) await sleep(10); };
+// the level is on the screen and every piece has dropped into its place, however late the computer draws
+const landed = async () => { for (let i = 0; i < 400 && P().screen !== 'play'; i++) await sleep(10); await Promise.all(qa('#board .pc').flatMap(e => e.getAnimations()).map(a => a.finished.catch(() => {}))); };
 const at = i => { const b = rect($('board')), g = game(), c = b.width / g.W; return [b.left + (i % g.W + .5) * c, b.top + (Math.floor(i / g.W) + .5) * c, c]; };
 const ptr = (t, x, y) => $('board').dispatchEvent(new W.PointerEvent(t, { bubbles: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0 }));
 async function slide(a, b) { const [x, y] = at(a), [X, Y] = at(b); ptr('pointerdown', x, y); ptr('pointermove', x + (X - x) * .6, y + (Y - y) * .6); ptr('pointerup', x + (X - x) * .6, y + (Y - y) * .6); await idle(); }
@@ -89,7 +91,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
   await t('with motion on, moves, cascades and specials play out and end in the right places', async () => {
     await open(412, 883, null, false); P().begin(16, 7); await sleep(700); const g = game(); g.c[11].p.s = 'h'; g.c[12].p.s = 'o'; P().sync(); slide(11, 12); await sleep(420);
     ok(W.matchMedia('(prefers-reduced-motion: reduce)').matches || P().bits > 0, 'waves and drops are drawn'); for (let i = 0; i < 1200 && P().busy; i++) await sleep(10);
-    ok(!P().busy, 'finished'); await sleep(400); same('after the combo'); ok(P().heard.includes('tide') && P().heard.includes('rock'), 'sounds');
+    ok(!P().busy, 'finished'); same('after the combo'); ok(P().heard.includes('tide') && P().heard.includes('rock'), 'sounds');
   });
   await t('every level: opens, fits its board, shows its goals, and plays five moves in step with the game', async () => {
     await open(412, 883, st({ best: won(19) }));
@@ -108,10 +110,20 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     await open(412, 883); P().begin(2, 5); game().moves = 1; const m = best(); await P().tryMove(m.a, m.b); ok($('card').open && $('cTitle').textContent === 'Out of moves', 'card'); ok(/Clear \d+ shells/.test($('cGoals').textContent), 'what was left'); eq(P().S.wins, 0, 'not a win'); ok(!P().S.best[2], 'nothing recorded');
     await click($('cYes')); eq(game().moves, P().LEVELS[1].moves, 'all moves back'); same('again');
   });
-  await t('a reload carries on in the middle of a level', async () => { await open(412, 883); P().begin(3, 8); for (let i = 0; i < 2; i++) { const m = best(); await P().tryMove(m.a, m.b); } const was = JSON.stringify(game()); await open(412, 883, localStorage.getItem(KEY)); await sleep(1100); eq(P().screen, 'play', 'screen'); eq(JSON.stringify(game()), was, 'the same game'); same('reloaded'); });
+  await t('a reload carries on in the middle of a level', async () => { await open(412, 883); P().begin(3, 8); for (let i = 0; i < 2; i++) { const m = best(); await P().tryMove(m.a, m.b); } const was = JSON.stringify(game()); await open(412, 883, localStorage.getItem(KEY)); await landed(); eq(P().screen, 'play', 'screen'); eq(JSON.stringify(game()), was, 'the same game'); same('reloaded'); });
   await t('a game saved before this version, with more moves and no stones, still carries on', async () => { await open(412, 883); P().begin(10, 8); const o = JSON.parse(JSON.stringify(P().S)); o.game.moves = 32; delete o.game.goal; await open(412, 883, o); await sleep(1100); eq(P().screen, 'play', 'screen'); eq(game().moves, 32, 'moves kept'); const m = best(); await P().tryMove(m.a, m.b); eq(game().moves, 31, 'plays on'); ok(game().goal.sand, 'knows its goal'); });
   await t('a box of four makes a skipping stone, with motion on it hops and all ends in place', async () => {
-    await open(412, 883, null, false); P().begin(17, 7); await sleep(700); const g = game(); g.c[11].p.s = 'k'; g.c[12].p.s = 'k'; P().sync(); await P().tryMove(11, 12); ok(!P().busy, 'finished'); await sleep(500); same('after the hops'); ok(P().heard.includes('skip'), 'sound'); ok(!qa('#app > img').length, 'no stone left hanging');
+    await open(412, 883, null, false); P().begin(17, 7); await sleep(700); const g = game(); g.c[11].p.s = 'k'; g.c[12].p.s = 'k'; P().sync(); await P().tryMove(11, 12); ok(!P().busy, 'finished'); same('after the hops'); ok(P().heard.includes('skip'), 'sound'); ok(!qa('#app > .hop').length, 'no stone left hanging');
+  });
+  await t('a phone that draws late: when a move is over, nothing of it is left on the board', async () => {
+    // the slowest phone there is: every animation stands still at its start, while the game's own timers go on
+    for (const [a, b] of [['h', 'o'], ['k', 'k'], ['h', 'v'], [0, 0]]) {
+      await open(412, 883, null, false); P().begin(a === 'k' ? 17 : 16, 7); await sleep(50); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches, pr = W.Element.prototype, was = pr.animate; let held = 0, hops = 0;
+      pr.animate = function (...x) { const an = was.apply(this, x); an.pause(); held++; if (this.matches('#app > .hop')) hops++; return an; };
+      const sea = qa('#mapIn .life').length; const m = best(), i = a ? 11 : m.a, j = a ? 12 : m.b; if (a) { game().c[11].p.s = a; game().c[12].p.s = b; P().sync(); }
+      await P().tryMove(i, j); const w = `${a || 'plain'} + ${b || 'plain'}`; ok(!P().busy && game().used === 1, w + ': the move is played'); ok(calm || held > 5 && (a !== 'k' || hops), w + ': animations were held'); same(w); ok(!qa('#app > .hop').length, w + ': no stone left hanging'); ok($('nook') && sea > 5 && qa('#mapIn .life').length === sea, w + ': Nook and the animals of the map are still there');
+    }
+    if (!W.matchMedia('(prefers-reduced-motion: reduce)').matches) { game().charge.swim = 70; P().hud(); let seen = 0; const was = W.Element.prototype.animate; W.Element.prototype.animate = function (...x) { if (this.matches('#app > .drift')) seen++; return was.apply(this, x); }; await P().power('swim'); ok(seen, 'bubbles rose'); same('Bubble drift'); ok(!qa('#app > .drift').length, 'no bubble left hanging'); }
   });
   await t('a boss: every hit is on the health bar, it strikes, its weak spot moves, and beating it opens the next water', async () => {
     await open(412, 883, st({ best: won(5), openTo: 0 })); eq(q('.lvl.now').dataset.id, '101', 'the boss is next'); ok(q('.lvl[data-id="6"]').matches('.lock'), 'level 6 waits');
@@ -153,7 +165,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
   });
   await t('black holes: with motion on the pieces turn and end in place; a reload in space carries on', async () => {
     await open(412, 883, null, false); P().begin(22, 7); await sleep(600); eq(qa('#board .pit').length, 2, 'two holes'); for (let i = 0; i < 2; i++) { const m = best(); await P().tryMove(m.a, m.b); } await sleep(500); same('after turning'); ok(P().heard.includes('spin'), 'sound');
-    const used = game().used; await open(412, 883, localStorage.getItem(KEY)); await sleep(1100); eq(P().screen, 'play', 'screen'); eq(game().used, used, 'the same game'); same('after a reload');
+    const used = game().used; await open(412, 883, localStorage.getItem(KEY)); await landed(); eq(P().screen, 'play', 'screen'); eq(game().used, used, 'the same game'); same('after a reload');
     P().begin(10, 7); same('back to a sea level'); eq(qa('#board .pit').length, 0, 'no holes'); ok(/Wash away .* sand/.test($('goals').textContent + qa('#goals .goal').map(e => e.getAttribute('aria-label')).join()), 'sea words');
   });
   await t('nothing shows through the header: signs fade away whole, dots leave room for stars, the panel is not shaded', async () => {

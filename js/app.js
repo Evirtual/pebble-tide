@@ -319,6 +319,8 @@ function sync() {   // the screen is made to match the game exactly
   const live = new Set();
   S.game.c.forEach((c, i) => { if (c.h) return; ground(i, c.sand, c.rock, c.net); if (c.p) { live.add(c.p.i); const e = pc(c.p, i); e.getAnimations().forEach(a => a.cancel()); } });
   for (const [id, e] of pcs) if (!live.has(id)) { e.remove(); pcs.delete(id); }
+  // on a phone that draws late, the timers can be done before what they started: nothing of the move may still fade or fly over the finished board
+  const now = new Set(pcs.values()); $('board').querySelectorAll('.pc').forEach(e => now.has(e) || e.remove()); $('app').querySelectorAll(':scope>.hop,:scope>.drift').forEach(e => e.remove());
   shown = tally(S.game);
 }
 const tally = st => ({ score: st.score, moves: st.moves, got: structuredClone(st.got), boss: st.boss && { ...st.boss } });
@@ -488,7 +490,7 @@ async function play(steps, mine) {
         if (q.f === 'k' && q.to.length) {   // the stone hops from place to place, with a ring on the water at each
           const hop = q.to.length > 3 ? 110 : 190; SND.skip(q.to.length); let fromX = px, fromY = py; const path = [{ transform: `translate(${px - c / 2}px,${py - c / 2}px)`, offset: 0 }];
           q.to.forEach((t, n) => { const [X, Y] = centre(t), N = q.to.length; path.push({ transform: `translate(${(fromX + X) / 2 - c / 2}px,${Math.min(fromY, Y) - c * 1.3}px) rotate(${(n + .5) * 200}deg) scale(1.15)`, offset: (n + .5) / N, easing: 'ease-in' }, { transform: `translate(${X - c / 2}px,${Y - c / 2}px) rotate(${(n + 1) * 200}deg)`, offset: (n + 1) / N, easing: 'ease-out' }); add({ t: 'ring', x: X, y: Y, R: c * .95, w: c * .22, col: '#e9fdff', life: .45, age: -(n + 1) * hop / 1000 }); delay.set(t, (n + 1) * hop - 60); fromX = X; fromY = Y; });
-          if (!calm()) { const im = new Image(); im.src = Art.stone(); im.style.cssText = `position:absolute;left:0;top:0;width:${c}px;height:${c}px;z-index:8`; $('app').append(im); im.animate(path, { duration: hop * q.to.length }).onfinish = () => im.remove(); }
+          if (!calm()) { const im = new Image(); im.className = 'hop'; im.src = Art.stone(); im.style.cssText = `position:absolute;left:0;top:0;width:${c}px;height:${c}px;z-index:8`; $('app').append(im); im.animate(path, { duration: hop * q.to.length }).onfinish = () => im.remove(); }
           wait = Math.max(wait, hop * q.to.length);
         }
         if (q.f === 'rip') {   // Rip current: a wave rolls along the row from the left; what it takes tumbles up and floats away
