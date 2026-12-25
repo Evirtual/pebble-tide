@@ -13,16 +13,16 @@ AREAS.forEach(a => { a.world ||= 0; });
 // Each area ends with a boss. Every piece cleared hits it; its weak kind hits three times as hard. It strikes every few moves.
 const BOSSES = [
   { name: 'Big Puff', kinds: [0, 1, 2, 4], moves: 16, goal: { boss: 320 }, stars: [18000, 26250], boss: { every: 4, strike: { net: 2 } },
-    tip: 'Every piece hurts the boss. Its weak spot hurts three times as much.',
+    tip: 'Every piece hurts Big Puff. Its weak spot hurts three times as much.',
     map: ['#.....#', '.......', '.......', '.......', '.......', '#.....#'] },
   { name: 'Duke Ray', kinds: [0, 1, 2, 3, 4], moves: 18, goal: { boss: 420 }, stars: [17250, 22000], boss: { every: 3, strike: { sand: 4 } },
-    tip: 'Sand shields the boss. Wash it away before it piles up.',
+    tip: 'Sand shields Duke Ray. Wash it away before it piles up.',
     map: ['........', '........', '...ss...', '...ss...', '........', '#......#'] },
   { name: 'Baron Ink', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 540 }, stars: [18750, 23000], boss: { every: 3, strike: { rock: 2 } },
     tip: 'The Baron throws barnacles. Knock them off or they pile up.',
     map: ['##....##', '........', '........', '........', '........', '........'] },
   { name: 'Old Lanternjaw', kinds: [0, 1, 2, 3, 4], moves: 24, goal: { boss: 680 }, stars: [25500, 29500], boss: { every: 3, strike: { rock: 1, net: 1, sand: 2 } },
-    tip: 'The last boss uses every trick. Save your powers for it.',
+    tip: 'Old Lanternjaw uses every trick. Save your powers for it.',
     map: ['#......#', '........', '...rr...', '........', '........', '#......#'] },
   { name: 'Grumblemoon', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 560 }, stars: [17500, 20750], boss: { every: 3, strike: { net: 2, rock: 1 } },
     tip: 'Let the black hole carry its weak spot into your lines.',
@@ -111,7 +111,7 @@ const LEVELS = [
     map: ['#.....#', '..n.n..', '.......', '.s.o.s.', '.s...s.', '.ss.ss.', '.SSSSS.', '##...##'] },
 ];
 LEVELS.forEach((l, i) => { l.id = i + 1; l.area = Math.floor(i / 5); l.label = `Level ${l.id}`; });
-BOSSES.forEach((l, i) => { l.id = 101 + i; l.area = i; l.label = 'Boss'; LEVELS.splice(5 + i * 6, 0, l); });   // own ids, so scores saved before there were bosses stay right
+BOSSES.forEach((l, i) => { l.id = 101 + i; l.area = i; l.label = ''; LEVELS.splice(5 + i * 6, 0, l); });   // a boss goes by its name alone; own ids, so scores saved before there were bosses stay right
 const byId = id => LEVELS.find(l => l.id === id);
 root.AREAS = AREAS; root.LEVELS = LEVELS; root.byId = byId;
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

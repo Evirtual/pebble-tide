@@ -139,7 +139,7 @@ function drawMap() {
       b.className = 'lvl' + (l.boss ? ' boss' : '') + (ok ? '' : ' lock') + (l.id === now && ok && !best ? ' now' : ''); b.dataset.id = l.id;
       b.style.left = x + '%'; b.style.top = y - (l.boss ? 52 : 31) + 'px';
       b.innerHTML = `<span class="stone"${l.boss && best ? ' data-mood="sleep"' : ''}>${l.boss ? Ocean.boss(n) : l.id}</span><span class="st">${best ? [1, 2, 3].map(q => `<img src="${Art.star(q <= best.stars)}" alt="">`).join('') : ''}</span>`;
-      b.setAttribute('aria-label', `${l.label}, ${l.name}${best ? `, ${plural(best.stars, 'star')}` : ok ? '' : ', not open yet'}`);
+      b.setAttribute('aria-label', `${full(l)}${best ? `, ${plural(best.stars, 'star')}` : ok ? '' : ', not open yet'}`);
       b.onclick = () => { SND.tap(); ok ? askLevel(l.id) : lockedNote(l.id); };
       tr.append(b);
       if (l.id === stand) { const d = el('', Ocean.own(Art.nook())); d.id = 'sub'; d.style.left = x + '%'; d.style.top = y + 'px'; tr.append(d); }
@@ -226,7 +226,7 @@ const HEART = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www
 const GOAL = {
   score: g => [Art.score(), `Score ${num(g.n)} points`], sand: g => [Art.sand(1), T.sand(g.n)],
   rock: g => [Art.rock(1), T.rock(g.n)], bottle: g => [Art.piece({ b: 1 }), `Bring ${plural(g.n, 'bottle')} ashore`],
-  boss: g => [HEART, `Take ${num(g.n)} health from the boss`],
+  boss: (g, lv) => [HEART, `Take ${num(g.n)} health from ${lv.name}`],
   k: g => [Art.piece({ k: g.k, s: 0 }), `Clear ${num(g.n)} ${K[g.k].many}`],
 };
 const starRow = n => [1, 2, 3].map(q => `<img class="${q <= n ? 'on' : ''}" src="${Art.star(q <= n)}" alt="">`).join('');
@@ -245,17 +245,18 @@ function card({ kick, head, scene, at: place, stars = -1, goals = '', note = '',
 const shut = fn => () => { const f = fn(); $('card').close(); f && f(); };
 $('cYes').onclick = shut(() => cardYes); $('cNo').onclick = shut(() => cardNo);
 $('card').addEventListener('cancel', e => { e.preventDefault(); shut(() => cardNo)(); });
-const goalLines = (lv, list = E.goals(lv)) => list.map(g => { const [src, t] = GOAL[g.t](g); return `<div class="gline"><img src="${src}" alt=""><span>${t}</span></div>`; }).join('');
+const goalLines = (lv, list = E.goals(lv)) => list.map(g => { const [src, t] = GOAL[g.t](g, lv); return `<div class="gline"><img src="${src}" alt=""><span>${t}</span></div>`; }).join('');
 function askLevel(id) {
   const lv = byId(id), best = S.best[id], g = S.game, mine = g && g.lv === id && g.used > 0;
-  card({ kick: lv.boss ? `Boss of ${AREAS[lv.area].name}` : lv.label, head: lv.name, stars: best ? best.stars : 0, goals: goalLines(lv),
+  card({ kick: lv.boss ? AREAS[lv.area].name : lv.label, head: lv.name, stars: best ? best.stars : 0, goals: goalLines(lv),
     scene: lv.boss ? Ocean.boss(lv.area) : Ocean.preview(lv), at: lv.area,
     note: mine ? `You are part way through, with ${plural(g.moves, 'move')} left.` : `${lv.moves} moves.${best ? ` Your best is ${num(best.score)}.` : ''}${g && g.used > 0 ? ` This ends your unfinished game on ${called(byId(g.lv))}.` : ''}`,
     yes: mine ? 'Carry on' : lv.boss ? 'Battle' : 'Play', no: mine ? 'Start again' : 'Close',
     onYes: () => mine ? enter() : begin(id), onNo: mine ? () => begin(id) : null });
 }
+const full = lv => lv.boss ? lv.name : `${lv.label}, ${lv.name}`;
 const called = lv => lv.boss ? lv.name : `level ${lv.id}`;
-function lockedNote(id) { const p = before(id); card({ kick: byId(id).label, head: 'Not open yet', scene: `<div class="who">${Ocean.own(Art.nook())}</div>`, at: area(id), note: `${p.boss ? 'Beat' : 'Clear'} ${called(p)} to open this one.`, yes: 'OK' }); }
+function lockedNote(id) { const p = before(id); card({ kick: byId(id).label || byId(id).name, head: 'Not open yet', scene: `<div class="who">${Ocean.own(Art.nook())}</div>`, at: area(id), note: `${p.boss ? 'Beat' : 'Clear'} ${called(p)} to open this one.`, yes: 'OK' }); }
 
 // ---------- a level ----------
 let told = {}, toldStone = false, pits = new Map(), shown = null, pcs = new Map(), cells = [], sel = -1, cur = 0, talkT = 0;
@@ -331,12 +332,12 @@ function hud(first) {
   $('vScore').textContent = num(shown.score);
   if (first) {
     $('goalLbl').textContent = list.length > 1 ? 'Goals' : 'Goal'; $('goals').classList.toggle('many', list.length > 2);
-    $('goals').innerHTML = list.map(g => `<div class="goal"><img src="${GOAL[g.t](g)[0]}" alt=""><span></span></div>`).join('');
+    $('goals').innerHTML = list.map(g => `<div class="goal"><img src="${GOAL[g.t](g, lv)[0]}" alt=""><span></span></div>`).join('');
     ['bs1', 'bs2', 'bs3'].forEach(id => { $(id).dataset.on = ''; });
   }
-  [...$('goals').children].forEach((d, i) => { const g = list[i]; d.setAttribute('aria-label', `${GOAL[g.t](g)[1]}: ${g.left ? num(g.left) + ' to go' : 'done'}`); d.classList.toggle('ok', !g.left); set(d.lastChild, g.left ? num(g.left) : '\u2713'); });
+  [...$('goals').children].forEach((d, i) => { const g = list[i]; d.setAttribute('aria-label', `${GOAL[g.t](g, lv)[1]}: ${g.left ? num(g.left) + ' to go' : 'done'}`); d.classList.toggle('ok', !g.left); set(d.lastChild, g.left ? num(g.left) : '\u2713'); });
   if (shown.boss) {
-    const q = list.find(g => g.t === 'boss'); $('hp').firstChild.style.transform = `scaleX(${q.left / q.n})`; $('hp').setAttribute('aria-label', `Boss health: ${num(q.left)} of ${num(q.n)}`);
+    const q = list.find(g => g.t === 'boss'); $('hp').firstChild.style.transform = `scaleX(${q.left / q.n})`; $('hp').setAttribute('aria-label', `${lv.name}’s health: ${num(q.left)} of ${num(q.n)}`);
     if ($('weak').dataset.k !== String(shown.boss.weak)) { $('weak').dataset.k = shown.boss.weak; $('weak').innerHTML = `<img src="${Art.piece({ k: shown.boss.weak, s: 0 })}" alt="${K[shown.boss.weak].many}">`; if (!first) pop($('weak')); }
     set($('soon'), String(shown.boss.wait)); $('soon').parentNode.classList.toggle('soon', shown.boss.wait === 1);
   }
@@ -613,7 +614,7 @@ async function playOut(st, lv, r, mine, first) {
 }
 function lost(lv, list) {
   nook('sad'); SND.lose();
-  card({ kick: `${lv.label}, ${lv.name}`, head: 'Out of moves', scene: lv.boss ? `<div data-mood="smug" style="display:contents">${Ocean.boss(lv.area)}</div>` : `<div class="who sad">${Ocean.own(Art.nook())}</div>`, at: lv.area, goals: goalLines(lv, list.filter(g => g.left).map(g => ({ ...g, n: g.left }))),
+  card({ kick: full(lv), head: 'Out of moves', scene: lv.boss ? `<div data-mood="smug" style="display:contents">${Ocean.boss(lv.area)}</div>` : `<div class="who sad">${Ocean.own(Art.nook())}</div>`, at: lv.area, goals: goalLines(lv, list.filter(g => g.left).map(g => ({ ...g, n: g.left }))),
     note: 'That is what was still to do. Try as often as you like.', yes: 'Try again', no: 'Map', onYes: () => begin(lv.id), onNo: () => goMap(lv.id) });
 }
 
@@ -622,9 +623,9 @@ function celebrate(lv, score, stars, before) {
   const box = $('cel'), mine = ++epoch; stopNudge();
   $('celStars').innerHTML = starRow(stars); $('celStars').setAttribute('aria-label', plural(stars, 'star'));
   $('celTitle').textContent = lv.boss ? 'Victory!' : T.done;
-  $('celPlace').textContent = lv.boss ? `You beat ${lv.name}` : `${lv.label}, ${lv.name}`;
+  $('celPlace').textContent = lv.boss ? `You beat ${lv.name}` : full(lv);
   $('celSub').textContent = saveFailed ? 'This device is not letting the game save this.' : !before ? (stars < 3 ? `${num(lv.stars[stars - 1])} points earn ${stars === 1 ? 'a second' : 'the third'} star` : 'All three stars at the first go') : score > before.score ? `New best, was ${num(before.score)}` : `Your best is ${num(before.score)}`;
-  const next = after(lv.id), last = !next; $('celNext').textContent = last ? 'Play again' : worldOf(next.id) !== world ? 'To the gate' : next.boss ? 'To the boss' : 'Next level';
+  const next = after(lv.id), last = !next; $('celNext').textContent = last ? 'Play again' : worldOf(next.id) !== world ? 'To the gate' : next.boss ? 'Next' : 'Next level';
   box.hidden = false; box.classList.remove('in'); void box.offsetWidth; box.classList.add('in'); bar('#000000'); SND.win();
   [...Array(stars).keys()].forEach(n => setTimeout(() => mine === epoch && SND.star(n), calm() ? 0 : 650 + n * 350));
   const t0 = performance.now(), dur = calm() ? 0 : 1300;
