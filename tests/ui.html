@@ -171,6 +171,13 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       ok(!$('cel').hidden, id + ': won'); await sleep(100); eq(W.document.getAnimations().filter(a => !$('cel').contains(a.effect.target)).length, 0, id + ': nothing moves behind the celebration'); eq($('app').getClientRects().length, 0, id + ': the level is put away'); eq(css(q('.rays')).maskImage + W.getComputedStyle(q('.rays'), '::before').maskImage, 'nonenone', id + ': no mask over the turning rays');
       await click($('celMap')); ok($('app').getClientRects().length && rect($('map')).height > 300 && qa('.lvl').length, id + ': the map is back'); }
   });
+  await t('nothing works unseen: the level rests under the menu of a phone, splashes are drawn off the page', async () => {
+    await open(412, 915, st({ best: won(20) }), false); P().begin(17, 7); await sleep(900); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const going = () => W.document.getAnimations().filter(a => a.playState === 'running' && $('app').contains(a.effect.target)).length; if (!calm) ok(going() > 0, 'things move in the level');
+    await click($('menuBtn')); await sleep(50); eq(going(), 0, 'none under the menu'); await click($('menuClose')); await sleep(50); if (!calm) ok(going() > 0, 'they go on after it');
+    if (W.HTMLCanvasElement.prototype.transferControlToOffscreen) { let own = false; try { $('fx').getContext('2d'); } catch { own = true; } ok(own, 'the splashes have a thread of their own'); }
+    await open(1100, 900, st({ best: won(20) }), false); P().begin(17, 7); await sleep(900); await click($('menuBtn')); await sleep(50); if (!calm) ok(going() > 0, 'beside the panel of a wide window the level is seen, so it moves'); await click($('menuClose'));
+  });
   await t('with motion on, a win walks Nook to the next level before its card opens', async () => {
     await open(412, 883, null, false); P().begin(1, 9); await sleep(600); game().score = 9500; P().sync(); game().moves = 1; const m = best(); await P().tryMove(m.a, m.b); await click($('celNext')); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; ok(calm || $('sub').getAnimations().length && !$('card').open, 'on the way');
     for (let i = 0; i < 40 && !$('card').open; i++) await sleep(50); eq($('cKick').textContent, 'Level 2', 'arrived'); const n = rect($('sub')), s = rect(q('.lvl[data-id="2"]')); ok(Math.abs(n.left + n.right - s.left - s.right) < 3, 'over the level');
