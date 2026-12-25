@@ -183,6 +183,25 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     const used = game().used; await open(412, 883, localStorage.getItem(KEY)); await landed(); eq(P().screen, 'play', 'screen'); eq(game().used, used, 'the same game'); same('after a reload');
     P().begin(10, 7); same('back to a sea level'); eq(qa('#board .pit').length, 0, 'no holes'); ok(/Wash away .* sand/.test($('goals').textContent + qa('#goals .goal').map(e => e.getAttribute('aria-label')).join()), 'sea words');
   });
+  await t('space has its own pieces, words and effects, and the sea gets its own back', async () => {
+    const look = () => [...qa('#rSpecials img,#rBoard img')].map(i => i.src).join() + $('rSpecials').textContent + $('rCombos').textContent + $('rPowers').innerHTML + $('p-swim').innerHTML + $('p-swim').title + $('p-gold').innerHTML + $('p-gold').title;
+    await open(412, 919, st({ best: won(25), through: true })); P().begin(3, 7); const sea = look(); ok(/Bubble drift/.test(sea) && /Rip current/.test(sea) && /Skipping stone/.test(sea), 'the sea keeps its names');
+    P().begin(25, 7); const A = W.Art; eq($('p-swim').querySelector('span').textContent, 'Star seeds', 'power'); eq($('p-gold').querySelector('span').textContent, 'Solar wind', 'power'); ok(/^Star seeds: /.test($('p-swim').getAttribute('aria-label')), 'read aloud too');
+    for (const e of ['rSpecials', 'rCombos', 'rPowers', 'rBoard']) ok(!/\btides?\b|bubble|pearl|stone|wave|undefined/i.test($(e).textContent), 'no word of the sea in ' + e + ': ' + $(e).textContent);
+    ok(qa('#goals img').some(i => i.src === A.piece({ k: 2, s: 0 })), 'the goal shows the piece on the board'); same('space');
+    const over = q('#board .over img'), [, , c] = at(0); ok(rect(over).width > c * .9, 'frost goes round its whole piece');
+    // sizes and outlines, measured on the pictures themselves
+    const mask = async k => { const im = new W.Image(); im.src = A.piece({ k, s: 0 }); await im.decode(); const v = W.document.createElement('canvas'); v.width = v.height = 100; const x = v.getContext('2d'); x.drawImage(im, 0, 0, 100, 100); const d = x.getImageData(0, 0, 100, 100).data; return Array.from({ length: 10000 }, (_, i) => d[i * 4 + 3] > 150); };
+    const M = []; for (let k = 0; k < 6; k++) M.push(await mask(k));
+    M.forEach((m, k) => { const X = [], Y = []; m.forEach((on, i) => on && (X.push(i % 100), Y.push(Math.floor(i / 100)))); const w = Math.max(...X) - Math.min(...X) + 1, h = Math.max(...Y) - Math.min(...Y) + 1; ok(w <= 90 && h <= 86 && Math.max(w, h) >= 76, `piece ${k} is as large as a piece of the sea (${w} x ${h})`); });
+    for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) { let both = 0, any = 0; M[a].forEach((on, i) => { both += on && M[b][i]; any += on || M[b][i]; }); if (b < 5) ok(both / any < .82, `${a} and ${b} differ in outline (${(both / any).toFixed(2)})`); }
+    for (const w of [320, 360, 412]) { frame.style.width = w + 'px'; await sleep(60); await click($('rulesBtn')); lone($('menu'), 'space rules at ' + w); $('menu').close(); await sleep(30); }
+    P().begin(3, 7); eq(look(), sea, 'back in the sea everything is as it was');
+    // with motion on, both powers and every special play out and end in the right places
+    await open(412, 919, st({ best: won(25), through: true }), false); let seeds = 0, rings = 0; const was = W.Element.prototype.animate; W.Element.prototype.animate = function (...x) { if (this.matches('#app > .drift')) this.matches('.seed') ? seeds++ : rings++; return was.apply(this, x); };
+    P().begin(24, 7); await landed(); game().charge.swim = 70; game().charge.gold = 50; P().hud(); await P().power('swim'); if (!W.matchMedia('(prefers-reduced-motion: reduce)').matches) { eq(seeds, 3, 'three seeds'); eq(rings, 0, 'no bubbles'); } same('Star seeds'); await P().power('gold'); same('Solar wind');
+    for (const s of ['h', 'v', 'o', 'k', 'p']) { P().begin(24, 7); await landed(); const g = game(), m = best(), p = g.c[m.a].p; p.s = s; if (s === 'p') p.k = -1; P().sync(); const n = g.moves; await P().tryMove(m.a, m.b); eq(game().moves, n - 1, s + ' was played'); await landed(); same('special ' + s); eq(qa('#app > .hop,#app > .drift').length, 0, 'nothing left flying'); }
+  });
   await t('nothing shows through the header: signs fade away whole, dots leave room for stars, the panel is not shaded', async () => {
     for (const [id, a] of [[1, 'sea'], [22, 'space']]) {
       await open(412, 883); for (const l of P().LEVELS) P().S.best[l.id] = { score: 9000, stars: 2 }; P().S.through = true; P().goMap(id);

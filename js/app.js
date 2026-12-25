@@ -3,14 +3,25 @@ const E = Engine, KEY = 'pebbleTide3';
 // What things are called in each world. The rules are the same in both; space adds black holes
 const TALK = [
   { sand: n => `Wash away ${num(n)} sand`, rock: n => `Knock off ${plural(n, 'barnacle')}`, held: 'Kelp holds that piece. Put it in a line where it is.', beside: 'Make a line right beside a barnacle to knock it.', stir: 'No moves left, so the tide stirs the pool.',
-    words: ['', '', 'Splash!', 'Big wave!', 'Rip current!', 'Sea storm!'], bonus: 'Spring tide!', done: 'High tide!', col: { sand: '#efd395', rock: '#a79f9b', net: '#7bc95e' } },
+    words: ['', '', 'Splash!', 'Big wave!', 'Rip current!', 'Sea storm!'], bonus: 'Spring tide!', done: 'High tide!', col: { sand: '#efd395', rock: '#a79f9b', net: '#7bc95e' },
+    power: { swim: ['Bubble drift', 'three pieces turn into bubbles'], gold: ['Rip current', 'a wave washes away the row you need most'] }, hop: 'A skipping stone! Use it in a line to send it hopping.',
+    specials: [['Tide', 'Four in a row. Washes away a whole line, the way its waves run.'], ['Bubble', 'Two lines crossing in an L or a T. Bursts, falls, then bursts again.'], ['Skipping stone', 'Four in a box. Hops to three places, first to what your goal still needs.'], ['Black pearl', 'Five in a row. Swap it with a piece to clear every one of that kind.']],
+    combos: ['Two tides', 'Tide and bubble', 'Two bubbles', 'Two stones', 'Stone and tide or bubble', 'Pearl and another special', 'Two pearls'], carry: 'The stone',
+    fx: { ring: '#d6f8ff', drop: '#bff3ff', hop: '#e9fdff', front: ['#7fe3ff00', '#5ccdf2cc', '#f2feff'] } },
   { sand: n => `Blow away ${num(n)} moon dust`, rock: n => `Break ${plural(n, 'asteroid')}`, held: 'Frost holds that piece. Put it in a line where it is.', beside: 'Make a line right beside an asteroid to break it.', stir: 'No moves left, so the stars stir the board.',
-    words: ['', '', 'Zoom!', 'Lift-off!', 'Big bang!', 'Supernova!'], bonus: 'Meteor shower!', done: 'Moon tide!', col: { sand: '#c9c5ea', rock: '#a08a84', net: '#d9f3ff' } },
+    words: ['', '', 'Zoom!', 'Lift-off!', 'Big bang!', 'Supernova!'], bonus: 'Meteor shower!', done: 'Moon tide!', col: { sand: '#d3d0d8', rock: '#a08a84', net: '#d9f3ff' },
+    power: { swim: ['Star seeds', 'three pieces turn into novas'], gold: ['Solar wind', 'a gust blows away the row you need most'] }, hop: 'A saucer! Use it in a line to send it hopping.',
+    specials: [['Beam', 'Four in a row. Clears a whole line, the way its arrows point.'], ['Nova', 'Two lines crossing in an L or a T. Bursts, falls, then bursts again.'], ['Saucer', 'Four in a box. Hops to three places, first to what your goal still needs.'], ['Wishing star', 'Five in a row. Swap it with a piece to clear every one of that kind.']],
+    combos: ['Two beams', 'Beam and nova', 'Two novas', 'Two saucers', 'Saucer and beam or nova', 'Wishing star and another special', 'Two wishing stars'], carry: 'The saucer',
+    fx: { ring: '#ffe9a8', drop: '#ffd98a', hop: '#ffe9a8', front: ['#ffb84d00', '#ffcf6bcc', '#fffbe6'] } },
 ];
 let world = 0, K = Art.world(0), T = TALK[0];
 const TEST = new URLSearchParams(location.search).has('test');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = id => document.getElementById(id);
+const POWPIC = [Object.fromEntries(['swim', 'gold'].map(p => [p, $('p-' + p).querySelector('svg').outerHTML])), {   // the pictures on the two powers, in the sea and in space
+  swim: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="#6fe0ff" stroke="#6fe0ff" stroke-width="1.4" stroke-linejoin="round"><path d="M8 9Q9.08 13.92 14 15Q9.08 16.08 8 21Q6.92 16.08 2 15Q6.92 13.92 8 9Z"/><path d="M17.5 5.4Q18.328 9.172 22.1 10Q18.328 10.828 17.5 14.6Q16.672 10.828 12.9 10Q16.672 9.172 17.5 5.4Z"/><path d="M9 1.7999999999999998Q9.54 4.26 12 4.8Q9.54 5.34 9 7.8Q8.46 5.34 6 4.8Q8.46 4.26 9 1.7999999999999998Z"/></svg>',
+  gold: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#ffd257" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.500 6.500a5.500 5.500 0 0 1 0 11z" fill="#ffd257"/><path d="M11 12h10.500M18.300 8.600l3.400 3.400-3.400 3.400M9.500 4.500q3-1.800 6 0t5 .3M9.500 19.500q3-1.800 6 0t5 .3"/></svg>' }];
 const el = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
 const num = n => Math.round(n).toLocaleString('en-US');
 const plural = (n, one, many = one + 's') => `${num(n)} ${n === 1 ? one : many}`;
@@ -113,6 +124,7 @@ const topColour = () => getComputedStyle(document.querySelector('.top')).getProp
 function dress(w) {   // the pieces, the words and Nook's clothes of a world
   if (w === world) return;
   world = w; K = Art.world(w); T = TALK[w]; $('nook').innerHTML = Art.nook(); drawRules(); drawSky();
+  for (const p in T.power) { const b = $('p-' + p); b.querySelector('svg').outerHTML = POWPIC[w][p]; b.querySelector('span').textContent = T.power[p][0]; b.title = `${T.power[p][0]} (${p === 'swim' ? 1 : 2})`; }
 }
 function drawSky() { $('sky').innerHTML = world ? Ocean.art.nebula + Ocean.art.stars : ''; $('sky').querySelectorAll('svg').forEach(s => s.setAttribute('preserveAspectRatio', 'xMidYMid slice')); }
 function look(a) { dress(AREAS[a].world); document.documentElement.dataset.area = a; tintTop(''); bar(topColour()); }
@@ -354,22 +366,21 @@ function hud(first) {
 }
 
 // ---------- helpers: filled by clearing pieces, then one tap changes the board, without spending a move ----------
-const PNAME = { swim: ['Bubble drift', 'three pieces turn into bubbles'], gold: ['Rip current', 'a wave washes away the row you need most'] };
 let due = {};   // helpers that will go off by themselves at the end of a won level: they glow until their turn comes
 function drawPowers() {
   const g = S.game; if (!g) return;
   for (const p in E.POWER) {
     const b = $('p-' + p), q = due.g === g && due[p] ? 1 : Math.min(1, g.charge[p] / E.POWER[p].need), full = q >= 1;
     b.classList.toggle('ready', full); b.style.setProperty('--v', Math.round(q * 100));
-    b.setAttribute('aria-label', `${PNAME[p][0]}: ${PNAME[p][1]}. ${full ? 'Ready' : Math.floor(q * 100) + '% full'}`);
+    b.setAttribute('aria-label', `${T.power[p][0]}: ${T.power[p][1]}. ${full ? 'Ready' : Math.floor(q * 100) + '% full'}`);
   }
 }
 async function power(p) {
   const g = S.game; if (!g || screen !== 'play' || g.over || busy) return;
   const lv = LV(), mine = epoch, r = E.usePower(g, lv, p);
-  if (!r.ok) { SND.nope(); say(`${PNAME[p][0]} fills up as you clear pieces. ${num(Math.max(0, E.POWER[p].need - g.charge[p]))} to go.`); return; }
+  if (!r.ok) { SND.nope(); say(`${T.power[p][0]} fills up as you clear pieces. ${num(Math.max(0, E.POWER[p].need - g.charge[p]))} to go.`); return; }
   busy = true; $('play').classList.add('moving'); pick(-1); stopNudge(); told[p] = 0;
-  SND.power(); nook('hop'); say(`${PNAME[p][0]}: ${PNAME[p][1]}.`); drawPowers(); pop($('p-' + p));
+  SND.power(); nook('hop'); say(`${T.power[p][0]}: ${T.power[p][1]}.`); drawPowers(); pop($('p-' + p));
   await playOut(g, lv, r, mine);
 }
 for (const p in E.POWER) $('p-' + p).onclick = () => power(p);
@@ -406,12 +417,23 @@ function frame(now) {
     if (b.t === 'd') { b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; cx.fillStyle = b.col; cx.beginPath(); cx.arc(b.x, b.y, b.r, 0, 7); cx.fill(); }
     if (b.t === 'ring') { cx.strokeStyle = b.col; cx.lineWidth = b.w * (1 - q) + 1; cx.beginPath(); cx.arc(b.x, b.y, b.R * (1 - (1 - q) ** 3), 0, 7); cx.stroke(); }
     if (b.t === 'beam') { const p = Math.min(1, q * 2.6); cx.lineCap = 'round'; for (const [w, c] of [[9, b.col], [3, '#fff']]) { cx.strokeStyle = c; cx.lineWidth = w * (1 - q * .7); cx.beginPath(); cx.moveTo(b.x, b.y); cx.quadraticCurveTo((b.x + b.X) / 2 + b.bend, (b.y + b.Y) / 2 - b.bend, b.x + (b.X - b.x) * p, b.y + (b.Y - b.y) * p); cx.stroke(); } }
+    if (b.t === 'gust') {   // solar wind: streaks of light blow along the row, each at its own pace
+      cx.lineCap = 'round';
+      for (let n = 0; n < 11; n++) {
+        const v = .75 + (n * 7 % 11) / 22, head = b.x + b.W * Math.min(1.1, q * 1.45 * v), len = b.c * (1.1 + n % 4 * .5), y = b.y + ((n * 5 % 11) / 10 - .5) * b.c * .9 + Math.sin(q * 7 + n) * b.c * .07, x0 = Math.max(b.x, head - len), x1 = Math.min(b.x + b.W, head); if (x1 <= x0) continue;
+        const g = cx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, '#ffb84d00'); g.addColorStop(1, n % 3 ? '#ffd76e' : '#fffbe6'); cx.strokeStyle = g; cx.lineWidth = b.c * (n % 3 ? .09 : .14); cx.beginPath(); cx.moveTo(x0, y); cx.lineTo(x1, y); cx.stroke();
+      }
+    }
     if (b.t === 'tide') {   // two wave fronts run out from the piece that started them
       cx.save(); cx.translate(b.x, b.y); if (b.v) cx.rotate(Math.PI / 2);
       const e = 1 - (1 - q) ** 2, h = b.c * .44;
       for (const [s, len] of [[-1, b.lo], [1, b.hi]]) {
         const L = len * e; if (L < 2) continue;
-        const g = cx.createLinearGradient(0, 0, s * L, 0); g.addColorStop(0, '#7fe3ff00'); g.addColorStop(.6, '#5ccdf2cc'); g.addColorStop(1, '#f2feff');
+        const g = cx.createLinearGradient(0, 0, s * L, 0); [0, .6, 1].forEach((p, i) => g.addColorStop(p, T.fx.front[i]));
+        if (b.beam) {   // in space: a straight beam with a pointed head
+          for (const [w, o] of [[.62, .45], [.26, 1]]) { cx.globalAlpha *= o; cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, -h * w); cx.lineTo(s * Math.max(0, L - h), -h * w); cx.lineTo(s * L, 0); cx.lineTo(s * Math.max(0, L - h), h * w); cx.lineTo(0, h * w); cx.closePath(); cx.fill(); cx.globalAlpha /= o; }
+          continue;
+        }
         cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, -h * .5);
         for (let x = 0; x <= L; x += 6) cx.lineTo(s * x, -h * (.55 + .45 * x / L) + Math.sin(x / 9 + b.age * 26) * h * .16);
         cx.arc(s * L, 0, h, -Math.PI / 2, Math.PI / 2, s < 0);
@@ -458,15 +480,15 @@ async function play(steps, mine, pace = 1) {
     if (mine !== epoch) return false;
     if (s.open) shout(T.bonus);
     if (s.t === 'power') {   // at the end of a won level a full helper goes off by itself
-      due[s.p] = false; SND.power(); nook('hop'); say(`${PNAME[s.p][0]}: one last time!`); drawPowers(); pop($('p-' + s.p)); await rest(260);
+      due[s.p] = false; SND.power(); nook('hop'); say(`${T.power[s.p][0]}: one last time!`); drawPowers(); pop($('p-' + s.p)); await rest(260);
     }
-    if (s.t === 'drift') {   // Bubble drift: bubbles rise from below the board, wobbling, and settle on their pieces
+    if (s.t === 'drift') {   // Bubble drift: bubbles rise from below the board, wobbling, and settle on their pieces. Star seeds float down from above it
       SND.bubble(); let last = 0;
-      const fr = $('fx').getBoundingClientRect(), bottom = $('board').getBoundingClientRect().bottom - fr.top;
+      const fr = $('fx').getBoundingClientRect(), br = $('board').getBoundingClientRect(), from = c => world ? br.top - fr.top - c * .7 : br.bottom - fr.top + c * .7;
       s.at.forEach((q, n) => {
         const [X, Y, c] = centre(q.i), d = n * 170, dur = 1050, land = calm() ? 0 : d + dur; last = Math.max(last, land);
         if (!calm()) {
-          const f = el('drift', ''), w = c * .86, x0 = X + (n - 1) * c * .9, y0 = bottom + c * .7; f.style.cssText = `width:${w}px;height:${w}px`; $('app').append(f);
+          const f = el(world ? 'drift seed' : 'drift', ''), w = c * .86, x0 = X + (n - 1) * c * .9, y0 = from(c); f.style.cssText = `width:${w}px;height:${w}px`; $('app').append(f);
           f.animate(Array.from({ length: 9 }, (_, k) => { const t = k / 8, e = 1 - (1 - t) ** 2, x = x0 + (X - x0) * e + Math.sin(t * Math.PI * 3) * c * .3 * (1 - t), y = y0 + (Y - y0) * e;
             return { transform: `translate(${x - w / 2}px,${y - w / 2}px) scale(${.55 + .45 * e})`, opacity: k ? 1 : 0 }; }), { duration: dur, delay: d, easing: 'linear', fill: 'backwards' }).onfinish = () => f.remove();
         }
@@ -474,7 +496,7 @@ async function play(steps, mine, pace = 1) {
           if (mine !== epoch || !S.game) return;
           const e = pc(q, q.i); if (calm()) return;
           e.animate([{ scale: .5 }, { scale: 1.3 }, { scale: 1 }], { duration: 340, easing: 'ease-out' });
-          add({ t: 'ring', x: X, y: Y, R: c * .9, w: c * .2, col: '#d6f8ff', life: .45 }); splash(q.i, '#bff3ff', 6); SND.made();
+          add({ t: 'ring', x: X, y: Y, R: c * .9, w: c * .2, col: T.fx.ring, life: .45 }); splash(q.i, T.fx.drop, 6); SND.made();
         }, land * pace);
       });
       await rest(last + 380);
@@ -490,20 +512,20 @@ async function play(steps, mine, pace = 1) {
         const [x, y] = E.xy(S.game, q.i), [px, py, c] = centre(q.i);
         if (q.f === 'h' || q.f === 'v') {
           const v = q.f === 'v'; SND.tide();
-          add({ t: 'tide', x: px, y: py, c, v, lo: (v ? y : x) * c + c * .5, hi: ((v ? S.game.H - 1 - y : S.game.W - 1 - x)) * c + c * .5, life: .5 });
+          add({ t: 'tide', x: px, y: py, c, v, lo: (v ? y : x) * c + c * .5, hi: ((v ? S.game.H - 1 - y : S.game.W - 1 - x)) * c + c * .5, life: .5, beam: world });
           s.gone.forEach(g => { const [a, b] = E.xy(S.game, g.i); if (v ? a === x : b === y) delay.set(g.i, Math.min(delay.get(g.i) ?? 999, Math.abs(v ? b - y : a - x) * 36)); }); wait = Math.max(wait, 240);
         }
-        if (q.f === 'o') { SND.bubble(); add({ t: 'ring', x: px, y: py, R: c * (q.r + .9), w: c * .5, col: '#d6f8ff', life: .5 }); for (let n = 0; n < 12; n++) splash(q.i, '#bff3ff', 1); quake(); wait = Math.max(wait, 120); }
+        if (q.f === 'o') { SND.bubble(); add({ t: 'ring', x: px, y: py, R: c * (q.r + .9), w: c * .5, col: T.fx.ring, life: .5 }); for (let n = 0; n < 12; n++) splash(q.i, T.fx.drop, 1); quake(); wait = Math.max(wait, 120); }
         if (q.f === 'p') { SND.pearl(); q.to.forEach((t, n) => { const [X, Y] = centre(t); add({ t: 'beam', x: px, y: py, X, Y, col: ['#ff9ad5', '#ffe08a', '#7af0d0', '#8aa8ff'][n % 4], bend: (n % 2 ? 1 : -1) * c * .6, life: .55 }); delay.set(t, 180 + n * 12); }); wait = Math.max(wait, 320); }
-        if (q.f === 'k' && q.to.length) {   // the stone hops from place to place, with a ring on the water at each
+        if (q.f === 'k' && q.to.length) {   // the stone hops from place to place, with a ring on the water at each; in space a saucer flies there upright
           const hop = q.to.length > 3 ? 110 : 190; SND.skip(q.to.length); let fromX = px, fromY = py; const path = [{ transform: `translate(${px - c / 2}px,${py - c / 2}px)`, offset: 0 }];
-          q.to.forEach((t, n) => { const [X, Y] = centre(t), N = q.to.length; path.push({ transform: `translate(${(fromX + X) / 2 - c / 2}px,${Math.min(fromY, Y) - c * 1.3}px) rotate(${(n + .5) * 200}deg) scale(1.15)`, offset: (n + .5) / N, easing: 'ease-in' }, { transform: `translate(${X - c / 2}px,${Y - c / 2}px) rotate(${(n + 1) * 200}deg)`, offset: (n + 1) / N, easing: 'ease-out' }); add({ t: 'ring', x: X, y: Y, R: c * .95, w: c * .22, col: '#e9fdff', life: .45, age: -(n + 1) * hop / 1000 }); delay.set(t, (n + 1) * hop - 60); fromX = X; fromY = Y; });
+          q.to.forEach((t, n) => { const [X, Y] = centre(t), N = q.to.length; path.push({ transform: `translate(${(fromX + X) / 2 - c / 2}px,${Math.min(fromY, Y) - c * 1.3}px) rotate(${world ? (n % 2 ? 16 : -16) : (n + .5) * 200}deg) scale(1.15)`, offset: (n + .5) / N, easing: 'ease-in' }, { transform: `translate(${X - c / 2}px,${Y - c / 2}px) rotate(${world ? 0 : (n + 1) * 200}deg)`, offset: (n + 1) / N, easing: 'ease-out' }); add({ t: 'ring', x: X, y: Y, R: c * .95, w: c * .22, col: T.fx.hop, life: .45, age: -(n + 1) * hop / 1000 }); delay.set(t, (n + 1) * hop - 60); fromX = X; fromY = Y; });
           if (!calm()) { const im = new Image(); im.className = 'hop'; im.src = Art.stone(); im.style.cssText = `position:absolute;left:0;top:0;width:${c}px;height:${c}px;z-index:8`; $('app').append(im); im.animate(path, { duration: hop * q.to.length }).onfinish = () => im.remove(); }
           wait = Math.max(wait, hop * q.to.length);
         }
-        if (q.f === 'rip') {   // Rip current: a wave rolls along the row from the left; what it takes tumbles up and floats away
+        if (q.f === 'rip') {   // Rip current: a wave rolls along the row from the left; what it takes tumbles up and floats away. In space a gust of light, and it all blows off to the right
           SND.tide(); const W = S.game.W;
-          add({ t: 'tide', x: px - c * .5, y: py, c, v: false, lo: 0, hi: W * c, life: .85 });
+          add(world ? { t: 'gust', x: px - c * .5, y: py, c, W: W * c, life: .85 } : { t: 'tide', x: px - c * .5, y: py, c, v: false, lo: 0, hi: W * c, life: .85 });
           s.gone.forEach(g => { const [a, b] = E.xy(S.game, g.i); if (b === q.y) { delay.set(g.i, 90 + a * 60); away.add(g.i); } });
           wait = Math.max(wait, 220 + W * 60);
         }
@@ -515,7 +537,7 @@ async function play(steps, mine, pace = 1) {
         const e = pcs.get(g.id); if (!e) return; pcs.delete(g.id);
         if (calm()) { e.remove(); return; }
         const d = delay.get(g.i) || 0, [x, y] = E.xy(S.game, g.i), here = `translate(${x * 100}%,${y * 100}%)`, m = into.get(g.i);
-        const fr = away.has(g.i) ? (r => [{ transform: here }, { transform: `translate(${x * 100}%,${(y - .45) * 100}%) rotate(${r}deg) scale(1.08)`, offset: .3 }, { transform: `translate(${(x + r / 90) * 100}%,${(y - 2.4) * 100}%) rotate(${r * 3}deg) scale(.55)`, opacity: 0 }])((Math.random() - .5) * 70)
+        const fr = away.has(g.i) ? (r => [{ transform: here }, { transform: `translate(${x * 100}%,${(y - .45) * 100}%) rotate(${r}deg) scale(1.08)`, offset: .3 }, { transform: `translate(${(x + (world ? 2.6 : r / 90)) * 100}%,${(y - (world ? .9 : 2.4)) * 100}%) rotate(${r * 3}deg) scale(.55)`, opacity: 0 }])((Math.random() - .5) * 70)
           : m !== undefined ? (([a, b]) => [{ transform: here }, { transform: `translate(${a * 100}%,${b * 100}%) scale(.7)`, opacity: .3 }])(E.xy(S.game, m)) : [{ transform: here }, { transform: here + ' scale(1.2)', offset: .35 }, { transform: here + ' scale(0)', opacity: .4 }];
         e.animate(fr, { duration: away.has(g.i) ? 720 : 230, delay: d, easing: away.has(g.i) ? 'ease-out' : 'ease-in', fill: 'forwards' }).onfinish = () => e.remove();
         if (g.k >= 0) { setTimeout(() => { if (mine === epoch && S.game) splash(g.i, K[g.k].col, s.gone.length > 24 ? 3 : 7); }, (d + 60) * pace); flyToGoal(Art.piece({ k: g.k, s: 0 }), g.i, 'k', g.k); }
@@ -527,7 +549,7 @@ async function play(steps, mine, pace = 1) {
       s.nets.forEach(i => { ground(i, cells[i].sn, 0, 0); splash(i, T.col.net, 8); }); if (s.nets.length) SND.kelp();
       s.made.forEach(m => { const e = pc(m, m.i); if (!calm()) e.animate([{ scale: .2 }, { scale: 1.35 }, { scale: 1 }], { duration: 360, easing: 'ease-out' }); });
       if (s.made.some(m => m.from)) SND.made();
-      if (!toldStone && s.made.some(m => m.s === 'k')) { toldStone = true; say('A skipping stone! Use it in a line to send it hopping.'); }
+      if (!toldStone && s.made.some(m => m.s === 'k')) { toldStone = true; say(T.hop); }
       shown.score += s.pts; s.gone.forEach(g => { if (g.k >= 0) shown.got.k[g.k]++; }); shown.got.sand += s.sand.length; shown.got.rock += s.rocks.filter(q => !q.n).length;
       if (shown.boss && s.dmg) { shown.got.boss += s.dmg; SND.hurt(); setMood(shown.got.boss >= LV().goal.boss ? 'sleep' : 'hurt', 650); if (!calm()) $('bossPic').animate([{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-5deg)', filter: 'brightness(1.9)' }, { transform: 'translateX(6px) rotate(4deg)' }, { transform: 'none' }], { duration: 260 }); }
       hud();
@@ -620,7 +642,7 @@ async function playOut(st, lv, r, mine, first) {
   if (st.over === 'lost') { const list = E.left(st, lv); await sleep(350); if (mine !== epoch) return; S.game = null; return lost(lv, list); }
   if (saveFailed) say('This device is not letting the game save.');
   else if (first && st.moves === 5) say('Five moves left.'); else if (r.chain > 3) say('That was some wave!');
-  for (const p in E.POWER) if (st.charge[p] >= E.POWER[p].need && !(told[p] >= E.POWER[p].need)) { SND.ready(); pop($('p-' + p)); if (!saveFailed) say(`${PNAME[p][0]} is ready. Tap it when you like.`); }
+  for (const p in E.POWER) if (st.charge[p] >= E.POWER[p].need && !(told[p] >= E.POWER[p].need)) { SND.ready(); pop($('p-' + p)); if (!saveFailed) say(`${T.power[p][0]} is ready. Tap it when you like.`); }
   told = { ...st.charge };
   busy = false; $('play').classList.remove('moving'); restNudge();
 }
@@ -710,13 +732,14 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 // ---------- menu ----------
 function drawRules() {
 const rule = (src, head, t) => `<div class="rule"><img src="${src}" alt=""><span><b>${head}</b>${t}</span></div>`;
-$('rSpecials').innerHTML = rule(Art.piece({ k: 4, s: 'h' }), 'Tide', 'Four in a row. Washes away a whole line, the way its waves run.') + rule(Art.piece({ k: 0, s: 'o' }), 'Bubble', 'Two lines crossing in an L or a T. Bursts, falls, then bursts again.') + rule(Art.piece({ k: 1, s: 'k' }), 'Skipping stone', 'Four in a box. Hops to three places, first to what your goal still needs.') + rule(Art.piece({ k: -1, s: 'p' }), 'Black pearl', 'Five in a row. Swap it with a piece to clear every one of that kind.');
-$('rCombos').innerHTML = [['Two tides', 'A row and a column together.'], ['Tide and bubble', 'Three rows and three columns.'], ['Two bubbles', 'A much bigger burst, twice.'], ['Two stones', 'Eight hops.'], ['Stone and tide or bubble', 'The stone carries it to three places.'], ['Pearl and another special', 'Every piece of that kind turns into one, and they all go.'], ['Two pearls', 'The whole board.']].map(([a, b]) => `<div class="rule txt"><b>${a}</b>${b}</div>`).join('');
+const show = [{ k: 4, s: 'h' }, { k: 0, s: 'o' }, { k: 1, s: 'k' }, { k: -1, s: 'p' }], does = ['A row and a column together.', 'Three rows and three columns.', 'A much bigger burst, twice.', 'Eight hops.', `${T.carry} carries it to three places.`, 'Every piece of that kind turns into one, and they all go.', 'The whole board.'];
+$('rSpecials').innerHTML = T.specials.map(([h, t], i) => rule(Art.piece(show[i]), h, t)).join('');
+$('rCombos').innerHTML = T.combos.map((h, i) => `<div class="rule txt"><b>${h}</b>${does[i]}</div>`).join('');
 $('rBoard').innerHTML = world ? rule(Art.hole(), 'Black hole', 'After every move it turns the pieces around it one place, clockwise.') + rule(Art.sand(1), 'Moon dust', 'Clear the piece on it. Dark dust takes two goes.') + rule(Art.rock(1), 'Asteroid', 'Make a line right beside it, or hit it with a special. A glowing one takes two knocks.') + rule(Art.kelp(), 'Frost', 'Holds a piece still. Use that piece in a line to melt it.')
   : rule(Art.sand(1), 'Sand', 'Clear the piece on it. Dark sand takes two washes.') + rule(Art.piece({ b: 1 }), 'Bottle', 'Clear what is under it until it reaches the pale shore line.') + rule(Art.rock(1), 'Barnacle', 'Make a line right beside it, or hit it with a special. A crowded one takes two knocks.') + rule(Art.kelp(), 'Kelp', 'Holds a piece still. Use that piece in a line to tear it off.');
+$('rPowers').innerHTML = Object.entries(T.power).map(([p, [a, b]]) => `<div class="rule"><span class="rp" style="--pc:${p === 'swim' ? '#6fe0ff' : '#ffd257'}">${POWPIC[world][p]}</span><span><b>${a}</b>${b[0].toUpperCase() + b.slice(1)}.</span></div>`).join('') + '<p>Clearing pieces fills them. Tap one when it glows: it changes the board at once and does not use a move. One that is still full when you win goes off by itself, for more points.</p>';
 }
 drawRules();
-$('rPowers').innerHTML = Object.entries(PNAME).map(([p, [a, b]]) => `<div class="rule"><span class="rp" style="--pc:${p === 'swim' ? '#6fe0ff' : '#ffd257'}">${$('p-' + p).querySelector('svg').outerHTML}</span><span><b>${a}</b>${b[0].toUpperCase() + b.slice(1)}.</span></div>`).join('') + '<p>Clearing pieces fills them. Tap one when it glows: it changes the board at once and does not use a move. One that is still full when you win goes off by itself, for more points.</p>';
 function tab(t) { document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('tab-' + b.dataset.tab).hidden = !on; }); }
 function openMenu(t = 'play') {
   $('levelPart').hidden = screen !== 'play' || !S.game || busy; $('restartAsk').hidden = $('resetAsk').hidden = true; $('restart').hidden = $('reset').hidden = false;

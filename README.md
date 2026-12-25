@@ -15,12 +15,13 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 - **Tide**: four in a row. Washes away a whole line, along its waves. **Bubble**: two lines crossing. Bursts, falls,
   bursts again. **Skipping stone**: four in a
   2 x 2 box. Hops to three places, first to what the goals still need. **Black pearl**: five in a row. Swap it to clear one kind. Swapping two specials does something bigger.
-- **Powers** fill up as pieces are cleared and last a few seconds: Free swim (moves cost nothing, 8 s) and Golden tide
-  (points and hits count double, 10 s). Their clock waits while pieces move or a window is open.
+- **Powers** fill up as pieces are cleared; one tap on a full one changes the board at once and spends no move. **Bubble drift** turns
+  three pieces into bubbles, **Rip current** washes away the row the goals need most.
 - **Bosses**: every piece cleared hits, its weak spot three times as hard; pieces on sand do nothing. Every few moves it
   strikes with kelp, sand or barnacles and its weak spot changes.
 - **Black holes** (space): after every move each one turns the pieces around it one place clockwise. In space the pieces
-  are planets, comets and rockets; moon dust, asteroids and frost work like sand, barnacles and kelp.
+  are friendly creatures; moon dust, asteroids and frost work like sand, barnacles and kelp. The specials and powers do the same
+  under names of their own: beam, nova, saucer, wishing star, Star seeds and Solar wind.
 - Goals: points, pieces of a kind, sand to wash away (dark sand twice), bottles to bring to the shore line, barnacles to
   knock off (a line right beside them, or a special). Kelp holds a piece until it is used in a line.
 - Reaching the goals earns one star; points earn the other two. At the end a power that is full goes off by itself, then moves left over turn into tides.
