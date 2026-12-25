@@ -250,6 +250,26 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
   // The same with a phone's own bars around the game: [width, height, [top, right, bottom, left], [what the shared rule must keep free on top, at the bottom]]
   const BARS = [[412, 919, [66, 0, 36, 0], [66, 36]], [393, 851, [24, 0, 24, 0], [36, 36]], [393, 851, [48, 0, 48, 0], [60, 60]], [360, 640, [24, 0, 24, 0], [36, 36]], [360, 640, [24, 0, 48, 0], [36, 60]], [412, 919, [0, 0, 0, 0], [12, 12]],
     [919, 412, [24, 0, 24, 66], [30, 30]], [851, 393, [0, 48, 0, 0], [6, 6]], [640, 360, [24, 48, 0, 0], [30, 6]]];
+  // On its side a phone has its camera strip on one side only: the game stays in the middle all the same, and nothing hides under the strip
+  for (const [w, h] of [[919, 412], [851, 393], [640, 360], [568, 320]]) await t(`on its side at ${w} x ${h}: in the middle with the camera left, right or both, and clear of it`, async () => {
+    const bad = new Set(), full = {};
+    for (const [L, R] of [[0, 0], [66, 0], [0, 66], [66, 48]]) {
+      await open(w, h, st({ best: { ...won(20), 104: { score: 1, stars: 1 } } })); for (const [s, v] of [['top', 24], ['right', R], ['bottom', 24], ['left', L]]) W.document.documentElement.style.setProperty('--safe-area-inset-' + s, v + 'px');
+      const at = `bars ${L}/${R}, `, box = es => { const r = es.map(e => e.getBoundingClientRect()).filter(r => r.width); return [Math.min(...r.map(r => r.left)), w - Math.max(...r.map(r => r.right))]; };
+      const clear = (m, ...es) => { const [l, r] = box(es); if (l < L - .5 || r < R - .5) bad.add(`${at}${m} is under the camera (${l.toFixed(1)} left, ${r.toFixed(1)} right)`); return [l, r]; };
+      const mid = (m, ...es) => { const [l, r] = clear(m, ...es); if (!(Math.abs(l - r) <= 1)) bad.add(`${at}${m} is off the middle (${l.toFixed(1)} left, ${r.toFixed(1)} right)`); };
+      P().goMap(20); await sleep(40); mid('map header', $('menuBtn'), $('soundBtn')); const lines = qa('.zone h2,.zone > p').map(e => { const r = W.document.createRange(); r.selectNodeContents(e); return r; }); clear('map', ...qa('.lvl'), ...lines);
+      for (const lv of P().LEVELS) {
+        P().askLevel(lv.id); mid(lv.name + ' card', q('#card .card')); $('card').close();
+        P().begin(lv.id, 3); await sleep(20); mid(lv.name, $('hud'), $('board')); clear(lv.name + ' parts', $('menuBtn'), $('soundBtn'), $('say'), $('nook'), $('p-swim'), $('p-gold'));
+        const b = rect($('board')).width; full[lv.id] ??= b; if (w > 900 && b < full[lv.id]) bad.add(`${at}${lv.name}: the board shrank from ${full[lv.id]} to ${b}`); if (w >= 640 && b / game().W < 32) bad.add(`${at}${lv.name}: places of ${(b / game().W).toFixed(1)}`);
+      }
+      await click($('menuBtn')); if (w > 600) mid('menu', q('.drawer')); mid('menu page', q('.dbody')); clear('menu close', $('menuClose')); await click($('menuClose'));
+      P().lost(P().LEVELS[8], [{ t: 'sand', n: 5, left: 5 }, { t: 'k', k: 5, n: 2, left: 2 }]); mid('out of moves', q('#card .card')); $('card').close();
+      P().celebrate(P().byId(20), 88888, 3, null); mid('level done', q('#cel .box')); clear('level done parts', $('celTitle'), $('celMap'), $('celNext'));
+    }
+    if (bad.size) throw new Error([...bad].slice(0, 14).join('; ') + (bad.size > 14 ? `; and ${bad.size - 14} more` : ''));
+  });
   const kindOf = lv => [lv.map[0].length, lv.map.length, P().E.goals(lv).length, !!lv.boss].join();
   for (const [n, [w, h, bars, free]] of [...SIZES, ...BARS].entries()) await t(`layout at ${w} x ${h}${bars ? `, bars of ${bars.join(', ')}` : ''}: nothing cut off, overlapping or lopsided, no word left alone`, async () => {
     const mid = w / 2, bad = new Set(), ok = (c, m) => { if (!c) bad.add(m); }, soft = fn => { try { fn(); } catch (e) { bad.add(e.message); } };
@@ -275,7 +295,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       E.forEach(([a, r], i) => { ok(clear(r), `${N}${a} is off the screen (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`); E.slice(i + 1).forEach(([c, o]) => ok(r.right <= o.left + 1 || o.right <= r.left + 1 || r.bottom <= o.top + 1 || o.bottom <= r.top + 1, `${N}${a} and ${c} overlap (${[r.left, r.top, r.right, r.bottom, o.left, o.top, o.right, o.bottom].map(Math.round)})`)); });
       ok(rect($('soundBtn')).bottom <= b.top + 1 || rect($('soundBtn')).right <= b.left, N + 'board clear of the buttons'); ok(rect($('menuBtn')).bottom <= hud.top + 1, N + 'panel clear of the buttons');
       if (!side) for (const [a, r] of [['hud', hud], ['board', b], ['Nook', k]]) ok(Math.abs(r.left + r.right - 2 * mid) < 2.5, N + a + ' centred');
-      else ok(Math.abs((hud.left - 0) - (w - b.right)) < 60 && Math.abs(k.left + k.right - hud.left - hud.right) < 2.5, `${N}the two halves balance (${Math.round(hud.left)} left, ${Math.round(w - b.right)} right)`);
+      else ok(Math.abs(hud.left - (w - b.right)) <= 1 && Math.abs(k.left + k.right - hud.left - hud.right) < 2.5, `${N}the two halves balance (${Math.round(hud.left)} left, ${Math.round(w - b.right)} right)`);
       if (B) soft(() => lone($('boss'), lv.name)); ok(b.width / game().W >= 32, `${N}places are big enough to touch (${(b.width / game().W).toFixed(1)})`);
       ok($('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, N + 'title fits'); qa('#goals .goal').forEach(g => ok(rect(g).left >= rect($('goals')).left - 1 && rect(g).right <= rect($('goals')).right + 1, N + 'goals fit')); $('vScore').textContent = '88,888'; ok($('vScore').scrollWidth <= $('vScore').clientWidth + 1, N + 'score fits'); soft(() => lone($('play'), lv.name));
     }
