@@ -27,7 +27,7 @@ HOW IT TREATS YOU
 Nook the hermit crab is always there to show you a move.
 
 **Category:** Game, Puzzle. **Tags:** choose match-3 and puzzle ones in Play Console.
-**Privacy policy:** https://evirtual.github.io/pebble-tide/privacy.html (must be live before sending the app in)
+**Privacy policy:** https://pebbletide.edgarasneverdauskas.com/privacy.html (must be live before sending the app in)
 **Contact email:** needed, and shown publicly on Google Play. Choose one you are happy to show.
 
 # Answers for the forms in Play Console
