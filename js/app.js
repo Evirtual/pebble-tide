@@ -257,7 +257,7 @@ function card({ kick, head, scene, at: place, stars = -1, goals = '', note = '',
   $('cYes').textContent = yes; $('cNo').textContent = no || ''; $('cNo').hidden = !no; $('cYes').parentNode.classList.toggle('one', !no);
   cardYes = onYes; cardNo = onNo || null;
   if (!$('card').open) $('card').showModal();
-  bar(dimmed(topColour()));
+  bar(dimmed(topColour())); setTimeout(warm, 450);   // once the card stands still
   $('cYes').focus({ preventScroll: true });
 }
 const shut = fn => () => { const f = fn(); $('card').close(); f && f(); };
@@ -292,7 +292,7 @@ function enter() {
   told = { ...S.game.charge };
   cur = S.game.c.findIndex(c => c.p);
   build(); sync(); hud(true); fit(); setMood(baseMood());   // the panel first: three goals make it taller, and the board gets the room that is left
-  say(lv.tip, true); arrive(); restNudge();
+  say(lv.tip, true); arrive(); restNudge(); warm();
 }
 function fit() {
   spot = null;
@@ -453,8 +453,11 @@ function frame(now) {
   const dt = Math.min(.04, (now - lastT) / 1000), k = Math.min(2, devicePixelRatio || 1); lastT = now;
   cx.setTransform(k, 0, 0, k, 0, 0); cx.clearRect(0, 0, 9999, 9999);
   bits = bits.filter(b => (b.age += dt) < b.life);
-  for (const b of bits) {
-    if (b.age < 0) continue;
+  for (const b of bits) if (b.age >= 0) paint(cx, b, dt);
+  cx.globalAlpha = 1;
+  if (bits.length) requestAnimationFrame(frame); else { cx.clearRect(0, 0, 9999, 9999); rafOn = false; }
+}
+function paint(cx, b, dt) {
     const q = b.age / b.life; cx.globalAlpha = Math.min(1, (1 - q) * 1.8);
     if (b.t === 'd') { b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; cx.fillStyle = b.col; cx.beginPath(); cx.arc(b.x, b.y, b.r, 0, 7); cx.fill(); }
     if (b.t === 'ring') { cx.strokeStyle = b.col; cx.lineWidth = b.w * (1 - q) + 1; cx.beginPath(); cx.arc(b.x, b.y, b.R * (1 - (1 - q) ** 3), 0, 7); cx.stroke(); }
@@ -484,9 +487,20 @@ function frame(now) {
       }
       cx.restore();
     }
-  }
-  cx.globalAlpha = 1;
-  if (bits.length) requestAnimationFrame(frame); else { cx.clearRect(0, 0, 9999, 9999); rafOn = false; }
+}
+// A phone prepares each kind of drawing at its first use, and the picture stands still meanwhile: the first explosion of the day
+// stuck for a moment. So each kind is used once, too faint to see, while the card of a level is read (or as the level opens)
+let warmed = '';
+function warm() {
+  if (calm() || fast || warmed.includes(world + ',')) return; warmed += world + ',';
+  const e = el('', `<canvas></canvas><b class="plus">+90</b><b class="shout">Wow!</b><b class="drift${world ? ' seed' : ''}"></b>`), cv = e.firstChild, k = Math.min(2, devicePixelRatio || 1);
+  e.id = 'warm'; e.setAttribute('aria-hidden', 'true'); cv.width = cv.height = 200 * k; document.body.append(e);
+  const g = cv.getContext('2d'), at = { x: 90, y: 90, life: 1, col: '#ffd76e' }, front = T.fx.front;
+  const kinds = [{ t: 'd', vx: 0, vy: 0, g: 0, r: 4 }, { t: 'ring', w: 6, R: 50 }, { t: 'beam', X: 170, Y: 40, bend: 20 }, { t: 'tide', c: 46, lo: 80, hi: 80, beam: world, front }, ...world ? [{ t: 'gust', c: 46, W: 100 }] : []];
+  let n = 0; const step = () => {
+    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, 200, 200); for (const b of kinds) { paint(g, { ...at, ...b, age: n % 2 ? .3 : .8 }, 0); g.globalAlpha = 1; }
+    if (++n < 6) requestAnimationFrame(step); else setTimeout(() => e.remove(), 400);
+  }; requestAnimationFrame(step);
 }
 // Every movement of a move being played back starts here, so that it can be found again to make it faster
 let moving = [];

@@ -171,6 +171,12 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       ok(!$('cel').hidden, id + ': won'); await sleep(100); eq(W.document.getAnimations().filter(a => !$('cel').contains(a.effect.target)).length, 0, id + ': nothing moves behind the celebration'); eq($('app').getClientRects().length, 0, id + ': the level is put away'); eq(css(q('.rays')).maskImage + W.getComputedStyle(q('.rays'), '::before').maskImage, 'nonenone', id + ': no mask over the turning rays');
       await click($('celMap')); ok($('app').getClientRects().length && rect($('map')).height > 300 && qa('.lvl').length, id + ': the map is back'); }
   });
+  await t('the first explosion does not stick: its drawing is prepared behind the level card, too faint to see, and cleared away; the score bar keeps its layer', async () => {
+    await open(412, 915, st({ best: won(20) }), false); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; P().goMap(17); P().askLevel(17); eq(!!$('warm'), false, 'not while the card opens');
+    let e = null; for (let i = 0; i < 40 && !(e = $('warm')); i++) await sleep(25);
+    if (!calm) { ok(e, 'prepared'); ok(+W.getComputedStyle(e).opacity <= .01 && W.getComputedStyle(e).pointerEvents === 'none', 'not to be seen or touched'); for (let i = 0; i < 60 && $('warm'); i++) await sleep(50); }
+    ok(!$('warm'), 'and gone'); P().begin(17, 7); await sleep(60); ok(!$('warm'), 'once is enough'); eq(W.getComputedStyle($('barFill').firstChild).willChange, 'transform', 'the bar');
+  });
   await t('nothing works unseen: the level rests under the menu of a phone', async () => {
     await open(412, 915, st({ best: won(20) }), false); P().begin(17, 7); await sleep(900); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const going = () => W.document.getAnimations().filter(a => a.playState === 'running' && $('app').contains(a.effect.target)).length; if (!calm) ok(going() > 0, 'things move in the level');

@@ -67,7 +67,8 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 #goals.many .goal{flex-direction:column;gap:3px;font-size:14px}#goals.many .goal img{width:27px;height:27px}
 .goal img{width:32px;height:32px}.goal.ok{color:#8ff0b8}
 #bar{grid-column:1/-1;position:relative;height:10px;margin:14px 20px 4px;border-radius:5px;background:#0005;box-shadow:inset 0 0 0 1px #ffffff26}
-#barFill,#barFill i{position:absolute;inset:0;border-radius:5px;overflow:hidden}#barFill i{transform:translateX(-100%);transition:transform .4s ease-out}#barFill i i{border-radius:0;transform-origin:0 50%;background:linear-gradient(90deg,#7fe3ff,#ffd257)}
+/* the bar keeps its own layer: being drawn back into the page after every slide was the longest hitch of a first explosion */
+#barFill,#barFill i{position:absolute;inset:0;border-radius:5px;overflow:hidden}#barFill i{will-change:transform;transform:translateX(-100%);transition:transform .4s ease-out}#barFill i i{border-radius:0;transform-origin:0 50%;background:linear-gradient(90deg,#7fe3ff,#ffd257)}
 #bar img{position:absolute;top:50%;width:26px;height:26px;margin:-14px 0 0 -13px;transition:transform .3s}
 #stage{flex:1;min-height:0;display:grid;place-items:center;padding:14px 0 10px}
 #board{position:relative;touch-action:none;outline-offset:6px;--c:44px}
@@ -92,6 +93,8 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 .pc.s-k img{animation:skiphop 1.5s ease-in-out infinite}@keyframes skiphop{0%,60%,100%{transform:none}75%{transform:translateY(-7%) rotate(-5deg)}88%{transform:translateY(1%) scale(1.03,.97)}}
 .pc.s-O img,.pc.s-Q img{animation:throb .22s ease-in-out infinite alternate}@keyframes throb{to{transform:scale(1.14)}}
 .plus{z-index:9;display:grid;place-items:center;font:400 calc(var(--c) * .42)/1 Bungee,sans-serif;color:#fff;text-shadow:0 2px 0 #0a3a55,0 0 8px #0a3a55;white-space:nowrap;pointer-events:none}
+#warm{position:fixed;left:0;bottom:0;width:200px;height:200px;z-index:40;opacity:.01;pointer-events:none;overflow:hidden;contain:strict;--c:46px}#warm *{position:absolute;left:10px;top:10px}#warm canvas{left:0;top:0;width:200px;height:200px}#warm .plus{will-change:transform}#warm .drift{width:60px;height:60px}
+.shout{font:400 clamp(30px,10vw,54px)/1.1 Bungee,sans-serif;text-shadow:0 4px 0 #0b4f74,0 0 26px #7fe3ff}
 #shout{position:absolute;left:0;right:0;top:46%;z-index:9;text-align:center;pointer-events:none;opacity:0;font:400 clamp(30px,10vw,54px)/1.1 Bungee,sans-serif;color:#fff;text-shadow:0 4px 0 #0b4f74,0 0 26px #7fe3ff;white-space:nowrap}
 #talk{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:4px}
 #say{margin:0;min-height:44px;max-width:330px;display:grid;place-items:center;text-align:center;font-size:15px;line-height:1.4;font-weight:500;color:#eefbff}
