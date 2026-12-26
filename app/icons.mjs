@@ -34,7 +34,7 @@ const draw = (size, layer, k) => p.evaluate(async ([s, layer, k]) => {
 }, [size, layer, k]);
 const put = (f, url) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); };
 for (const [d, m] of [['mdpi', 1], ['hdpi', 1.5], ['xhdpi', 2], ['xxhdpi', 3], ['xxxhdpi', 4]]) {
-  for (const l of ['back', 'front', 'mono']) put(path.join(res, 'mipmap-' + d, `ic_launcher_${l}.png`), await draw(108 * m, l, .64));
+  for (const l of ['back', 'front', 'mono']) put(path.join(res, 'mipmap-' + d, `ic_launcher_${l}.png`), await draw(108 * m, l, .668));
   put(path.join(res, 'mipmap-' + d, 'ic_launcher.png'), await draw(48 * m, 'all', .9));
 }
 put(path.join(res, 'drawable-xxhdpi/splash_icon.png'), await draw(864, 'splash', .78));

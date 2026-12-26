@@ -12,7 +12,7 @@ async function draw(size, mask) {
   g.save(); g.beginPath(); mask ? g.rect(0, 0, s, s) : g.roundRect(0, 0, s, s, s * .2); g.clip(); g.fillStyle = bg; g.fillRect(0, 0, s, s);
   const wave = (y, a, col, ph) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, s); for (let x = 0; x <= s; x += s / 90) g.lineTo(x, s * y + Math.sin(x / s * Math.PI * 4 + ph) * s * a); g.lineTo(s, s); g.fill(); };
   wave(.6, .02, '#2a8ba3', 0);
-  const k = mask ? .8 : 1; g.translate(s / 2, s / 2); g.scale(k, k); g.translate(-s / 2, -s / 2);
+  const k = mask ? 0.872 : 1; g.translate(s / 2, s / 2); g.scale(k, k); g.translate(-s / 2, -s / 2);
   // Nook the hermit crab, the game's guide, wading in at sunset: the waves run over his feet
   const nook = await img('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Art.nook().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="140" height="100" ')));
   g.shadowColor = '#0007'; g.shadowBlur = s * .04; g.shadowOffsetY = s * .02; g.drawImage(nook, s * .13, s * .23, s * .74, s * .74 * 100 / 140); g.shadowColor = 'transparent';
@@ -23,15 +23,17 @@ async function draw(size, mask) {
 // Chrome paints the whole maskable square on a web game's start screen, over the manifest's background_color, so
 // outside the circle a launcher shows (radius a third of the icon) the tile fades into exactly that colour:
 // the start screen shows a round glow, not a square, and the home-screen icon does not change.
+// Every arcade icon keeps its outermost point inside one safe ring, 88% of the circle a phone shows (the middle 87%
+// of the maskable icon); no dark edge inside the circle. Android shows the same middle 87% (app/icons.mjs).
 function fadeEdge(c, bg) {
-  const g = c.getContext('2d'), s = c.width, f = g.createRadialGradient(s / 2, s / 2, s * .36, s / 2, s / 2, s * .47);
+  const g = c.getContext('2d'), s = c.width, f = g.createRadialGradient(s / 2, s / 2, s * .435, s / 2, s / 2, s * .5);
   f.addColorStop(0, bg + '00'); f.addColorStop(1, bg); g.fillStyle = f; g.fillRect(0, 0, s, s);
 }
 document.fonts.load('40px Bungee').then(async () => {
   const BG = (await (await fetch('../manifest.webmanifest')).json()).background_color;
   const save = new URLSearchParams(location.search).has('save'), log = [];
-  for (const [name, size, mask] of [['icon-512', 512, false], ['icon-192', 192, false], ['icon-maskable-512', 512, true], ['apple-touch-icon', 180, true]]) {
-    const c = await draw(size, mask); document.getElementById('out').append(c); if (name === 'icon-maskable-512') fadeEdge(c, BG);
+  for (const [name, size, mask] of [['icon-512', 512, false], ['icon-192', 192, false], ['icon-maskable-v2-512', 512, true], ['apple-touch-icon', 180, true]]) {
+    const c = await draw(size, mask); document.getElementById('out').append(c); if (name === 'icon-maskable-v2-512') fadeEdge(c, BG);
     if (save) { const b = await new Promise(r => c.toBlob(r, 'image/png')); log.push(name + ': ' + (await fetch('/__icon/' + name + '.png', { method: 'PUT', body: b })).status); }
   }
   document.title = save ? 'saved ' + log.join(', ') : 'drawn';
