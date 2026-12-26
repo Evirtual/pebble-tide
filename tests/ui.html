@@ -177,6 +177,21 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     if (!calm) { ok(e, 'prepared'); ok(+W.getComputedStyle(e).opacity <= .01 && W.getComputedStyle(e).pointerEvents === 'none', 'not to be seen or touched'); for (let i = 0; i < 60 && $('warm'); i++) await sleep(50); }
     ok(!$('warm'), 'and gone'); P().begin(17, 7); await sleep(60); ok(!$('warm'), 'once is enough'); eq(W.getComputedStyle($('barFill').firstChild).willChange, 'transform', 'the bar');
   });
+  await t('the rain of a won level settles: after ten seconds nothing new starts, what falls falls out, then nothing is drawn; time away from the screen does not count', async () => {
+    for (const away of [0, 60000]) {
+      await open(412, 915, st({ best: won(20) }), false); if (W.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const cv = q('#cel canvas'), g = cv.getContext('2d'), move = g.translate, real = W.requestAnimationFrame; let queue = [], at = [], now = W.performance.now();
+      g.translate = function (x, y) { at.push([x, y]); return move.call(this, x, y); }; W.requestAnimationFrame = f => queue.push(f);   // the test turns the clock itself
+      const step = ms => { now += ms; const l = queue; queue = []; at = []; l.forEach(f => f(now)); return at; };
+      P().celebrate(P().byId(17), 9000, 3, null); now = W.performance.now(); await sleep(1500); const H = cv.height, visible = l => l.filter(([, y]) => y > 60 && y < H - 60); let last = step(16.7); const many = last.length; ok(many >= 26, 'it rains: ' + many);
+      const fall = (ms, frame) => { for (const to = now + ms; now < to;) { const next = step(frame), xs = new Map(next.map(p => p)); for (const [x, y] of visible(last)) ok(xs.has(x) && xs.get(x) >= y && xs.get(x) - y < 30, 'a piece in sight goes on falling'); last = next; } };
+      { const a = last, b = step(16.7), c = step(8.35), i = a.findIndex(([, y], n) => y < 0 && b[n][1] < 0); ok(Math.abs((b[i][1] - a[i][1]) / 2 - (c[i][1] - b[i][1])) < .01, 'as fast on a screen of 120 frames a second'); last = c; }
+      fall(5000, 16.7); if (away) fall(away, away); fall(4600, 16.7); eq(last.length, many, 'still all of them just before ten seconds'); fall(500, 16.7); ok(last.length < many && visible(last).length > 5, 'then no new ones, and those in sight stay: ' + last.length);
+      let n = last.length, ms = 0; while (queue.length && ms < 30000) { fall(16.7, 16.7); ms += 16.7; ok(last.length <= n, 'none is added'); n = last.length; } ok(ms > 1500 && ms < 15000, 'the last one fell out after ' + Math.round(ms) + ' ms'); eq(n, 0, 'none left'); eq(queue.length, 0, 'no frame is asked for'); eq(cv.width, 0, 'the picture is given back');
+      await sleep(2200); eq(W.document.getAnimations().filter(a => a.playState === 'running').map(a => a.animationName).join(), 'roll', 'only the rays turn');
+      P().celebrate(P().byId(17), 9000, 3, null); eq(cv.width > 0 && queue.length > 0, true, 'the next win has its rain'); W.requestAnimationFrame = real;
+    }
+  });
   await t('nothing works unseen: the level rests under the menu of a phone', async () => {
     await open(412, 915, st({ best: won(20) }), false); P().begin(17, 7); await sleep(900); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const going = () => W.document.getAnimations().filter(a => a.playState === 'running' && $('app').contains(a.effect.target)).length; if (!calm) ok(going() > 0, 'things move in the level');

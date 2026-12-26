@@ -729,15 +729,15 @@ function celebrate(lv, score, stars, before) {
   [...Array(stars).keys()].forEach(n => setTimeout(() => mine === epoch && SND.star(n), calm() ? 0 : 650 + n * 350));
   const t0 = performance.now(), dur = calm() ? 0 : 1300;
   const count = () => { if (mine !== epoch) return; const q = dur ? Math.min(1, (performance.now() - t0) / dur) : 1; $('celScore').textContent = num(score * (1 - (1 - q) ** 3)); if (q < 1) requestAnimationFrame(count); }; count();
-  // shells and stars rain down behind the words
+  // shells and stars rain down behind the words. After ten seconds no new ones start, the last ones fall out of the screen, and then nothing is drawn any more
   const cv = box.querySelector('canvas'), g = cv.getContext('2d'), k = Math.min(2, devicePixelRatio || 1), W = cv.width = innerWidth * k, H = cv.height = innerHeight * k;
   const ims = K.map((_, n) => { const im = new Image(); im.src = Art.piece({ k: n, s: 0 }); return im; }), still = RM.matches;
-  const drops = Array.from({ length: fast ? 0 : still ? 14 : Math.min(60, 26 + Math.round(innerWidth / 24)) }, (_, n) => ({ x: Math.random() * W, y: still ? Math.random() * H : -Math.random() * H * 1.3, v: (1.6 + Math.random() * 2.6) * k, s: (20 + Math.random() * 24) * k, a: Math.random() * 6.3, w: (Math.random() - .5) * .06, im: ims[n % 6] }));
+  let drops = Array.from({ length: fast ? 0 : still ? 14 : Math.min(60, 26 + Math.round(innerWidth / 24)) }, (_, n) => ({ x: Math.random() * W, y: still ? Math.random() * H : -Math.random() * H * 1.3, v: (1.6 + Math.random() * 2.6) * k, s: (20 + Math.random() * 24) * k, a: Math.random() * 6.3, w: (Math.random() - .5) * .06, im: ims[n % 6] }));
   // each one is drawn once at its own size, and after that only moved: as SVG the phone drew all of them again at every frame
   const cell = Math.ceil(44 * k) + 4, sheet = document.createElement('canvas'); let drawn = false; sheet.width = cell * 8; sheet.height = cell * Math.ceil(drops.length / 8);
   const draw = () => { const q = sheet.getContext('2d'); drops.forEach((d, n) => { d.cx = n % 8 * cell; d.cy = Math.floor(n / 8) * cell; q.drawImage(d.im, d.cx + 2, d.cy + 2, d.s, d.s); }); return true; };
-  let prev = t0;
-  const rain = now => { if (mine !== epoch) return; const f = Math.min(3, (now - prev) / 16.7); prev = now; g.clearRect(0, 0, W, H); drawn ||= ims.every(i => i.complete) && draw(); for (const d of drops) { if (!still) { d.y += d.v * f; d.a += d.w * f; if (d.y > H + d.s) { d.y = -d.s; d.x = Math.random() * W; } } g.save(); g.translate(d.x, d.y); g.rotate(d.a); if (drawn) g.drawImage(sheet, d.cx, d.cy, cell, cell, -d.s / 2 - 2, -d.s / 2 - 2, cell, cell); g.restore(); } if (!still) requestAnimationFrame(rain); };
+  let prev = t0, seen = 0;   // seen: how long the rain was on the screen. With the app put away it rests, and goes on from there
+  const rain = now => { if (mine !== epoch) return; const f = Math.min(3, (now - prev) / 16.7); seen += Math.min(250, now - prev); prev = now; g.clearRect(0, 0, W, H); if (!still && seen > 1e4) drops = drops.filter(d => d.y > -d.s); drawn ||= ims.every(i => i.complete) && draw(); for (const d of drops) { if (!still) { d.y += d.v * f; d.a += d.w * f; if (d.y > H + d.s) { d.y = -d.s; d.x = Math.random() * W; } } g.save(); g.translate(d.x, d.y); g.rotate(d.a); if (drawn) g.drawImage(sheet, d.cx, d.cy, cell, cell, -d.s / 2 - 2, -d.s / 2 - 2, cell, cell); g.restore(); } if (still) return; if (drops.length) requestAnimationFrame(rain); else cv.width = cv.height = 0; };
   if (drops.length) still ? Promise.all(ims.map(i => i.decode().catch(() => {}))).then(() => rain(t0)) : requestAnimationFrame(rain);
   const leave = go => () => { SND.tap(); box.hidden = true; bar(topColour()); go(); };
   $('celMap').onclick = leave(() => { const far = next && worldOf(next.id) !== world; goMap((far ? lv : next || lv).id); if (!before && next && !far) walk(next.id); });
