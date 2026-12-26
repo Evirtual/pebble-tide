@@ -108,7 +108,11 @@
       <button class="tab" id="mt-rules" role="tab" data-tab="rules" aria-controls="tab-rules">Rules</button>
     </div>
     <section class="dbody" id="tab-play" role="tabpanel" aria-labelledby="mt-play">
-      <div class="kcard" id="levelPart"><h3>This level</h3><p id="restartNote"></p>
+      <div class="kcard" id="levelPart"><h3 id="nowHead">This level</h3>
+        <div class="nowname"><span><b id="nowName"></b><small id="nowSub"></small></span><span class="stars" id="nowStars" role="img"></span></div>
+        <dl class="tiles" id="nowTiles"></dl>
+        <div id="nowGoals"></div>
+        <button class="gold wideb" id="nowPlay"></button>
         <button class="soft wideb" id="restart">Start again</button>
         <div id="restartAsk" hidden><p>Your moves so far will be lost.</p><div class="row2"><button class="soft" id="restartNo">Keep going</button><button class="gold" id="restartYes">Start again</button></div></div>
       </div>
@@ -119,22 +123,22 @@
       <div class="kcard"><h3>Keys</h3><p class="keys"><span class="nw"><kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd> move</span><span class="nw"><kbd>Enter</kbd> pick up</span><span class="nw"><kbd>H</kbd> show a move</span><span class="nw"><kbd>1</kbd> <kbd>2</kbd> powers</span><span class="nw"><kbd>M</kbd> sound</span><span class="nw"><kbd>?</kbd> rules</span><span class="nw"><kbd>Esc</kbd> back</span></p></div>
     </section>
     <section class="dbody" id="tab-stats" role="tabpanel" aria-labelledby="mt-stats" hidden>
-      <div class="kcard"><h3>So far</h3><dl id="statList"></dl></div>
-      <p class="fine">Kept on this device only.</p>
-      <div class="kcard"><h3>Start over</h3><p>Clears every star, score and open level.</p>
+      <div class="kcard"><h3>So far</h3><dl class="tiles two" id="statList"></dl></div>
+      <div class="kcard"><h3>Place by place</h3><div id="placeList"></div></div>
+      <div class="kcard"><h3>Start over</h3><p>Your progress is kept on this device only. A reset clears every star, score and open level.</p>
         <button class="soft wideb" id="reset">Reset progress</button>
         <div id="resetAsk" hidden><p>This cannot be undone.</p><div class="row2"><button class="soft" id="resetNo">Cancel</button><button class="gold" id="resetYes">Reset</button></div></div>
       </div>
     </section>
     <section class="dbody" id="tab-rules" role="tabpanel" aria-labelledby="mt-rules" hidden>
-      <div class="kcard"><h3>How to play</h3><p>Swap two neighbours to make a line of three or more of a kind, or a box of four. Reach every goal before your moves run out.</p></div>
+      <div class="kcard"><h3>How to play</h3><ol class="steps"><li>Swap two neighbours.</li><li>Make a line of three or more of a kind, or a box of four.</li><li>Reach every goal before your moves run out.</li></ol></div>
       <div class="kcard"><h3>Specials</h3><div id="rSpecials"></div></div>
       <div class="kcard"><h3>Swap two specials</h3><div id="rCombos"></div></div>
       <div class="kcard"><h3>Powers</h3><div id="rPowers"></div></div>
-      <div class="kcard"><h3>Bosses</h3><p>One waits at the end of every place. Each piece you clear hits it, and its weak spot takes three times as much. Pieces on sand do no harm.</p><p>It strikes back every few moves, and then its weak spot changes.</p></div>
+      <div class="kcard"><h3>Bosses</h3><p>One waits at the end of every place.</p><div id="rBosses"></div></div>
       <div class="kcard"><h3>On the board</h3><div id="rBoard"></div></div>
-      <div class="kcard"><h3>Stars</h3><p>Reaching the goals earns the first star. Points earn the other two.</p><p>Moves you have left turn into tides at the end, so finishing early pays.</p></div>
-      <div class="kcard"><h3>Free play</h3><p>No money, no ads, nothing to buy. Try a level as often as you like. Progress stays on this device.</p><p><a class="link" href="https://pebbletide.edgarasneverdauskas.com/privacy.html" target="_blank" rel="noopener">Privacy</a></p><p class="ver">Pebble Tide</p><p class="ver" id="ver"></p></div>
+      <div class="kcard"><h3>Stars</h3><div id="rStars"></div></div>
+      <div class="kcard"><h3>Free play</h3><p>No money, no ads, nothing to buy. Try a level as often as you like. Progress stays on this device.</p><p><a class="soft wideb linkb" href="https://pebbletide.edgarasneverdauskas.com/privacy.html" target="_blank" rel="noopener">Privacy</a></p><p class="ver">Pebble Tide</p><p class="ver" id="ver"></p></div>
     </section>
   </div>
 </dialog>

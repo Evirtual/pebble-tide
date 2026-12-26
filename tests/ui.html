@@ -339,6 +339,38 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       $('menuBtn').click(); const d = q('.drawer'), an = d.getAnimations()[0]; if (an) { an.pause(); an.currentTime = 0; } still($('menu'), 'menu'); $('menu').close();
     }
   });
+  await t('the menu is laid out in parts: headings, number tiles in even rows, switches at the right, type big enough to read, nothing loose or empty', async () => {
+    const mid = st({ best: won(8), tries: 23, wins: 11 });
+    for (const [w, h] of [[375, 812], [280, 653], [768, 1024], [1280, 800]]) for (const inside of [false, true]) {
+      const at = `${w} x ${h}, ${inside ? 'in a level' : 'map'}: `; await open(w, h, mid); if (inside) { P().begin(9, 7); await sleep(20); }
+      for (const x of ['play', 'stats', 'rules']) {
+        await click($('menuBtn')); await click($('mt-' + x)); const tb = $('tab-' + x), m = at + x + ', ', cards = [...tb.querySelectorAll('.kcard')].filter(e => rect(e).height);
+        ok(cards.length >= 2, m + 'parts'); for (const c of cards) { const hd = c.querySelector('h3'); ok(hd && c.firstElementChild === hd && /Bungee/.test(css(hd).fontFamily), m + 'every part starts with a heading'); }
+        const gaps = cards.slice(1).map((c, i) => Math.round(rect(c).top - rect(cards[i]).bottom)); eq(new Set(gaps).size <= 1, true, m + 'the same space between parts: ' + gaps);
+        for (const e of tb.querySelectorAll('*')) if (rect(e).height && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) ok(parseFloat(css(e).fontSize) >= (e.tagName === 'SMALL' ? 13 : 12), `${m}"${e.textContent.trim().slice(0, 30)}" is ${css(e).fontSize}`);
+        for (const e of tb.querySelectorAll('button,a')) if (rect(e).height) { const r = rect(e), c = rect(e.closest('.kcard')); ok(r.height >= 40 && (e.closest('.row2') || r.width > c.width - 40), m + 'a loose or low button: ' + e.textContent); }
+        for (const g of tb.querySelectorAll('.tiles')) { const l = [...g.children].map(rect); ok(l.length >= 3 && l.every(r => Math.abs(r.width - l[0].width) < 1) && l.every(r => Math.abs(r.right - l[0].right) > 1 || Math.abs(r.left - l[0].left) < 1), m + 'even tiles'); eq(new Set(l.map(r => Math.round(r.top))).size * new Set(l.map(r => Math.round(r.left))).size, l.length, m + 'no gap in the rows of tiles');
+          for (const d of g.children) { const n = d.querySelector('dd'), k = d.querySelector('dt'); ok(rect(n).bottom <= rect(k).top + 1 && parseFloat(css(n).fontSize) > parseFloat(css(k).fontSize) + 4 && n.scrollWidth <= n.clientWidth, m + 'a big number over its label: ' + d.textContent); } }
+        if (x === 'play') { ok(tb.querySelector('.tiles') && $('nowGoals').children.length, m + 'the level is there'); if (w === 375) { const end = Math.max(...cards.map(c => rect(c).bottom)); ok(end > h * .75, m + 'an empty lower half: ends at ' + Math.round(end)); }
+          for (const o of tb.querySelectorAll('.opt')) { const a = rect(o.querySelector('span')), b = rect(o.querySelector('i')); ok(a.right <= b.left && Math.abs(b.right - rect(o).right) < 2 && Math.abs(a.top + a.bottom - b.top - b.bottom) < 6, m + 'a switch at the right of its name'); } }
+        await click($('menuClose'));
+      }
+    }
+  });
+  await t('the menu tells where you are: the next level, the one left open, or the one you play, with true numbers', async () => {
+    const tile = l => [...qa('#nowTiles div')].find(d => l.test(d.querySelector('dt').textContent))?.querySelector('dd').textContent, openIt = () => click($('menuBtn'));
+    await open(375, 812, st({ best: won(8), tries: 23, wins: 11 })); await openIt(); eq($('nowHead').textContent, 'Up next', 'heading'); eq($('nowName').textContent, 'Sand Dollar', 'level'); eq(tile(/^Moves$/), '18', 'moves'); eq(tile(/^3-star/), P().byId(9).stars[1].toLocaleString('en-US'), 'points'); ok($('restart').hidden, 'nothing to start again');
+    await click($('mt-stats')); eq(qa('#placeList .place').map(e => e.querySelector('small').textContent.match(/^\d+ of \d+/)[0]).join(), '5 of 6,3 of 6,0 of 6,0 of 6,0 of 6', 'places'); eq(qa('#placeList .pst').reduce((a, e) => a + parseInt(e.textContent), 0), 16, 'the stars of the places add up'); await click($('mt-play'));
+    await click($('nowPlay')); eq(P().screen + game().lv, 'play9', 'plays it'); ok(!$('menu').open, 'closed');
+    const m = best(); await P().tryMove(m.a, m.b); await openIt(); eq($('nowHead').textContent, 'This level', 'in it'); eq(tile(/^Moves left$/), '17', 'moves left'); eq(tile(/^Score$/), $('vScore').textContent, 'the score on the screen'); ok($('nowPlay').hidden && !$('restart').disabled, 'can start again');
+    const left = P().E.left(game(), P().byId(9)); eq(qa('#nowGoals b').slice(0, left.length).map(e => parseInt(e.textContent)).join(), left.map(g => g.left).join(), 'what is left of the goals'); await click($('menuClose'));
+    game().moves = 1; P().sync(); await openIt(); eq(tile(/^Move left$/), '1', 'one move'); await click($('menuClose')); game().moves = 9; P().sync();
+    await click($('backBtn')); await openIt(); eq($('nowHead').textContent, 'Part way through', 'left open'); eq($('nowPlay').textContent, 'Carry on', 'button'); const n = P().S.tries; await click($('nowPlay')); eq(game().used + ' ' + P().S.tries, '1 ' + n, 'the same game');
+    // opened while a move still plays out, it follows the board and lets nobody start again under it
+    P().fast = false; const k = best(), going = P().tryMove(k.a, k.b); await sleep(60); ok(P().busy, 'moving'); $('menuBtn').click(); ok($('restart').disabled, 'not in the middle of a move'); await going; eq(tile(/^Score$/), game().score.toLocaleString('en-US'), 'the score at the end'); ok(!$('restart').disabled, 'now it can'); await click($('menuClose')); P().fast = true;
+    await open(375, 812, st({ best: { ...won(20), 101: { score: 1, stars: 1 }, 102: { score: 1, stars: 1 }, 103: { score: 1, stars: 1 }, 104: { score: 1, stars: 1 } } })); await openIt(); eq($('nowPlay').textContent, 'To the gate', 'space is behind the gate'); await click($('nowPlay')); for (let i = 0; i < 40 && qa('.lvl').length !== 6; i++) await sleep(50); eq(qa('.lvl').length, 6, 'through it');
+    await open(375, 812, st({ best: Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }])), through: true })); await openIt(); eq($('nowHead').textContent, 'Play again', 'all done'); await click($('mt-stats')); ok(/30 of 30/.test($('statList').textContent) && /90 of 90/.test($('statList').textContent), 'everything');
+  });
   await t('stats count, and Reset asks first', async () => { await open(412, 883, st({ best: won(3), tries: 7, wins: 4 })); await click($('menuBtn')); await click($('mt-stats')); ok(/3 of 30/.test($('statList').textContent) && /6 of 90/.test($('statList').textContent), 'stats'); await click($('reset')); eq(Object.keys(P().S.best).length, 3, 'still there'); await click($('resetYes')); eq(Object.keys(P().S.best).length, 0, 'gone'); eq(qa('.lvl:not(.lock)').length, 1, 'map'); });
   await t('when the browser refuses to save, the game says so', async () => { await open(412, 883); P().begin(2, 3); const pr = W.Storage.prototype, was = pr.setItem; pr.setItem = () => { throw new Error('full'); }; const m = best(); await P().tryMove(m.a, m.b); pr.setItem = was; ok(/not letting the game save/.test($('say').textContent), $('say').textContent); });
   // Every kind of screen, in CSS pixels. The first three try every level; the others try each shape of level once

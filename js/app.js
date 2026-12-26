@@ -217,7 +217,6 @@ function walk(id) {
   const L = p.getTotalLength(), w = d.parentNode.clientWidth, end = p.getPointAtLength(L);
   return d.animate([...Array(17).keys()].map(q => { const o = p.getPointAtLength(L * q / 16); return { transform: `translate(${(o.x - end.x) / 100 * w}px,${o.y - end.y}px)` }; }), { duration: 1000, easing: 'ease-in-out' }).finished.catch(() => {});
 }
-const starSum = () => Object.values(S.best).reduce((a, b) => a + b.stars, 0);
 function goMap(at) {
   at ||= worldOf(current()) && !S.through ? 104 : current();   // the first time to space goes through the gate
   epoch++; screen = 'map'; busy = false; $('app').classList.remove('inlevel'); $('play').classList.remove('moving'); stopNudge();
@@ -389,7 +388,7 @@ function hud(first) {
     if ($('weak').dataset.k !== String(shown.boss.weak)) { $('weak').dataset.k = shown.boss.weak; $('weak').innerHTML = `<img src="${Art.piece({ k: shown.boss.weak, s: 0 })}" alt="${K[shown.boss.weak].many}">`; if (!first) pop($('weak')); }
     set($('soon'), String(shown.boss.wait)); $('soon').parentNode.classList.toggle('soon', shown.boss.wait === 1);
   }
-  drawPowers();
+  drawPowers(); if ($('menu').open) drawNow();
   // the bar: goals reached earn the first star, points the other two
   const top = lv.stars[1], met = list.every(g => !g.left);
   const f = Math.min(1, shown.score / top), clip = $('barFill').firstChild;   // slid and stretched, not made wider: a new width at every frame is a layout and a new picture of the page at every frame
@@ -677,7 +676,7 @@ async function tryMove(a, b) {
   if (!r.ok) {
     SND.nope(); say('Those two make no line.');
     if (!calm()) { ea.animate([{ transform: ta }, { transform: tb }, { transform: ta }], { duration: 300, easing: 'ease-in-out' }); eb.animate([{ transform: tb }, { transform: ta }, { transform: tb }], { duration: 300, easing: 'ease-in-out' }); }
-    await sleep(300); if (mine === epoch) { busy = false; $('play').classList.remove('moving'); restNudge(); } return;
+    await sleep(300); if (mine === epoch) { busy = false; $('play').classList.remove('moving'); restNudge(); if ($('menu').open) drawNow(); } return;
   }
   await playOut(st, lv, r, mine, async () => {
     SND.swap();
@@ -703,13 +702,13 @@ async function playOut(st, lv, r, mine, first) {
   if (hp >= 0) { if (st.over === 'won') setMood('sleep'); else if (shown.got.boss === hp && !moodT) setMood('smug', 1100); }
   if (end) { say('Every goal reached!'); nook('hop'); await sleep(350); if (mine !== epoch || !await play(end.fin, mine, end.fin.some(s => s.t === 'power') ? .55 : 1)) return; }   // more to see, so it goes by faster
   due = {}; sync(); hud(); drawPowers();
-  if (st.over === 'won') { await sleep(400); if (mine !== epoch) return; S.game = null; return celebrate(lv, st.score, end.stars, before); }
-  if (st.over === 'lost') { const list = E.left(st, lv); await sleep(350); if (mine !== epoch) return; S.game = null; return lost(lv, list); }
+  if (st.over === 'won') { await sleep(400); if (mine !== epoch) return; S.game = null; if ($('menu').open) drawNow(); return celebrate(lv, st.score, end.stars, before); }
+  if (st.over === 'lost') { const list = E.left(st, lv); await sleep(350); if (mine !== epoch) return; S.game = null; if ($('menu').open) drawNow(); return lost(lv, list); }
   if (saveFailed) say('This device is not letting the game save.');
   else if (first && st.moves === 5) say('Five moves left.'); else if (r.chain > 3) say('That was some wave!');
   for (const p in E.POWER) if (st.charge[p] >= E.POWER[p].need && !(told[p] >= E.POWER[p].need)) { SND.ready(); pop($('p-' + p)); if (!saveFailed) say(`${T.power[p][0]} is ready. Tap it when you like.`); }
   told = { ...st.charge };
-  busy = false; $('play').classList.remove('moving'); restNudge();
+  busy = false; $('play').classList.remove('moving'); restNudge(); if ($('menu').open) drawNow();
 }
 function lost(lv, list) {
   nook('sad'); SND.lose();
@@ -805,15 +804,33 @@ $('rSpecials').innerHTML = T.specials.map(([h, t], i) => rule(Art.piece(show[i])
 $('rCombos').innerHTML = T.combos.map((h, i) => `<div class="rule txt"><b>${h}</b>${does[i]}</div>`).join('');
 $('rBoard').innerHTML = world ? rule(Art.hole(), 'Black hole', 'After every move it turns the pieces around it one place, clockwise.') + rule(Art.sand(1), 'Moon dust', 'Clear the piece on it. Dark dust takes two goes.') + rule(Art.rock(1), 'Asteroid', 'Make a line right beside it, or hit it with a special. A glowing one takes two knocks.') + rule(Art.kelp(), 'Frost', 'Holds a piece still. Use that piece in a line to melt it.')
   : rule(Art.sand(1), 'Sand', 'Clear the piece on it. Dark sand takes two washes.') + rule(Art.piece({ b: 1 }), 'Bottle', 'Clear what is under it until it reaches the pale shore line.') + rule(Art.rock(1), 'Barnacle', 'Make a line right beside it, or hit it with a special. A crowded one takes two knocks.') + rule(Art.kelp(), 'Kelp', 'Holds a piece still. Use that piece in a line to tear it off.');
-$('rPowers').innerHTML = Object.entries(T.power).map(([p, [a, b]]) => `<div class="rule"><span class="rp" style="--pc:${p === 'swim' ? '#6fe0ff' : '#ffd257'}">${POWPIC[world][p]}</span><span><b>${a}</b>${b[0].toUpperCase() + b.slice(1)}.</span></div>`).join('') + '<p>Clearing pieces fills them. Tap one when it glows: it changes the board at once and does not use a move. One that is still full when you win goes off by itself, for more points.</p>';
+$('rPowers').innerHTML = Object.entries(T.power).map(([p, [a, b]]) => `<div class="rule"><span class="rp" style="--pc:${p === 'swim' ? '#6fe0ff' : '#ffd257'}">${POWPIC[world][p]}</span><span><b>${a}</b>${b[0].toUpperCase() + b.slice(1)}.</span></div>`).join('') + [['Filling them', 'Clear pieces. A power glows when it is full.'], ['Using one', 'Tap it. It changes the board at once and does not use a move.'], ['Still full when you win', 'It goes off by itself, for more points.']].map(([a, b]) => `<div class="rule txt"><b>${a}</b>${b}</div>`).join('');
+const heart = [HEART, 'Every piece you clear hits it', 'Only pieces on sand do no harm.'], weak = [Art.piece({ k: 0, s: 0 }), 'Its weak spot', 'That kind of piece hurts it three times as much.'], back = [Art.rock(1), 'It strikes back', 'Every few moves. Then its weak spot changes.'];
+$('rBosses').innerHTML = [heart, weak, back].map(r => rule(...r)).join('');
+$('rStars').innerHTML = rule(Art.star(true), 'The first star', 'Reach every goal.') + rule(Art.star(true), 'The other two', 'Score enough points. The Play tab says how many.') + rule(Art.piece({ k: 4, s: 'h' }), 'Finish early', `Each move you have left turns into a ${T.specials[0][0].toLowerCase()} at the end, for more points.`);
 }
 drawRules();
+const tiles = l => l.map(([a, b, of]) => `<div><dt>${a}</dt><dd>${b}${of ? ` <small>of ${of}</small>` : ''}</dd></div>`).join('');
+// the level you are in, or on the map the one you left open or have before you. It follows the board, which may still be moving under the menu
+function drawNow() {
+  const inside = screen === 'play', g = S.game, open = !!g && (inside || g.used > 0); $('levelPart').hidden = inside && !g; if (inside && !g) return;
+  const lv = open ? LV() : byId(current()), at = !open ? null : inside && shown ? shown : tally(g), best = S.best[lv.id], gate = !open && worldOf(lv.id) && !S.through;
+  $('nowHead').textContent = inside ? 'This level' : open ? 'Part way through' : best ? 'Play again' : 'Up next';
+  $('nowName').textContent = lv.name; $('nowSub').textContent = lv.boss ? AREAS[lv.area].name : `${lv.label}, ${AREAS[lv.area].name}`;
+  $('nowStars').innerHTML = starRow(best ? best.stars : 0); $('nowStars').setAttribute('aria-label', best ? plural(best.stars, 'star') + ' so far' : 'No stars yet');
+  $('nowTiles').innerHTML = tiles(at ? [[at.moves === 1 ? 'Move left' : 'Moves left', num(at.moves)], ['Score', num(at.score)], ['Best score', best ? num(best.score) : '&ndash;']] : [['Moves', num(lv.moves)], ['2-star score', num(lv.stars[0])], ['3-star score', num(lv.stars[1])]]);
+  const row = (src, t, left) => `<div class="goalrow"><img src="${src}" alt=""><span>${t}</span>${left === undefined ? '' : `<b class="${left ? '' : 'ok'}">${left ? num(left) + ' to go' : 'Done'}</b>`}</div>`;
+  $('nowGoals').innerHTML = (at ? E.left(at, lv) : E.goals(lv)).map(q => row(...GOAL[q.t](q, lv), at ? q.left : undefined)).join('') + (at ? lv.stars.map((n, i) => row(Art.star(at.score >= n), `<span class="nw">${num(n)} points</span> <span class="nw">for ${i + 2} stars</span>`, Math.max(0, n - at.score))).join('') : '');
+  $('nowPlay').hidden = inside; $('nowPlay').textContent = open ? 'Carry on' : gate ? 'To the gate' : lv.boss ? 'Battle' : `Play level ${lv.id}`;
+  $('nowPlay').onclick = () => { $('menu').close(); open ? enter() : gate ? (goMap(104), travel()) : begin(lv.id); };
+  if (!inside) $('restartAsk').hidden = true; $('restart').hidden = !inside || !$('restartAsk').hidden; $('restart').disabled = $('restartYes').disabled = busy;
+}
 function tab(t) { document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('tab-' + b.dataset.tab).hidden = !on; }); }
 function openMenu(t = 'play') {
-  $('levelPart').hidden = screen !== 'play' || !S.game || busy; $('restartAsk').hidden = $('resetAsk').hidden = true; $('restart').hidden = $('reset').hidden = false;
-  if (S.game) $('restartNote').textContent = `${LV().boss ? LV().name : LV().label}: ${plural(S.game.moves, 'move')} left.`;
-  const done = LEVELS.filter(l => S.best[l.id]).length;
-  $('statList').innerHTML = [['Levels cleared', `${done} of ${LEVELS.length}`], ['Stars', `${starSum()} of ${LEVELS.length * 3}`], ['Levels started', num(S.tries)], ['Wins', num(S.wins)], ['Best scores added up', num(Object.values(S.best).reduce((a, b) => a + b.score, 0))]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('restartAsk').hidden = $('resetAsk').hidden = true; $('reset').hidden = false; drawNow();
+  const got = l => l.filter(q => S.best[q.id]).length, stars = l => l.reduce((a, q) => a + (S.best[q.id]?.stars || 0), 0), all = Object.values(S.best);
+  $('statList').innerHTML = tiles([['Levels cleared', num(got(LEVELS)), LEVELS.length], ['Stars', num(stars(LEVELS)), LEVELS.length * 3], ['Levels with 3 stars', num(all.filter(b => b.stars === 3).length)], ['Best scores added up', num(all.reduce((a, b) => a + b.score, 0))], ['Levels started', num(S.tries)], ['Wins', num(S.wins)]]);
+  $('placeList').innerHTML = AREAS.map((a, n) => { const l = LEVELS.filter(q => q.area === n), d = got(l); return `<div class="place"><b>${a.name}</b><span class="pst"><img src="${Art.star(true)}" alt="Stars:">${stars(l)} of ${l.length * 3}</span><i style="--p:${d / l.length}"></i><small>${d} of ${l.length} levels cleared</small></div>`; }).join('');
   tab(t); document.body.classList.add('menuopen'); if (!$('menu').open) $('menu').showModal(); bar(innerWidth > 600 ? dimmed(topColour()) : world ? '#43347f' : '#1d5a75');
 }
 $('menuBtn').onclick = () => { SND.tap(); openMenu(); }; $('rulesBtn').onclick = () => { SND.tap(); openMenu('rules'); };
