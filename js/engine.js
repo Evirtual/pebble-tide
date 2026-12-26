@@ -5,7 +5,7 @@
 // piece: { i: id, k: kind 0-5, s: special }   s: 0, 'h' / 'v' tide, 'o' bubble, 'k' skipping stone, 'p' black pearl (k -1)
 //        'O' / 'Q' a bubble (or double bubble) that has burst once and will burst again (k -3); b: 1 is a bottle (k -2)
 (function (root) {
-const PTS = { piece: 20, tide: 40, bubble: 60, stone: 50, pearl: 100, sand: 60, rock: 60, net: 40, bottle: 500, move: 200 };
+const PTS = { piece: 20, tide: 40, bubble: 60, stone: 50, pearl: 100, sand: 60, rock: 60, net: 40, bottle: 500, move: 200, lift: 300 };
 
 const rnd = st => {   // mulberry32, its state kept in the game so a saved game carries on the same way
   let t = st.r = (st.r + 0x6D2B79F5) | 0;
@@ -16,6 +16,7 @@ const pick = (st, a) => a[Math.floor(rnd(st) * a.length)];
 const ix = (st, x, y) => x < 0 || y < 0 || x >= st.W || y >= st.H ? -1 : y * st.W + x;
 const xy = (st, i) => [i % st.W, Math.floor(i / st.W)];
 const near = (st, i) => { const [x, y] = xy(st, i); return [ix(st, x, y - 1), ix(st, x - 1, y), ix(st, x + 1, y), ix(st, x, y + 1)].filter(n => n >= 0); };
+const near8 = (st, p, i) => { const [x, y] = xy(st, p), [a, b] = xy(st, i); return Math.max(Math.abs(a - x), Math.abs(b - y)) === 1; };
 const movable = c => !!c && !!c.p && !c.net;
 const plain = c => movable(c) && c.p.k >= 0 && !c.p.s;
 const piece = (st, k, s = 0) => ({ i: ++st.id, k, s });
@@ -24,12 +25,14 @@ const bottle = st => ({ i: ++st.id, k: -2, s: 0, b: 1 });
 // ---------- levels ----------
 // # hole   . piece   s sand   S deep sand   L bottle   r / R barnacle (one or two knocks)   n kelp   N kelp over sand   x barnacle over sand
 // o black hole: no piece lies there, pieces fall through it, and after every move it turns the pieces around it
+// P launch pad: a hole too, with a shuttle on it. Every piece cleared around it fills its tank (st.fuel, one number for each pad)
+const TANK = 8, LIFT_HIT = 25;   // so many pieces fill a tank; a launch takes this much more from the one at the end
 const SAND = { s: 1, S: 2, N: 1, x: 1 }, ROCK = { r: 1, R: 2, x: 1 }, NET = { n: 1, N: 1 };
 function start(lv, seed) {
   const st = { lv: lv.id, r: seed | 0, id: 0, W: lv.map[0].length, H: lv.map.length, kinds: lv.kinds, moves: lv.moves, used: 0, score: 0,
-    got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0, boss: 0 }, charge: { swim: 0, gold: 0 }, toCome: 0, onBoard: lv.atOnce || 1, goal: lv.goal, over: '' };
+    got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0, boss: 0, lift: 0 }, charge: { swim: 0, gold: 0 }, toCome: 0, onBoard: lv.atOnce || 1, goal: lv.goal, over: '' };
   const chars = lv.map.join('');
-  const cells = () => [...chars].map(c => ({ h: c === '#' || c === 'o' ? 1 : 0, sand: SAND[c] || 0, rock: ROCK[c] || 0, net: NET[c] || 0, p: null }));
+  const cells = () => [...chars].map(c => ({ h: '#oP'.includes(c) ? 1 : 0, sand: SAND[c] || 0, rock: ROCK[c] || 0, net: NET[c] || 0, p: null }));
   for (let n = 0; n < 500; n++) {
     st.c = cells(); st.id = 0;
     st.c.forEach((c, i) => {
@@ -43,12 +46,14 @@ function start(lv, seed) {
     if (moves(st).length) break;
   }
   if (lv.boss) st.boss = { weak: pick(st, st.kinds), wait: lv.boss.every };
+  if (chars.includes('P')) { st.pads = pads(lv); st.fuel = st.pads.map(() => 0); }
   st.toCome = Math.max(0, (lv.goal.bottle || 0) - [...chars].filter(c => c === 'L').length);
   return st;
 }
 const goals = lv => {   // what a level asks for, in the order it is shown
   const g = lv.goal, out = [];
   if (g.boss) out.push({ t: 'boss', n: g.boss });
+  if (g.lift) out.push({ t: 'lift', n: g.lift });
   if (g.score) out.push({ t: 'score', n: g.score });
   if (g.sand) out.push({ t: 'sand', n: lv.map.join('').split('').reduce((a, c) => a + (SAND[c] || 0), 0) });
   if (g.rock) out.push({ t: 'rock', n: lv.map.join('').split('').filter(c => ROCK[c]).length });
@@ -142,6 +147,7 @@ function clearing(st, chain) {
     if (c.rock) v += g.rock ? 10 : 4;
     if (c.sand && g.sand && !c.net) v += 9 + c.sand;
     if (c.net) v += 5;
+    if (g.lift && st.pads?.some((p, n) => st.fuel[n] < TANK && near8(st, p, i))) v += 6;
     if (st.boss && c.p && !c.net) v += c.sand ? 6 : c.p.k === st.boss.weak ? 8 : 0;
     if (c.p && !c.net && g.k?.[c.p.k] > st.got.k[c.p.k]) v += 8;
     if (g.bottle) { const [x, y] = xy(st, i); for (let b = y - 1; b >= 0; b--) if (st.c[ix(st, x, b)].p?.b) { v += 9; break; } }
@@ -157,8 +163,34 @@ function clearing(st, chain) {
     if (p.s === 'k') skip(i, 3);
     if (p.s === 'p') pearl(i, common());
   }
-  const finish = steps => { st.got.boss += step.dmg; st.score += step.pts; steps.push(step); return step; };
+  const finish = steps => { refuel(st, step); st.got.boss += step.dmg; st.score += step.pts; steps.push(step); return step; };
   return { step, hit, remove, row, col, burst, arm, pearl, ofKind, targets, skip, knock, done, pts, finish };
+}
+
+// What is cleared on the eight places around a launch pad goes into the tank of its shuttle. Not after the level is won, as with the helpers
+function refuel(st, step) {
+  if (!st.fuel || st.over) return;
+  st.pads.forEach((p, n) => {
+    const [x, y] = xy(st, p);
+    for (const g of step.gone) { const [a, b] = xy(st, g.i); if (g.k >= 0 && Math.max(Math.abs(a - x), Math.abs(b - y)) === 1) st.fuel[n] = Math.min(TANK, st.fuel[n] + 1); }
+  });
+  step.fuel = [...st.fuel];
+}
+// Every shuttle with a full tank lifts off and clears all that lies above it, those that are full together at the same time. A new,
+// empty one takes its place. It waits until the board is still, so it never goes off in the middle of a cascade
+function launch(st, steps, done = () => false) {
+  let chain = 0;
+  for (let n = 0; n < 12 && !done(); n++) {
+    const go = (st.pads || []).filter((_, i) => st.fuel[i] >= TANK); if (!go.length) break;
+    const C = clearing(st, 1);
+    for (const p of go) {
+      const [x, y] = xy(st, p); st.fuel[st.pads.indexOf(p)] = 0; st.got.lift++; C.pts(PTS.lift);
+      C.step.fx.push({ f: 'lift', i: p }); if (st.boss) C.step.dmg += LIFT_HIT;
+      for (let b = y - 1; b >= 0; b--) C.hit(ix(st, x, b));
+    }
+    C.step.lift = go.length; C.finish(steps); chain = Math.max(chain, settle(st, steps, 1));
+  }
+  return chain;
 }
 
 function clearGroups(st, steps, chain, prefer) {
@@ -330,7 +362,7 @@ function strike(st, lv, steps) {
 }
 // Every black hole turns the pieces around it one place clockwise. What cannot move (barnacles, kelp, gaps) is passed over
 const RING = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
-const holes = lv => [...lv.map.join('')].flatMap((c, i) => c === 'o' ? [i] : []);
+const spots = (lv, q) => [...lv.map.join('')].flatMap((c, i) => c === q ? [i] : []), holes = lv => spots(lv, 'o'), pads = lv => spots(lv, 'P');
 function spin(st, lv, steps) {
   const all = holes(lv), step = { t: 'spin', holes: [], at: [] }, moved = new Set();
   for (const h of all) {
@@ -393,6 +425,7 @@ function firePower(st, p, steps) {
 function usePower(st, lv, p) {
   const steps = [];
   if (st.over || !POWER[p] || st.charge[p] < POWER[p].need || !firePower(st, p, steps)) return { ok: false, steps };
+  launch(st, steps, () => met(st, lv));
   if (met(st, lv)) st.over = 'won';
   else if (!moves(st).length) shuffle(st, steps);
   return { ok: true, steps };
@@ -406,7 +439,9 @@ function swap(st, lv, a, b) {
   let chain = 0;
   if (both) { runCombo(st, a, b, steps); chain = 1; }
   chain = settle(st, steps, chain, [b, a]);
-  if (!met(st, lv) && spin(st, lv, steps)) chain = Math.max(chain, settle(st, steps));
+  const up = () => { chain = Math.max(chain, launch(st, steps, () => met(st, lv))); };
+  up();
+  if (!met(st, lv) && spin(st, lv, steps)) { chain = Math.max(chain, settle(st, steps)); up(); }
   if (met(st, lv)) st.over = 'won';
   else if (st.moves <= 0) st.over = 'lost';
   else {
@@ -423,6 +458,7 @@ function swap(st, lv, a, b) {
 // Nothing cleared here fills a helper again.
 function finale(st) {
   const steps = [];
+  launch(st, steps);   // a shuttle that was full when the last goal was reached still goes
   for (const p of ['swim', 'gold']) {
     if (!(st.charge?.[p] >= POWER[p].need)) continue;
     const now = []; if (firePower(st, p, now)) steps.push({ t: 'power', p }, ...now);
@@ -445,5 +481,5 @@ function finale(st) {
   return steps;
 }
 
-root.Engine = { PTS, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
+root.Engine = { PTS, TANK, LIFT_HIT, pads, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

@@ -15,8 +15,8 @@ const board = (rows, opt = {}) => {
 const first = r => r.steps.find(s => s.t === 'clear');
 const full = st => st.c.every(c => c.h || c.rock || c.p);
 
-test('levels: twenty-five and five bosses, in five areas, even rows, mirror-shaped boards, reachable goals', () => {
-  assert.equal(LEVELS.length, 30); AREAS.forEach((a, n) => assert.deepEqual(LEVELS.filter(l => l.area === n).map(l => l.id), [1, 2, 3, 4, 5].map(i => n * 5 + i).concat(101 + n), a.name));
+test('levels: thirty and six bosses, in six areas, even rows, mirror-shaped boards, reachable goals', () => {
+  assert.equal(LEVELS.length, 36); AREAS.forEach((a, n) => assert.deepEqual(LEVELS.filter(l => l.area === n).map(l => l.id), [1, 2, 3, 4, 5].map(i => n * 5 + i).concat(101 + n), a.name));
   assert.equal(new Set(LEVELS.map(l => l.name)).size, LEVELS.length);
   assert.equal(new Set(LEVELS.map(l => l.map.join('/'))).size, LEVELS.length, 'no two boards alike');
   for (const l of LEVELS) {
@@ -33,6 +33,35 @@ test('every start: full, no line already made, at least one move, the same for t
     assert.ok(full(st)); assert.equal(E.groups(st).length, 0, l.name); assert.ok(E.moves(st).length, l.name);
     assert.deepEqual(st, E.start(l, s));
   }
+});
+test('launch pads: what is cleared around a shuttle fills it, and never by more than was cleared there', () => {
+  let filled = 0;
+  for (const id of [26, 27, 28, 29, 30, 106]) for (let seed = 1; seed <= 12; seed++) {
+    const lv = byId(id), st = E.start(lv, seed), pads = E.pads(lv); assert.deepEqual(st.fuel, pads.map(() => 0)); let fuel = [...st.fuel], lifts = 0;
+    while (!st.over) {
+      const m = E.moves(st).sort((a, b) => b.v - a.v)[0], r = E.swap(st, lv, m.a, m.b);
+      r.steps.forEach((q, n) => {
+        if (q.t !== 'clear') return;
+        const up = q.fx.filter(f => f.f === 'lift').map(f => f.i); assert.equal(up.length, q.lift || 0);
+        if (up.length) { assert.ok(!r.steps[n - 1] || r.steps[n - 1].t !== 'clear', 'only from a board that stands still'); assert.equal(up.length, fuel.filter(f => f === E.TANK).length, 'all that are full go together'); lifts += up.length; }
+        fuel = fuel.map((f, k) => Math.min(E.TANK, (up.includes(pads[k]) ? 0 : f) + q.gone.filter(g => { const [a, b] = E.xy(st, g.i), [x, y] = E.xy(st, pads[k]); return g.k >= 0 && Math.max(Math.abs(a - x), Math.abs(b - y)) === 1; }).length));
+        assert.deepEqual(q.fuel, fuel, lv.name); filled += q.gone.length;
+      });
+      assert.equal(st.got.lift, lifts, 'every launch counts once'); assert.ok(st.over || st.fuel.every(f => f < E.TANK), 'no full shuttle waits for the next move'); assert.ok(full(st) || st.over, 'the board fills up around the pads');
+    }
+  }
+  assert.ok(filled > 500);
+});
+test('a launch clears everything above the pad and nothing else, and knocks or melts what is held there', () => {
+  const lv = { id: 1, kinds: [0, 1, 2, 3, 4], moves: 10, goal: { score: 1e9 }, stars: [1, 2], map: ['.....', '.....', '.....', '.....', '..P..', '.....'] }, st = E.start(lv, 3);
+  st.c[7] = { ...st.c[7], p: null, rock: 2 }; st.c[12].net = 1; st.c[17].sand = 1; st.fuel = [E.TANK]; const m = E.moves(st).find(m => [m.a, m.b].every(i => i % 5 !== 2)), r = E.swap(st, lv, m.a, m.b);
+  const q = r.steps.find(s => s.lift); assert.ok(q); assert.equal(q.lift, 1); assert.ok(q.gone.every(g => g.i % 5 === 2 && g.i < 22), 'its own column, above it');
+  assert.ok(q.rocks.length <= 1 && q.rocks.every(x => x.i === 7)); assert.ok(q.nets.every(i => i === 12)); assert.ok(q.pts >= E.PTS.lift);
+});
+test('a shuttle that is full when the last goal is reached still goes; a launch hits the one at the end harder', () => {
+  const lv = byId(27), st = E.start(lv, 5); st.over = 'won'; st.moves = 0; st.fuel = [E.TANK, 3]; const fin = E.finale(st);
+  assert.equal(fin.filter(s => s.lift).length, 1); assert.deepEqual(st.fuel, [0, 3], 'and nothing fills after the win');
+  const b = byId(106), g = E.start(b, 5); g.fuel = [E.TANK, 0]; const m = E.moves(g)[0], q = E.swap(g, b, m.a, m.b).steps.find(s => s.lift); assert.ok(q.dmg >= E.LIFT_HIT + q.gone.length);
 });
 test('a swap that makes nothing changes nothing and costs no move', () => {
   const [st, lv] = board(['abcd', 'cdab', 'abcd', 'cdab']), was = JSON.stringify(st);
@@ -117,7 +146,7 @@ test('the end: goals met wins at once, moves used up loses, the spring tide spen
   st = E.start(LEVELS[1], 3); st.moves = 1; m = E.moves(st)[0]; E.swap(st, LEVELS[1], m.a, m.b); assert.equal(st.over, 'lost'); assert.equal(E.swap(st, LEVELS[1], m.a, m.b).ok, false);
 });
 test('the end: a helper that is full goes off once by itself, before the moves left over; one that is not full does nothing', () => {
-  for (const id of [1, 9, 21, 101, 105]) for (const spare of [0, 4]) for (const [gold, swim] of [[0, 0], [49, 69], [50, 0], [0, 70], [50, 70]]) for (let seed = 1; seed <= 6; seed++) {
+  for (const id of [1, 9, 21, 30, 101, 105, 106]) for (const spare of [0, 4]) for (const [gold, swim] of [[0, 0], [49, 69], [50, 0], [0, 70], [50, 70]]) for (let seed = 1; seed <= 6; seed++) {
     const st = E.start(byId(id), seed), at = `level ${id}, ${spare} moves, wave ${gold}, bubbles ${swim}, seed ${seed}`; st.over = 'won'; st.moves = spare; st.charge = { swim, gold };
     const s0 = st.score, steps = E.finale(st), fired = steps.filter(s => s.t === 'power').map(s => s.p), want = [...(swim === 70 ? ['swim'] : []), ...(gold === 50 ? ['gold'] : [])];
     assert.deepEqual(fired, want, at); assert.deepEqual(st.charge, { swim: swim === 70 ? 0 : swim, gold: gold === 50 ? 0 : gold }, at + ': nothing fills again');

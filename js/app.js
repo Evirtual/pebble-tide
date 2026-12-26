@@ -31,19 +31,23 @@ const sleep = ms => fast ? Promise.resolve() : new Promise(r => setTimeout(r, RM
 
 // ---------- state ----------
 // best: { level: { score, stars } }   game: a level under way (engine state), or null
-const fresh = () => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, last: 1, game: null, openTo: 0, through: false });   // through: has been through the gate to space
+const fresh = () => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, last: 1, game: null, openTo: 0, through: false, later: {} });   // through: has been through the gate to space
 let S = fresh();
+// how full each shuttle is, as saved; the pads themselves come from the level
+const tanks = (g, lv) => { const pads = E.pads(lv); return pads.length ? { pads, fuel: pads.map((_, i) => Math.max(0, Math.min(E.TANK, g.fuel?.[i] | 0))) } : {}; };
 function validGame(g) {
   const lv = g && byId(g.lv);
   if (lv && g.got && !lv.boss !== !g.boss) return null;
   return lv && Array.isArray(g.c) && g.W === lv.map[0].length && g.H === lv.map.length && g.c.length === g.W * g.H && g.moves > 0 && g.moves <= 60 && !g.over && g.got && Array.isArray(g.got.k)
-    && (g.goal = lv.goal) && g.c.every((c, i) => !!c.h === '#o'.includes(lv.map.join('')[i]) && (!c.p || (c.p.k >= -2 && c.p.k <= 5))) ? Object.assign(g, { charge: { swim: 0, gold: 0, ...g.charge }, on: undefined, got: { ...g.got, boss: g.got.boss || 0 } }) : null;
+    && (g.goal = lv.goal) && g.c.every((c, i) => !!c.h === '#oP'.includes(lv.map.join('')[i]) && (!c.p || (c.p.k >= -2 && c.p.k <= 5))) ? Object.assign(g, { charge: { swim: 0, gold: 0, ...g.charge }, on: undefined, got: { ...g.got, boss: g.got.boss || 0, lift: g.got.lift || 0 }, ...tanks(g, lv) }) : null;
 }
 try {
   const s = JSON.parse(localStorage.getItem(KEY));
   if (s && typeof s === 'object') { S = { ...S, ...s }; if (!S.best || typeof S.best !== 'object') S.best = {}; S.game = validGame(S.game);
     // a damaged save keeps what still makes sense: a best needs a score and up to 3 stars, counts are whole numbers, switches are on or off
-    S.best = Object.fromEntries(Object.entries(S.best).filter(([id, b]) => byId(+id) && b && Number.isFinite(b.score) && [0, 1, 2, 3].includes(b.stars)));
+    // what was earned in levels this copy does not know (it is older than the save) waits in later, and comes back once they are there
+    const good = Object.entries({ ...S.later, ...S.best }).filter(([id, b]) => /^\d+$/.test(id) && b && Number.isFinite(b.score) && [0, 1, 2, 3].includes(b.stars));
+    S.best = Object.fromEntries(good.filter(([id]) => byId(+id))); S.later = Object.fromEntries(good.filter(([id]) => !byId(+id)));
     for (const k of ['tries', 'wins', 'openTo']) if (!(Number.isInteger(S[k]) && S[k] >= 0)) S[k] = 0;
     for (const k of ['sound', 'hints', 'through']) if (typeof S[k] !== 'boolean') S[k] = fresh()[k];
     if (!byId(S.last)) S.last = 1;
@@ -101,6 +105,7 @@ const SND = {
   rock: () => voice('rock', t => { wash(t, .09, { from: 900, to: 300, vol: .3, q: 1.5 }); tone(t, 150, .1, { type: 'square', vol: .05, to: 80 }); }),
   kelp: () => voice('kelp', t => wash(t, .16, { from: 2600, to: 900, vol: .12, q: 2 })),
   spin: () => voice('spin', t => { tone(t, 330, .42, { to: 165, vol: .07 }); tone(t + .03, 495, .36, { to: 248, vol: .035 }); wash(t, .4, { from: 1200, to: 260, vol: .07 }); }),
+  lift: () => voice('lift', t => { wash(t, 1.1, { from: 160, to: 1500, vol: .26 }); tone(t, 70, .9, { type: 'sawtooth', vol: .05, to: 210 }); tone(t + .15, 196, .8, { to: 784, vol: .07 }); }),
   gate: () => voice('gate', t => { wash(t, 1.5, { from: 200, to: 3000, vol: .14 }); tone(t, 98, 1.5, { to: 392, vol: .09 }); [392, 523, 659, 784, 1047].forEach((f, i) => tone(t + .25 + i * .2, f, .6, { vol: .05 })); }),
   bottle: () => voice('bottle', t => [1568, 2093, 2637].forEach((f, i) => tone(t + i * .09, f, .4, { vol: .07 }))),
   roar: () => voice('roar', t => { tone(t, 110, .5, { type: 'sawtooth', vol: .09, to: 60 }); wash(t, .5, { from: 500, to: 160, vol: .22 }); }),
@@ -163,7 +168,7 @@ function drawMap() {
     box.append(z); seen.observe(z); z.querySelectorAll('.life:not(.swim),.lvl').forEach(e => near.observe(e));
     if (n === area(here.at(-1).id)) {
       const p = document.createElement('p'); p.className = 'mapend';
-      p.textContent = !world ? (gateOpen() ? 'The gate is open. Tap it to go through.' : 'A gate on the sea floor. It opens when Old Lanternjaw is beaten.') : LEVELS.every(l => S.best[l.id]) ? 'You have cleared every level and beaten every boss. There are no more for now.' : 'Five levels and one boss in space so far. This is where the map ends for now.';
+      p.textContent = !world ? (gateOpen() ? 'The gate is open. Tap it to go through.' : 'A gate on the sea floor. It opens when Old Lanternjaw is beaten.') : LEVELS.every(l => S.best[l.id]) ? 'You have cleared every level there is. There are no more for now.' : 'Two places in space so far. This is where the map ends for now.';
       if (!world) z.append(gateButton()); z.append(p);
     }
     if (world && a === AREAS.find(q => q.world === world)) z.prepend(gateButton());
@@ -243,6 +248,7 @@ const HEART = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www
 const GOAL = {
   score: g => [Art.score(), `Score ${num(g.n)} points`], sand: g => [Art.sand(1), T.sand(g.n)],
   rock: g => [Art.rock(1), T.rock(g.n)], bottle: g => [Art.piece({ b: 1 }), `Bring ${plural(g.n, 'bottle')} ashore`],
+  lift: g => [Art.lift(), `Launch ${plural(g.n, 'shuttle')}`],
   boss: (g, lv) => [HEART, `Take ${num(g.n)} health from ${lv.name}`],
   k: g => [Art.piece({ k: g.k, s: 0 }), `Clear ${num(g.n)} ${K[g.k].many}`],
 };
@@ -276,7 +282,7 @@ const called = lv => lv.boss ? lv.name : `level ${lv.id}`;
 function lockedNote(id) { const p = before(id); card({ kick: byId(id).label || byId(id).name, head: 'Not open yet', scene: `<div class="who">${Ocean.own(Art.nook())}</div>`, at: area(id), note: `${p.boss ? 'Beat' : 'Clear'} ${called(p)} to open this one.`, yes: 'OK' }); }
 
 // ---------- a level ----------
-let told = {}, toldStone = false, pits = new Map(), shown = null, pcs = new Map(), cells = [], sel = -1, cur = 0, talkT = 0;
+let told = {}, toldStone = false, pits = new Map(), pads = new Map(), shown = null, pcs = new Map(), cells = [], sel = -1, cur = 0, talkT = 0;
 function begin(id, seed) {
   S.tries++; S.last = id;
   S.game = E.start(byId(id), seed ?? crypto.getRandomValues(new Int32Array(1))[0]);
@@ -316,8 +322,12 @@ function build() {   // the ground: places, sand and the shore line; it stays pu
     at(d, i); b.append(d); cells[i] = { d, sand: null, over: null, sn: 0, on: 0, nn: 0 };
   });
   pits.clear(); E.holes(LV()).forEach(i => { const h = el('pit', `<i><img src="${Art.hole()}" alt=""></i>`); at(h, i); b.append(h); pits.set(i, h.firstChild); });
+  pads.clear(); E.pads(LV()).forEach(i => { const h = el('pad', `<i><img alt=""><img class="ship" src="${Art.shuttle()}" alt=""></i>`), [pad, ship] = h.querySelectorAll('img'); at(h, i); b.append(h); pads.set(i, { pad, ship, n: -1 }); });
+  if (pads.size) { padPics = [...Array(E.TANK + 1).keys()].map(n => Art.pad(n)).concat(Art.flame()).map(src => { const im = new Image(); im.src = src; im.decode().catch(() => {}); return im; }); fuel(st.fuel); }
   const c = el(''); c.id = 'cursor'; b.append(c); at(c, cur);
 }
+let padPics = [];   // every state of a pad and the flame, held ready so that none has to be worked out in the middle of a launch
+function fuel(list) { let k = 0; for (const p of pads.values()) { const n = list[k++]; if (p.n !== n) { p.pad.src = Art.pad(n); if (n > p.n && p.n >= 0 && !calm()) move(p.ship, [{ transform: 'none' }, { transform: `scale(${n >= E.TANK ? 1.3 : 1.12})` }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); p.n = n; } } }
 function ground(i, sand, rock, net) {   // draws what a place has on it, only when it changed
   const q = cells[i]; if (!q) return;
   const layer = (key, src, cls) => { if (!src) { q[key]?.remove(); q[key] = null; return; } if (!q[key]) { q[key] = el(cls, '<img alt="">'); at(q[key], i); cls === 'sand' ? q.d.after(q[key]) : $('board').append(q[key]); } q[key].firstChild.src = src; };
@@ -356,8 +366,9 @@ function sync() {   // the screen is made to match the game exactly
   const live = new Set();
   S.game.c.forEach((c, i) => { if (c.h) return; ground(i, c.sand, c.rock, c.net); if (c.p) { live.add(c.p.i); const e = pc(c.p, i); e.getAnimations().forEach(a => a.cancel()); } });
   for (const [id, e] of pcs) if (!live.has(id)) { e.remove(); pcs.delete(id); }
+  if (pads.size) { fuel(S.game.fuel); pads.forEach(p => { p.ship.style.opacity = ''; }); }
   // on a phone that draws late, the timers can be done before what they started: nothing of the move may still fade or fly over the finished board
-  const now = new Set(pcs.values()); $('board').querySelectorAll('.pc').forEach(e => now.has(e) || e.remove()); $('app').querySelectorAll(':scope>.hop,:scope>.drift').forEach(e => e.remove());
+  const now = new Set(pcs.values()); $('board').querySelectorAll('.pc').forEach(e => now.has(e) || e.remove()); $('app').querySelectorAll(':scope>.hop,:scope>.drift,:scope>.lift').forEach(e => e.remove());
   shown = tally(S.game);
 }
 const tally = st => ({ score: st.score, moves: st.moves, got: structuredClone(st.got), boss: st.boss && { ...st.boss } });
@@ -565,7 +576,7 @@ async function play(steps, mine, pace = 1) {
       SND.pearl(); await rest(s.bonus ? 700 + s.at.length * 55 : 420);
     }
     if (s.t === 'clear') {
-      const delay = new Map(), away = new Set(), goalsAt = {}; let wait = 0;
+      const delay = new Map(), away = new Set(), goalsAt = {}, lv = LV(); let wait = 0, lifts = 0;
       for (const q of s.fx) {
         const [x, y] = E.xy(S.game, q.i), [px, py, c] = centre(q.i);
         if (q.f === 'h' || q.f === 'v') {
@@ -586,6 +597,18 @@ async function play(steps, mine, pace = 1) {
           add(world ? { t: 'gust', x: px - c * .5, y: py, c, W: W * c, life: .85 } : { t: 'tide', x: px - c * .5, y: py, c, v: false, lo: 0, hi: W * c, life: .85 });
           s.gone.forEach(g => { const [a, b] = E.xy(S.game, g.i); if (b === q.y) { delay.set(g.i, 90 + a * 60); away.add(g.i); } });
           wait = Math.max(wait, 220 + W * 60);
+        }
+        if (q.f === 'lift') {   // a full shuttle shakes, takes off and clears what is above it; then it flies on to the goal, or into the one at the end
+          const n = lifts++, d0 = n * 130, up = 78, p = pads.get(q.i), rows = y + 1; if (!n) { SND.lift(); shout('Lift-off!'); nook('hop'); }
+          s.gone.concat(s.rocks, s.nets.map(i => ({ i }))).forEach(g => { const [a, b] = E.xy(S.game, g.i); if (a === x && b < y) delay.set(g.i, d0 + 170 + (y - b) * up); }); wait = Math.max(wait, d0 + 170 + rows * up);
+          if (!calm()) {
+            const e = el('lift', `<img class="flame" src="${Art.flame()}" alt=""><img src="${Art.shuttle()}" alt="">`), w = c * 1.1, to = lv.boss ? $('bossPic') : $('goals').children[E.goals(lv).findIndex(g => g.t === 'lift')]?.firstChild, a = $('app').getBoundingClientRect(), r = to?.getBoundingClientRect();
+            const here = (X, Y, more) => `translate(${X - w / 2}px,${Y - w / 2}px)${more}`, top = py - rows * c, X = r ? r.left - a.left + r.width / 2 : px, Y = r ? r.top - a.top + r.height / 2 : -c * 2, T1 = 170 + rows * up, all = T1 + 300;
+            e.style.cssText = `width:${w}px;height:${w}px`; $('app').append(e); p.ship.style.opacity = 0;
+            move(e, [{ transform: here(px, py, ' scale(.8)') }, { transform: here(px - 2, py + 2, ' scale(.86)'), offset: 60 / all }, { transform: here(px + 2, py + 3, ' scale(.9)'), offset: 120 / all }, { transform: here(px, py + 2, ' scale(1)'), offset: 170 / all, easing: 'ease-in' }, { transform: here(px, top, ' scale(1)'), offset: T1 / all, easing: 'ease-out' }, { transform: here(X, Y, ` rotate(${Math.max(-50, Math.min(50, (X - px) / 3))}deg) scale(.5)`), opacity: r ? 1 : 0 }], { duration: all, delay: d0, fill: 'backwards' }).onfinish = () => e.remove();
+            move(p.ship, [{ opacity: 0, transform: 'translateY(45%) scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: d0 + T1 + 60, easing: 'ease-out', fill: 'both' }).onfinish = ev => { p.ship.style.opacity = ''; ev.target.cancel(); };
+            add({ t: 'ring', x: px, y: py, R: c * 1.3, w: c * .3, col: '#ffcf6b', life: .5, age: -d0 / 1000 }); splash(q.i, '#ffe9b8', 12);
+          }
         }
         if (q.f === 'all') { SND.pearl(); SND.tide(); for (let n = 0; n < 4; n++) add({ t: 'ring', x: px, y: py, R: c * 9, w: c, col: ['#ff9ad5', '#ffe08a', '#7af0d0', '#8aa8ff'][n], life: .9, age: -n * .12 }); s.gone.forEach(g => { const [a, b] = E.xy(S.game, g.i); delay.set(g.i, Math.hypot(a - x, b - y) * 60); }); quake(); wait = 520; }
       }
@@ -608,7 +631,7 @@ async function play(steps, mine, pace = 1) {
       s.made.forEach(m => { const e = pc(m, m.i); if (!calm()) move(e, [{ scale: .2 }, { scale: 1.35 }, { scale: 1 }], { duration: 360, easing: 'ease-out' }); });
       if (s.made.some(m => m.from)) SND.made();
       if (!toldStone && s.made.some(m => m.s === 'k')) { toldStone = true; say(T.hop); }
-      shown.score += s.pts; s.gone.forEach(g => { if (g.k >= 0) shown.got.k[g.k]++; }); shown.got.sand += s.sand.length; shown.got.rock += s.rocks.filter(q => !q.n).length;
+      shown.score += s.pts; s.gone.forEach(g => { if (g.k >= 0) shown.got.k[g.k]++; }); shown.got.sand += s.sand.length; shown.got.rock += s.rocks.filter(q => !q.n).length; shown.got.lift += s.lift || 0; if (s.fuel) fuel(s.fuel);
       if (shown.boss && s.dmg) { shown.got.boss += s.dmg; SND.hurt(); setMood(shown.got.boss >= LV().goal.boss ? 'sleep' : 'hurt', 650); if (!calm()) move($('bossPic'), [{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-5deg)', filter: 'brightness(1.9)' }, { transform: 'translateX(6px) rotate(4deg)' }, { transform: 'none' }], { duration: 260 }); }
       hud();
       const m = s.gone[Math.floor(s.gone.length / 2)]; if (m) plus(m.i, s.pts);
@@ -746,11 +769,15 @@ function celebrate(lv, score, stars, before) {
 
 // ---------- touch, mouse, keys ----------
 let down = null;
+function askPad(e) {   // a tap on a shuttle tells how much it still needs
+  const b = $('board').getBoundingClientRect(), c = b.width / S.game.W, i = E.ix(S.game, Math.floor((e.clientX - b.left) / c), Math.floor((e.clientY - b.top) / c)), p = pads.get(i); if (!p) return;
+  SND.tap(); say(`Clear ${plural(E.TANK - p.n, 'more piece')} around this shuttle and it lifts off.`);
+}
 function cellAt(e) { const b = $('board').getBoundingClientRect(), c = b.width / S.game.W, x = Math.floor((e.clientX - b.left) / c), y = Math.floor((e.clientY - b.top) / c), i = E.ix(S.game, x, y); return i >= 0 && !S.game.c[i].h ? i : -1; }
 function pick(i) { if (sel >= 0 && S.game?.c[sel]?.p) pcs.get(S.game.c[sel].p.i)?.classList.remove('sel'); sel = i; if (i >= 0) { pcs.get(S.game.c[i].p.i)?.classList.add('sel'); SND.tap(); } }
 $('board').addEventListener('pointerdown', e => {
   if (busy || !S.game || e.button) return;
-  const i = cellAt(e); if (i < 0) return;
+  const i = cellAt(e); if (i < 0) { askPad(e); return; }
   restNudge(); down = { i, x: e.clientX, y: e.clientY, id: e.pointerId };
   try { $('board').setPointerCapture(e.pointerId); } catch {}
 });
@@ -802,7 +829,7 @@ const rule = (src, head, t) => `<div class="rule"><img src="${src}" alt=""><span
 const show = [{ k: 4, s: 'h' }, { k: 0, s: 'o' }, { k: 1, s: 'k' }, { k: -1, s: 'p' }], does = ['A row and a column together.', 'Three rows and three columns.', 'A much bigger burst, twice.', 'Eight hops.', `${T.carry} carries it to three places.`, 'Every piece of that kind turns into one, and they all go.', 'The whole board.'];
 $('rSpecials').innerHTML = T.specials.map(([h, t], i) => rule(Art.piece(show[i]), h, t)).join('');
 $('rCombos').innerHTML = T.combos.map((h, i) => `<div class="rule txt"><b>${h}</b>${does[i]}</div>`).join('');
-$('rBoard').innerHTML = world ? rule(Art.hole(), 'Black hole', 'After every move it turns the pieces around it one place, clockwise.') + rule(Art.sand(1), 'Moon dust', 'Clear the piece on it. Dark dust takes two goes.') + rule(Art.rock(1), 'Asteroid', 'Make a line right beside it, or hit it with a special. A glowing one takes two knocks.') + rule(Art.kelp(), 'Frost', 'Holds a piece still. Use that piece in a line to melt it.')
+$('rBoard').innerHTML = world ? rule(Art.hole(), 'Black hole', 'After every move it turns the pieces around it one place, clockwise.') + rule(Art.pad(5), 'Launch pad', 'Every piece you clear around it lights a lamp. With all eight on, the shuttle lifts off and clears everything above it.') + rule(Art.sand(1), 'Moon dust', 'Clear the piece on it. Dark dust takes two goes.') + rule(Art.rock(1), 'Asteroid', 'Make a line right beside it, or hit it with a special. A glowing one takes two knocks.') + rule(Art.kelp(), 'Frost', 'Holds a piece still. Use that piece in a line to melt it.')
   : rule(Art.sand(1), 'Sand', 'Clear the piece on it. Dark sand takes two washes.') + rule(Art.piece({ b: 1 }), 'Bottle', 'Clear what is under it until it reaches the pale shore line.') + rule(Art.rock(1), 'Barnacle', 'Make a line right beside it, or hit it with a special. A crowded one takes two knocks.') + rule(Art.kelp(), 'Kelp', 'Holds a piece still. Use that piece in a line to tear it off.');
 $('rPowers').innerHTML = Object.entries(T.power).map(([p, [a, b]]) => `<div class="rule"><span class="rp" style="--pc:${p === 'swim' ? '#6fe0ff' : '#ffd257'}">${POWPIC[world][p]}</span><span><b>${a}</b>${b[0].toUpperCase() + b.slice(1)}.</span></div>`).join('') + [['Filling them', 'Clear pieces. A power glows when it is full.'], ['Using one', 'Tap it. It changes the board at once and does not use a move.'], ['Still full when you win', 'It goes off by itself, for more points.']].map(([a, b]) => `<div class="rule txt"><b>${a}</b>${b}</div>`).join('');
 const heart = [HEART, 'Every piece you clear hits it', 'Only pieces on sand do no harm.'], weak = [Art.piece({ k: 0, s: 0 }), 'Its weak spot', 'That kind of piece hurts it three times as much.'], back = [Art.rock(1), 'It strikes back', 'Every few moves. Then its weak spot changes.'];

@@ -19,6 +19,7 @@ export function botMove(st, lv, salt, smart = true) {
     let v = 0;
     for (const g of E.left(s, lv)) v -= 100 * g.left / g.n + (g.left ? 5 : 0);
     for (const c of s.c) { if (c.p && c.p.s) v += c.p.s === 'p' ? 5 : c.p.s === 'o' ? 3 : 2; if (c.rock) v -= c.rock * .8; if (c.net) v -= .8; }
+    if (s.fuel) v += s.fuel.reduce((a, n) => a + n, 0) / E.TANK * (lv.goal.lift ? 80 / lv.goal.lift : 6);
     if (lv.goal.bottle) s.c.forEach((c, i) => { if (c.p && c.p.b) v += 22 / s.H / lv.goal.bottle * E.xy(s, i)[1]; });
     return v;
   };

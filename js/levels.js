@@ -1,4 +1,4 @@
-// Two worlds: the sea (twenty levels in four areas) and space (five levels so far), a boss at the end of every area. All laid out by hand for this game.
+// Two worlds: the sea (twenty levels in four areas) and space (ten levels in two places so far), a boss at the end of every area. All laid out by hand for this game.
 // Pieces: 0 shell, 1 sea star, 2 sea glass, 3 snail, 4 fish, 5 sand dollar.
 // Map letters are explained in engine.js. moves and stars were set by letting a bot play every level (npm run tune).
 (function (root) {
@@ -8,6 +8,7 @@ const AREAS = [
   { name: 'Driftwood Bay', note: 'Bring bottles ashore' },
   { name: 'Barnacle Reef', note: 'Barnacles and kelp' },
   { name: 'Moon Harbour', note: 'Black holes turn the pieces', world: 1 },
+  { name: 'Rocket Yard', note: 'Fill the shuttles and they lift off', world: 1 },
 ];
 AREAS.forEach(a => { a.world ||= 0; });
 // Each area ends with a boss. Every piece cleared hits it; its weak kind hits three times as hard. It strikes every few moves.
@@ -27,6 +28,9 @@ const BOSSES = [
   { name: 'Grumblemoon', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 560 }, stars: [17500, 20750], boss: { every: 3, strike: { net: 2, rock: 1 } },
     tip: 'Let the black hole carry its weak spot into your lines.',
     map: ['#.....#', '.......', '.......', '...o...', '.......', '#.....#'] },
+  { name: 'Rusty Rumbler', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 780 }, stars: [21000, 24500], boss: { every: 3, strike: { rock: 2 } },
+    tip: 'A launch hits Rusty Rumbler much harder than a line does.',
+    map: ['#......#', '........', '........', '........', '.P....P.', '#......#'] },
 ];
 const LEVELS = [
   { name: 'First Splash', kinds: [0, 1, 2, 4], moves: 12, goal: { score: 2000 }, stars: [6250, 10750],
@@ -109,6 +113,23 @@ const LEVELS = [
   { name: 'Frozen Dock', kinds: [0, 1, 2, 3, 4], moves: 13, goal: { sand: 1, k: { 2: 26 } }, stars: [12500, 16750],
     tip: 'Frost holds a piece still, even against a black hole.',
     map: ['#.....#', '..n.n..', '.......', '.s.o.s.', '.s...s.', '.ss.ss.', '.SSSSS.', '##...##'] },
+
+  // P is a launch pad
+  { name: 'First Flight', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { lift: 2 }, stars: [6750, 10500],
+    tip: 'Clear pieces around the shuttle to fill its tank.',
+    map: ['##...##', '.......', '.......', '.......', '.......', '...P...', '#.....#'] },
+  { name: 'Double Countdown', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { lift: 5 }, stars: [10750, 14500],
+    tip: 'A line between two shuttles fills both.',
+    map: ['#......#', '........', '........', '........', '..P..P..', '........', '##....##'] },
+  { name: 'Dusty Runway', kinds: [0, 1, 2, 3, 4], moves: 13, goal: { sand: 1 }, stars: [9250, 14500],
+    tip: 'A launch clears everything above the shuttle, dust and all.',
+    map: ['.s...s.', '.s...s.', '.S...S.', '.S...S.', '.s...s.', '.P...P.', '...s...', '#.sss.#'] },
+  { name: 'Holding Pattern', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { lift: 5, k: { 3: 28 } }, stars: [11500, 16000],
+    tip: 'First the full shuttles lift off, then the black hole turns.',
+    map: ['##...##', '.......', '.......', '...o...', '.......', '.P...P.', '.......', '#.....#'] },
+  { name: 'Rush Hour', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { lift: 7, rock: 1 }, stars: [16000, 20500],
+    tip: 'An asteroid in the way of a launch takes a knock.',
+    map: ['#......#', '.r....r.', '........', '...RR...', '........', '.P....P.', '...PP...', 'r......r'] },
 ];
 LEVELS.forEach((l, i) => { l.id = i + 1; l.area = Math.floor(i / 5); l.label = `Level ${l.id}`; });
 BOSSES.forEach((l, i) => { l.id = 101 + i; l.area = i; l.label = ''; LEVELS.splice(5 + i * 6, 0, l); });   // a boss goes by its name alone; own ids, so scores saved before there were bosses stay right

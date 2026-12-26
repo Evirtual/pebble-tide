@@ -1,7 +1,7 @@
 {
   "name": "Pebble Tide",
   "short_name": "Pebble Tide",
-  "description": "Free-play match-3 puzzle in a tide pool: twenty-five levels and five bosses, with shells, tides, bubbles and black pearls. Works offline.",
+  "description": "Free-play match-3 puzzle in a tide pool: thirty levels and six battles, with shells, tides, bubbles and black pearls. Works offline.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
