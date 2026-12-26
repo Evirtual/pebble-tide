@@ -357,6 +357,11 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       }
     }
   });
+  await t('the web version offers the Android app in the menu, the app itself does not', async () => {
+    await open(375, 812); await click($('menuBtn')); const a = $('appLink'), r = rect(a); ok(r.height >= 40 && r.width > 200, 'a button to press'); eq(a.href, 'https://arcade.edgarasneverdauskas.com/apk/pebble-tide.apk', 'the file'); ok(a.hasAttribute('download'), 'it is downloaded');
+    eq(a.textContent, 'Download the test app (about 3 MB)', 'words'); ok(/test build/.test($('appPart').textContent), 'it says that it is a test'); await click($('menuClose'));
+    W.Capacitor = {}; await click($('menuBtn')); eq(rect($('appPart')).height, 0, 'not inside the app'); ok(rect($('optSound')).height > 0, 'the rest is there'); await click($('menuClose'));
+  });
   await t('the menu tells where you are: the next level, the one left open, or the one you play, with true numbers', async () => {
     const tile = l => [...qa('#nowTiles div')].find(d => l.test(d.querySelector('dt').textContent))?.querySelector('dd').textContent, openIt = () => click($('menuBtn'));
     await open(375, 812, st({ best: won(8), tries: 23, wins: 11 })); await openIt(); eq($('nowHead').textContent, 'Up next', 'heading'); eq($('nowName').textContent, 'Sand Dollar', 'level'); eq(tile(/^Moves$/), '18', 'moves'); eq(tile(/^3-star/), P().byId(9).stars[1].toLocaleString('en-US'), 'points'); ok($('restart').hidden, 'nothing to start again');

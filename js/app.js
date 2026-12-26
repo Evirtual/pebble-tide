@@ -827,7 +827,7 @@ function drawNow() {
 }
 function tab(t) { document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('tab-' + b.dataset.tab).hidden = !on; }); }
 function openMenu(t = 'play') {
-  $('restartAsk').hidden = $('resetAsk').hidden = true; $('reset').hidden = false; drawNow();
+  $('restartAsk').hidden = $('resetAsk').hidden = true; $('reset').hidden = false; $('appPart').hidden = !!window.Capacitor; drawNow();   // the app does not offer itself
   const got = l => l.filter(q => S.best[q.id]).length, stars = l => l.reduce((a, q) => a + (S.best[q.id]?.stars || 0), 0), all = Object.values(S.best);
   $('statList').innerHTML = tiles([['Levels cleared', num(got(LEVELS)), LEVELS.length], ['Stars', num(stars(LEVELS)), LEVELS.length * 3], ['Levels with 3 stars', num(all.filter(b => b.stars === 3).length)], ['Best scores added up', num(all.reduce((a, b) => a + b.score, 0))], ['Levels started', num(S.tries)], ['Wins', num(S.wins)]]);
   $('placeList').innerHTML = AREAS.map((a, n) => { const l = LEVELS.filter(q => q.area === n), d = got(l); return `<div class="place"><b>${a.name}</b><span class="pst"><img src="${Art.star(true)}" alt="Stars:">${stars(l)} of ${l.length * 3}</span><i style="--p:${d / l.length}"></i><small>${d} of ${l.length} levels cleared</small></div>`; }).join('');
