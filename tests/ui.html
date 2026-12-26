@@ -279,7 +279,8 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     }
   });
   await t('the gulls fly across the sky, one each way, and rest at the sides when motion is off', async () => {
-    await open(412, 883, null, false); $('map').scrollTop = 0; const x = () => qa('.life.fly').map(e => rect(e).left), a = x(); eq(a.length, 2, 'gulls'); await sleep(300); const b = x();
+    await open(412, 883, null, false); $('map').scrollTop = 0; for (let i = 0; i < 60 && !qa('.life.fly').every(e => e.getAnimations().some(a => a.currentTime > 0)); i++) await sleep(50);   // a busy computer takes a while to the first picture
+    const x = () => qa('.life.fly').map(e => rect(e).left), a = x(); eq(a.length, 2, 'gulls'); await sleep(300); const b = x();
     ok(Math.abs(b[0] - a[0]) > 1 && Math.abs(b[1] - a[1]) > 1, 'both move'); ok((b[0] - a[0]) * (b[1] - a[1]) < 0 || Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) > 200, 'opposite ways');
     ok(W.CSS.supports('left:var(--x)') && qa('.life.fly').every(e => /%/.test(e.style.getPropertyValue('--x'))), 'each has a place to rest');
   });
