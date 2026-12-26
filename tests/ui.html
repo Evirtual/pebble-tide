@@ -193,7 +193,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     }
   });
   await t('nothing works unseen: the level rests under the menu of a phone', async () => {
-    await open(412, 915, st({ best: won(20) }), false); P().begin(17, 7); await sleep(900); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    await open(412, 915, st({ best: won(20) }), false); P().begin(17, 7); await landed(); await sleep(500); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const going = () => W.document.getAnimations().filter(a => a.playState === 'running' && $('app').contains(a.effect.target)).length; if (!calm) ok(going() > 0, 'things move in the level');
     await click($('menuBtn')); await sleep(50); eq(going(), 0, 'none under the menu'); await click($('menuClose')); await sleep(50); if (!calm) ok(going() > 0, 'they go on after it');
     await open(1100, 900, st({ best: won(20) }), false); P().begin(17, 7); await sleep(900); await click($('menuBtn')); await sleep(50); if (!calm) ok(going() > 0, 'beside the panel of a wide window the level is seen, so it moves'); await click($('menuClose'));
@@ -237,6 +237,13 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     P().begin(106, 5); await landed(); game().fuel = [8, 0]; P().sync(); const n = best(), hp = P().shown.got.boss; await P().tryMove(n.a, n.b); ok(P().shown.got.boss - hp >= 25, 'a launch hits Rusty Rumbler'); same('Rusty');
     ok(!/\bboss/i.test($('app').textContent + $('menu').textContent + $('card').textContent), 'not in the menu, on a card or in the level');
   });
+  await t('space is no heavier than the sea: nothing as big as the screen fades or turns, and the sky of a level is off behind the map', async () => {
+    const big = () => W.document.getAnimations().filter(a => { const e = a.effect.target; if (!e || !e.getClientRects().length || e.ownerSVGElement) return false; const r = rect(e); return r.width * r.height > W.innerWidth * W.innerHeight / 4; }).map(a => a.animationName);
+    await open(412, 883, st({ best: won(24), through: true }), false); P().goMap(21); await sleep(60); ok(W.document.getAnimations().length > 20, 'things do move'); eq(big().join(), '', 'on the map'); eq($('sky').getClientRects().length, 0, 'the sky of a level is off');
+    for (const g of qa('#map [fill^="url(#nb"]')) { const d = W.document.getElementById(g.getAttribute('fill').slice(5, -1)); ok(d && d.closest('#map'), 'the clouds have colours of their own, not those of the sky that is off'); }
+    P().begin(24, 7); await landed(); eq(big().join(), '', 'in a level'); ok($('sky').getClientRects().length, 'the sky is there'); eq(qa('#sky .spark').length, 27, 'stars that twinkle'); ok(qa('#sky .spark').every(e => rect(e).width < 5), 'each its own size'); if (!W.matchMedia('(prefers-reduced-motion: reduce)').matches) eq(css(q('.pit img')).animationTimingFunction, 'steps(144)', 'the hole turns in steps');
+    $('warp').hidden = false; for (const [w, h] of [[412, 915], [844, 390]]) { frame.style.width = w + 'px'; frame.style.height = h + 'px'; await sleep(40); const e = q('#warp i'); ok(e.offsetWidth >= Math.hypot(w, h) - 1, 'the swirl reaches every corner'); ok(e.offsetWidth < Math.max(w, h) * 1.45, 'and is no larger than that asks'); } $('warp').hidden = true;
+  });
   await t('space has its own pieces, words and effects, and the sea gets its own back', async () => {
     const look = () => [...qa('#rSpecials img,#rBoard img')].map(i => i.src).join() + $('rSpecials').textContent + $('rCombos').textContent + $('rPowers').innerHTML + $('p-swim').innerHTML + $('p-swim').title + $('p-gold').innerHTML + $('p-gold').title;
     await open(412, 919, st({ best: won(25), through: true })); P().begin(3, 7); const sea = look(); ok(/Bubble drift/.test(sea) && /Rip current/.test(sea) && /Skipping stone/.test(sea), 'the sea keeps its names');
@@ -261,7 +268,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     for (const [id, a] of [[1, 'sea'], [22, 'space']]) {
       await open(412, 883); for (const l of P().LEVELS) P().S.best[l.id] = { score: 9000, stars: 2 }; P().S.through = true; P().goMap(id);
       const m = $('map'), under = q('.top').getBoundingClientRect().bottom, bg = W.getComputedStyle(q('.top'), '::before'); ok(/calc\(100% - 28px\)/.test(bg.backgroundImage) && bg.bottom === '-28px', a + ' header is solid down to its edge: ' + bg.backgroundImage);
-      for (const h of qa('.zone h2')) for (const gap of [-30, -10, 0, 3, 60]) { m.scrollTop += h.getBoundingClientRect().top - under - gap; await sleep(60); const r = h.getBoundingClientRect(); if (Math.abs(r.top - under - gap) > 2) continue; eq(+css(h).opacity, gap > 30 ? 1 : 0, h.textContent + ' sign, ' + gap + 'px from the header'); }
+      for (const h of qa('.zone h2')) for (const gap of [-30, -10, 0, 3, 60]) { m.scrollTop += h.getBoundingClientRect().top - under - gap; await sleep(60); const r = h.getBoundingClientRect(); if (Math.abs(r.top - under - gap) > 2) continue; for (let n = 0; n < 25 && +css(h).opacity !== (gap > 30 ? 1 : 0); n++) await sleep(20); eq(+css(h).opacity, gap > 30 ? 1 : 0, h.textContent + ' sign, ' + gap + 'px from the header'); }
       eq(qa('.way mask rect').length, qa('.lvl').length, a + ' dots make room for every row of stars');
     }
     for (const id of [1, 8, 20, 101]) { P().begin(id, 3); eq(W.getComputedStyle(q('.top'), '::before').content, 'none', 'no shade over the panel'); const y = qa('#hud small').map(e => Math.round(e.getBoundingClientRect().top)); eq(new Set(y).size, 1, 'level ' + id + ' panel words in one line: ' + y); }

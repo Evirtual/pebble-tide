@@ -44,7 +44,13 @@ const twinkle = svg => {
   const open = svg.match(/^<svg[^>]*>/)[0].replace(/ class="[^"]*"/, ''), dots = [...svg.matchAll(/<circle class="tw" style="[^"]*"([^>]*)\/>/g)].map(m => `<circle${m[1]}/>`);
   return base.replace(/<circle class="tw-x"[^>]*\/>/g, '') + [0, 1, 2].map(g => open.replace('<svg', `<svg data-tw="${g}"`) + dots.filter((_, i) => i % 3 === g).join('') + '</svg>').join('');
 };
-for (const k of ['plankton', 'stars']) ART[k] = twinkle(ART[k]);
+ART.plankton = twinkle(ART.plankton);
+// The stars fill the whole screen, and see-through copies of that size are what a phone's graphics chip has to lay over each other
+// on every frame. So the still stars are one picture, and each star that twinkles is a dot of its own, no bigger than itself.
+ART.stars = (() => {
+  const dots = [], still = ART.stars.replace(/<circle class="tw"[^>]*cx="([^"]*)" cy="([^"]*)" r="([^"]*)" fill="([^"]*)" opacity="([^"]*)"\/>/g, (_, x, y, r, c, o) => (dots.push(`<i class="spark mv" style="left:${(+x.slice(0, -1)).toFixed(2)}%;top:${(+y.slice(0, -1)).toFixed(2)}%;--r:${r}px;--n:${dots.length % 3};background:${c.length < 5 ? c.replace(/\w/g, '$&$&') : c}${Math.round(o * 255).toString(16)}"></i>`), ''));
+  return still + dots.join('');
+})();
 // Where one water ends the sea floor drops away: two banks with a gap between them, and the way down goes through the gap.
 // The banks run on past both sides for wide screens and dissolve into the deeper water below.
 const nest = (a, x, y, w, h) => ART[a].replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" `);
