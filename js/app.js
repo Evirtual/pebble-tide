@@ -140,7 +140,7 @@ function dress(w) {   // the pieces, the words and Nook's clothes of a world
   world = w; K = Art.world(w); T = TALK[w]; $('nook').innerHTML = Art.nook(); drawRules(); drawSky();
   for (const p in T.power) { const b = $('p-' + p); b.querySelector('svg').outerHTML = POWPIC[w][p]; b.querySelector('span').textContent = T.power[p][0]; b.title = `${T.power[p][0]} (${p === 'swim' ? 1 : 2})`; }
 }
-function drawSky() { $('sky').innerHTML = world ? Ocean.art.nebula + Ocean.art.stars : ''; $('sky').querySelectorAll('svg').forEach(s => s.setAttribute('preserveAspectRatio', 'xMidYMid slice')); }
+function drawSky() { $('sky').innerHTML = world ? Ocean.own(Ocean.art.nebula) + Ocean.art.stars : ''; $('sky').querySelectorAll('svg').forEach(s => s.setAttribute('preserveAspectRatio', 'xMidYMid slice')); }
 function look(a) { document.body.classList.remove('done'); dress(AREAS[a].world); document.documentElement.dataset.area = a; tintTop(''); bar(topColour()); }
 function tintTop(c) { const b = document.body, t = document.querySelector('.top'); b.classList.toggle('tinted', !!c); if (c) { b.style.setProperty('--scroll', c); t.style.setProperty('--top', c); } else { b.style.removeProperty('--scroll'); t.style.removeProperty('--top'); } }
 function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitText($('tTitle'), 9); }
@@ -235,9 +235,9 @@ function walk(id) {
 }
 function goMap(at) {
   at ||= worldOf(current()) && !S.through ? 104 : current();   // the first time to space goes through the gate
-  epoch++; screen = 'map'; busy = false; $('app').classList.remove('inlevel'); $('play').classList.remove('moving'); stopNudge();
+  epoch++; screen = 'map'; busy = false; $('app').classList.remove('inlevel'); $('play').classList.remove('moving'); $('sky').classList.remove('still'); stopNudge();
   if (S.game?.over) S.game = null;   // left while a finished level was still playing out: its result is saved already, there is nothing to carry on
-  $('play').hidden = true; $('map').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = true;
+  $('play').hidden = true; $('map').hidden = false; $('sky').hidden = true; $('backBtn').hidden = $('rulesBtn').hidden = true;
   look(area(at)); title('PEBBLE TIDE');   // the stars are counted place by place on the map, and in all under Stats
   drawMap(); paintSea();
   const b = document.querySelector(`.lvl[data-id="${at}"]`);
@@ -302,9 +302,9 @@ function begin(id, seed) {
   save(); enter();
 }
 function enter() {
-  epoch++; screen = 'play'; busy = false; $('app').classList.add('inlevel'); $('play').classList.remove('moving'); sel = -1;
+  epoch++; screen = 'play'; busy = false; $('app').classList.add('inlevel'); $('play').classList.remove('moving'); $('sky').classList.remove('still'); sel = -1;
   const lv = LV();
-  $('map').hidden = true; $('play').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = false;
+  $('map').hidden = true; $('sky').hidden = false; $('play').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = false;
   look(area(lv.id)); title(lv.name.toUpperCase(), lv.label);
   $('boss').hidden = !lv.boss; if (lv.boss) $('bossPic').innerHTML = Ocean.boss(lv.area);
   told = { ...S.game.charge };
@@ -449,7 +449,7 @@ async function power(p) {
   const g = S.game; if (!g || screen !== 'play' || g.over || busy) return;
   const lv = LV(), mine = epoch, r = E.usePower(g, lv, p);
   if (!r.ok) { SND.nope(); say(`${T.power[p][0]} fills up as you clear pieces. ${num(Math.max(0, E.POWER[p].need - g.charge[p]))} to go.`); return; }
-  busy = true; $('play').classList.add('moving'); pick(-1); stopNudge(); told[p] = 0;
+  busy = true; $('play').classList.add('moving'); $('sky').classList.add('still'); pick(-1); stopNudge(); told[p] = 0;
   SND.power(); nook('hop'); say(`${T.power[p][0]}: ${T.power[p][1]}.`); drawPowers(); pop($('p-' + p));
   await playOut(g, lv, r, mine);
 }
@@ -731,7 +731,7 @@ async function tryMove(a, b) {
     if (e && !calm()) e.firstChild.animate([{ transform: 'none' }, { transform: 'translateX(8%)' }, { transform: 'translateX(-8%)' }, { transform: 'none' }], { duration: 200 });
     return;
   }
-  busy = true; $('play').classList.add('moving'); pick(-1); stopNudge(); nook('');
+  busy = true; $('play').classList.add('moving'); $('sky').classList.add('still'); pick(-1); stopNudge(); nook('');
   const ea = pcs.get(st.c[a].p.i), eb = pcs.get(st.c[b].p.i), ta = ea.style.transform, tb = eb.style.transform;
   const door = E.through(st, a) === b;
   const r = E.swap(st, lv, a, b);
@@ -739,7 +739,7 @@ async function tryMove(a, b) {
     SND.nope(); say('Those two make no line.');
     if (!calm() && door) [[ea, ta], [eb, tb]].forEach(([e, t]) => e.animate([{ transform: t + ' scale(1)' }, { transform: t + ' scale(.35)' }, { transform: t + ' scale(1)' }], { duration: 300, easing: 'ease-in-out' }));
     else if (!calm()) { ea.animate([{ transform: ta }, { transform: tb }, { transform: ta }], { duration: 300, easing: 'ease-in-out' }); eb.animate([{ transform: tb }, { transform: ta }, { transform: tb }], { duration: 300, easing: 'ease-in-out' }); }
-    await sleep(300); if (mine === epoch) { busy = false; $('play').classList.remove('moving'); restNudge(); if ($('menu').open) drawNow(); } return;
+    await sleep(300); if (mine === epoch) { busy = false; $('play').classList.remove('moving'); $('sky').classList.remove('still'); restNudge(); if ($('menu').open) drawNow(); } return;
   }
   await playOut(st, lv, r, mine, async () => {
     door ? SND.door() : SND.swap();
@@ -773,7 +773,7 @@ async function playOut(st, lv, r, mine, first) {
   else if (first && st.moves === 5) say('Five moves left.'); else if (r.chain > 3) say('That was some wave!');
   for (const p in E.POWER) if (st.charge[p] >= E.POWER[p].need && !(told[p] >= E.POWER[p].need)) { SND.ready(); pop($('p-' + p)); if (!saveFailed) say(`${T.power[p][0]} is ready. Tap it when you like.`); }
   told = { ...st.charge };
-  busy = false; $('play').classList.remove('moving'); restNudge(); if ($('menu').open) drawNow();
+  busy = false; $('play').classList.remove('moving'); $('sky').classList.remove('still'); restNudge(); if ($('menu').open) drawNow();
 }
 function lost(lv, list) {
   nook('sad'); SND.lose();

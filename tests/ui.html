@@ -195,7 +195,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     }
   });
   await t('nothing works unseen: the level rests under the menu of a phone', async () => {
-    await open(412, 915, st({ best: won(20) }), false); P().begin(17, 7); await sleep(900); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    await open(412, 915, st({ best: won(20) }), false); P().begin(17, 7); await landed(); await sleep(500); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const going = () => W.document.getAnimations().filter(a => a.playState === 'running' && $('app').contains(a.effect.target)).length; if (!calm) ok(going() > 0, 'things move in the level');
     await click($('menuBtn')); await sleep(50); eq(going(), 0, 'none under the menu'); await click($('menuClose')); await sleep(50); if (!calm) ok(going() > 0, 'they go on after it');
     await open(1100, 900, st({ best: won(20) }), false); P().begin(17, 7); await sleep(900); await click($('menuBtn')); await sleep(50); if (!calm) ok(going() > 0, 'beside the panel of a wide window the level is seen, so it moves'); await click($('menuClose'));
@@ -274,6 +274,13 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
         if (next) { const d = p => p.querySelector('path').getAttribute('d').match(/-?[\d.]+/g).map(Number); eq(d(a).at(-2), d(next)[0], 'the band goes on where it left'); near(rect(next).top, r.bottom, 'without a gap'); } });
       const D = W.Ocean.DEPTH[1], v = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); D.slice(1, -2).forEach(([z, q0, c], i) => { const p = D[i], far = (z + q0 - p[0] - p[1]) || 1, jump = Math.max(...v(c).map((x, k) => Math.abs(x - v(p[2])[k]))); ok(far > .05 && jump / far < 700, `the colour changes slowly: ${p[2]} to ${c}`); });
     }
+  });
+  await t('space is no heavier than the sea: nothing as big as the screen fades or turns, and the sky of a level is off behind the map', async () => {
+    const big = () => W.document.getAnimations().filter(a => { const e = a.effect.target; if (!e || !e.getClientRects().length || e.ownerSVGElement) return false; const r = rect(e); return r.width * r.height > W.innerWidth * W.innerHeight / 4; }).map(a => a.animationName);
+    await open(412, 883, st({ best: won(24), through: true }), false); for (const id of [21, 26, 31, 36]) { P().goMap(id); await sleep(60); ok(W.document.getAnimations().length > 20, 'things do move'); eq(big().join(), '', 'on the map at ' + id); } eq($('sky').getClientRects().length, 0, 'the sky of a level is off');
+    for (const g of qa('#map [fill^="url(#nb"]')) { const d = W.document.getElementById(g.getAttribute('fill').slice(5, -1)); ok(d && d.closest('#map'), 'the clouds have colours of their own, not those of the sky that is off'); }
+    P().begin(24, 7); await landed(); eq(big().join(), '', 'in a level'); ok($('sky').getClientRects().length, 'the sky is there'); eq(qa('#sky .spark').length, 27, 'stars that twinkle'); ok(qa('#sky .spark').every(e => rect(e).width < 5), 'each its own size'); if (!W.matchMedia('(prefers-reduced-motion: reduce)').matches) eq(css(q('.pit img')).animationTimingFunction, 'steps(144)', 'the hole turns in steps');
+    $('warp').hidden = false; for (const [w, h] of [[412, 915], [844, 390]]) { frame.style.width = w + 'px'; frame.style.height = h + 'px'; await sleep(40); const e = q('#warp i'); ok(e.offsetWidth >= Math.hypot(w, h) - 1, 'the swirl reaches every corner'); ok(e.offsetWidth < Math.max(w, h) * 1.45, 'and is no larger than that asks'); } $('warp').hidden = true;
   });
   await t('space has its own pieces, words and effects, and the sea gets its own back', async () => {
     const look = () => [...qa('#rSpecials img,#rBoard img')].map(i => i.src).join() + $('rSpecials').textContent + $('rCombos').textContent + $('rPowers').innerHTML + $('p-swim').innerHTML + $('p-swim').title + $('p-gold').innerHTML + $('p-gold').title;
