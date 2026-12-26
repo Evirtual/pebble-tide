@@ -156,7 +156,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     await open(412, 883, st({ best: won(4) }), false); P().begin(1, 5); await sleep(700); const g = game(), m = best(), said = new Set(); g.score = 9500; g.charge.gold = 50; g.charge.swim = 70; g.moves = 1; P().sync(); P().hud(); let glow = 0, dark = 0, going = true;
     const look = (async () => { while (going) { said.add($('say').textContent); if (!P().heard.includes('power')) $('p-swim').matches('.ready') && $('p-gold').matches('.ready') ? glow++ : dark++; await sleep(20); } })(); await P().tryMove(m.a, m.b); going = false; await look;
     ok(glow > 5 && !dark, `both glow until they go (${glow}, ${dark})`); ok([...said].some(s => /^Rip current/.test(s)) && [...said].some(s => /^Bubble drift/.test(s)), 'both are named: ' + [...said].join(' | ')); eq(P().shown.score, P().S.best[1].score, 'score'); ok(!$('cel').hidden, 'won');
-    ok(/still full when you win/.test($('rPowers').textContent), 'the rules say so');
+    ok(/still full when you win\s*It goes off by itself/i.test($('rPowers').textContent), 'the rules say so');
   });
   // each of these once made the end of a level stutter on a phone
   await t('the busiest ending stays light: only movements the phone does without laying the page out, the board measured now and then, nothing going on behind the celebration', async () => {
