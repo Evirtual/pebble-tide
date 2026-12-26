@@ -190,6 +190,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       { const a = last, b = step(16.7), c = step(8.35), i = a.findIndex(([, y], n) => y < 0 && b[n][1] < 0); ok(Math.abs((b[i][1] - a[i][1]) / 2 - (c[i][1] - b[i][1])) < .01, 'as fast on a screen of 120 frames a second'); last = c; }
       fall(5000, 16.7); if (away) fall(away, away); fall(4600, 16.7); eq(last.length, many, 'still all of them just before ten seconds'); fall(2000, 16.7); ok(last.length < many && visible(last).length > 5, 'then no new ones, and those in sight stay: ' + last.length);
       let n = last.length, ms = 0; while (queue.length && ms < 30000) { fall(16.7, 16.7); ms += 16.7; ok(last.length <= n, 'none is added'); n = last.length; } ok(ms > 300 && ms < 15000, 'the last one fell out after ' + Math.round(ms) + ' ms'); eq(n, 0, 'none left'); eq(queue.length, 0, 'no frame is asked for'); eq(cv.width, 0, 'the picture is given back');
+      for (let n = 0; n < 60 && W.document.getAnimations().some(a => ['drop', 'up'].includes(a.animationName) && a.playState === 'running'); n++) await sleep(50);
       await sleep(2200); eq(W.document.getAnimations().filter(a => a.playState === 'running').map(a => a.animationName).join(), 'roll', 'only the rays turn');
       P().celebrate(P().byId(17), 9000, 3, null); eq(cv.width > 0 && queue.length > 0, true, 'the next win has its rain'); W.requestAnimationFrame = real;
     }
@@ -274,6 +275,15 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
         if (next) { const d = p => p.querySelector('path').getAttribute('d').match(/-?[\d.]+/g).map(Number); eq(d(a).at(-2), d(next)[0], 'the band goes on where it left'); near(rect(next).top, r.bottom, 'without a gap'); } });
       const D = W.Ocean.DEPTH[1], v = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); D.slice(1, -2).forEach(([z, q0, c], i) => { const p = D[i], far = (z + q0 - p[0] - p[1]) || 1, jump = Math.max(...v(c).map((x, k) => Math.abs(x - v(p[2])[k]))); ok(far > .05 && jump / far < 700, `the colour changes slowly: ${p[2]} to ${c}`); });
     }
+  });
+  await t('nothing that floats on the map covers a level, its number or its stars', async () => {
+    for (const from of [1, 21]) {
+      await open(412, 883, st({ best: won(20), through: true })); for (const l of P().LEVELS) P().S.best[l.id] = { score: 9, stars: 3 }; P().goMap(from); await sleep(60);
+      W.document.head.append(Object.assign(W.document.createElement('style'), { textContent: '#map .life,#map .life *,#map .bub{pointer-events:auto!important}' })); let n = 0;
+      for (const z of qa('.zone')) for (const b of z.querySelectorAll('.lvl')) { b.scrollIntoView({ block: 'center' }); const spots = [b.querySelector('.stone'), b.querySelector('.st img')].map(e => { const r = rect(e); return [r.left + r.width / 2, r.top + r.height / 2]; });
+        for (const e of z.querySelectorAll('.life.swim, .life.drift, .life.breathe, .life.fly, .life.rock, .bub')) { const [x, y] = spots[0], old = e.style.cssText; e.style.cssText += ';animation:none!important;transition:none!important;margin:0!important;transform:none!important;width:160px!important;height:160px!important;right:auto!important;bottom:auto!important;left:0!important;top:0!important'; const r = rect(e); e.style.setProperty('left', x - 80 - r.left + 'px', 'important'); e.style.setProperty('top', y - 60 - r.top + 'px', 'important');
+          const q0 = rect(e); ok(q0.left < x && q0.right > x && q0.top < y && q0.bottom > spots[1][1], 'laid over the level'); for (const [i, j] of spots) { const hit = W.document.elementsFromPoint(i, j), top = hit.findIndex(h => b.contains(h)), it = hit.findIndex(h => e.contains(h)); ok(top >= 0 && (it < 0 || it > top), `level ${b.dataset.id} is covered by ${e.className}: ${hit.slice(0, 5).map(h => h.className.baseVal ?? h.className ?? h.tagName).join(" > ")} (${top}, ${it})`); if (it > top) n++; } e.style.cssText = old; } }
+      ok(n > 100, 'looked at ' + n); }
   });
   await t('space is no heavier than the sea: nothing as big as the screen fades or turns, and the sky of a level is off behind the map', async () => {
     const big = () => W.document.getAnimations().filter(a => { const e = a.effect.target; if (!e || !e.getClientRects().length || e.ownerSVGElement) return false; const r = rect(e); return r.width * r.height > W.innerWidth * W.innerHeight / 4; }).map(a => a.animationName);
