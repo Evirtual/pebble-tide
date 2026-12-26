@@ -21,6 +21,8 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
   strikes with kelp, sand or barnacles and its weak spot changes.
 - **Launch pads** (space): every piece cleared on the eight places around a shuttle fills its tank. With eight it lifts off once the
   board is still, clears everything above it, and an empty one takes its place.
+- **Falling stars** (space): a ring shows where the next star falls and in how many moves. A plain piece there turns into a nova, an
+  asteroid takes a knock and frost melts.
 - **Star doors** (space): the pieces in two doors that look the same count as neighbours, however far apart they are. Tap one and
   then the other, or slide from door to door.
 - **Black holes** (space): after every move each one turns the pieces around it one place clockwise. In space the pieces
@@ -44,6 +46,7 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 | Moon Harbour (space) | 21-25 | black holes |
 | Rocket Yard (space) | 26-30 | launch pads |
 | Star Doors (space) | 31-35 | doors that are neighbours |
+| Starfall (space) | 36-40 | falling stars, and the earlier rules together |
 
 Moves and stars were set by a bot (`npm run tune`): it looks one move ahead, uses powers as soon as they are full (counted as 4 and 5 moves) and cannot see what will fall in. Over 100
 games it wins between about 89% and 100% depending on the level. That is a rough estimate of the difficulty for a careful

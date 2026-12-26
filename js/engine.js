@@ -27,11 +27,12 @@ const bottle = st => ({ i: ++st.id, k: -2, s: 0, b: 1 });
 // o black hole: no piece lies there, pieces fall through it, and after every move it turns the pieces around it
 // P launch pad: a hole too, with a shuttle on it. Every piece cleared around it fills its tank (st.fuel, one number for each pad)
 // D D two doors that count as neighbours, E E a second pair. Pieces lie in them as anywhere else (st.doors, one [a, b] for each pair)
+// lv.fall: a star falls every so many moves. st.star = { at: where, wait: how many moves until then }. The piece that lies there turns into a nova
 const TANK = 8, LIFT_HIT = 25;   // so many pieces fill a tank; a launch takes this much more from the one at the end
 const SAND = { s: 1, S: 2, N: 1, x: 1 }, ROCK = { r: 1, R: 2, x: 1 }, NET = { n: 1, N: 1 };
 function start(lv, seed) {
   const st = { lv: lv.id, r: seed | 0, id: 0, W: lv.map[0].length, H: lv.map.length, kinds: lv.kinds, moves: lv.moves, used: 0, score: 0,
-    got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0, boss: 0, lift: 0, door: 0 }, charge: { swim: 0, gold: 0 }, toCome: 0, onBoard: lv.atOnce || 1, goal: lv.goal, over: '' };
+    got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0, boss: 0, lift: 0, door: 0, nova: 0 }, charge: { swim: 0, gold: 0 }, toCome: 0, onBoard: lv.atOnce || 1, goal: lv.goal, over: '' };
   const chars = lv.map.join('');
   const cells = () => [...chars].map(c => ({ h: '#oP'.includes(c) ? 1 : 0, sand: SAND[c] || 0, rock: ROCK[c] || 0, net: NET[c] || 0, p: null }));
   if (chars.includes('D')) st.doors = doors(lv);
@@ -49,12 +50,14 @@ function start(lv, seed) {
   }
   if (lv.boss) st.boss = { weak: pick(st, st.kinds), wait: lv.boss.every };
   if (chars.includes('P')) { st.pads = pads(lv); st.fuel = st.pads.map(() => 0); }
+  if (lv.fall) st.star = { at: aim(st, -1), wait: lv.fall };
   st.toCome = Math.max(0, (lv.goal.bottle || 0) - [...chars].filter(c => c === 'L').length);
   return st;
 }
 const goals = lv => {   // what a level asks for, in the order it is shown
   const g = lv.goal, out = [];
   if (g.boss) out.push({ t: 'boss', n: g.boss });
+  if (g.nova) out.push({ t: 'nova', n: g.nova });
   if (g.door) out.push({ t: 'door', n: g.door });
   if (g.lift) out.push({ t: 'lift', n: g.lift });
   if (g.score) out.push({ t: 'score', n: g.score });
@@ -120,6 +123,7 @@ function clearing(st, chain) {
     const c = st.c[i], p = c.p;
     c.p = null; done.add(i); step.gone.push({ i, id: p.i, k: p.k, s: p.s });
     if (p.k >= 0) st.got.k[p.k]++;
+    if (p.s === 'o') { st.got.nova++; step.nova = (step.nova || 0) + 1; }
     if (st.boss && p.k >= 0 && !c.sand) step.dmg += p.k === st.boss.weak ? 3 : 1;   // sand shields the boss
     pts(PTS.piece * Math.max(1, chain));
     if (c.sand) { c.sand--; st.got.sand++; pts(PTS.sand); step.sand.push({ i, n: c.sand }); }
@@ -351,12 +355,27 @@ function runCombo(st, a, b, steps) {   // a was carried onto b
   C.finish(steps);
 }
 
+// Where the next star will fall: any place with a plain piece, not the one before it, not in a door, and not on the edge of the board if there is a choice
+function aim(st, last) {
+  const all = st.c.flatMap((c, i) => i !== last && plain(c) && !st.doors?.flat().includes(i) ? [i] : []), inner = all.filter(i => near(st, i).filter(n => !st.c[n].h).length === 4);
+  return pick(st, inner.length ? inner : all.length ? all : st.c.flatMap((c, i) => c.h ? [] : [i]));
+}
+// A star comes down in the ring. A plain piece there turns into a nova; an asteroid takes a knock, frost melts, and a special stays what it is
+function starfall(st, lv, steps) {
+  const i = st.star.at, c = st.c[i], C = clearing(st, 1), s = C.step; s.t = 'star'; s.i = i;
+  if (c.rock) C.knock(i); else if (c.net) { c.net = 0; s.nets.push(i); C.pts(PTS.net); }
+  else if (plain(c)) { c.p.s = 'o'; s.made.push({ i, id: c.p.i, k: c.p.k, s: 'o' }); }
+  st.score += s.pts; st.star = { at: aim(st, i), wait: lv.fall }; s.star = { ...st.star }; steps.push(s);
+  return s.rocks.some(r => !r.n);   // a gap to fill
+}
+
 // A boss strikes every few moves: kelp, sand or barnacles land on the board, and its weak spot moves
 function strike(st, lv, steps) {
   const step = { t: 'strike', nets: [], sand: [], rocks: [], weak: 0 };
   const free = () => st.c.flatMap((c, i) => plain(c) && !c.sand ? [i] : []);
   const room = () => st.c.filter(c => c.rock || c.net).length < 12;
-  for (const [what, n] of Object.entries(lv.boss.strike)) if (what !== 'door') for (let q = 0; q < n; q++) {
+  const plan = lv.boss.strike.any ? { [pick(st, ['net', 'sand', 'rock'])]: lv.boss.strike.any } : lv.boss.strike;   // any: one of the tricks of the others
+  for (const [what, n] of Object.entries(plan)) if (what !== 'door') for (let q = 0; q < n; q++) {
     const f = free(); if (!f.length || what !== 'sand' && !room()) continue;
     const i = pick(st, f), c = st.c[i];
     if (what === 'net') { c.net = 1; step.nets.push(i); }
@@ -452,6 +471,7 @@ function swap(st, lv, a, b) {
   const up = () => { chain = Math.max(chain, launch(st, steps, () => met(st, lv))); };
   up();
   if (!met(st, lv) && spin(st, lv, steps)) { chain = Math.max(chain, settle(st, steps)); up(); }
+  if (st.star && !met(st, lv) && --st.star.wait <= 0 && starfall(st, lv, steps)) { chain = Math.max(chain, settle(st, steps)); up(); }
   if (met(st, lv)) st.over = 'won';
   else if (st.moves <= 0) st.over = 'lost';
   else {

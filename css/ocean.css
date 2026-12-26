@@ -70,7 +70,7 @@
 .pow b{position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);height:58px;display:none;place-items:center;font:400 22px/1 Bungee;color:#fff;text-shadow:0 2px 4px #000a}.pow.on b{display:grid}.pow.on svg{opacity:.28}
 #p-swim{--pc:#6fe0ff}#p-gold{--pc:#ffd257}
 /* Bubble drift: a bubble rising from below the board to the piece it turns */
-.drift{position:absolute;left:0;top:0;z-index:8;border-radius:50%;pointer-events:none;
+.drift:not(.life){position:absolute;left:0;top:0;z-index:8;border-radius:50%;pointer-events:none;
   background:radial-gradient(circle at 34% 30%,#fff 0 9%,#ffffff00 16%),radial-gradient(circle,#bff3ff10 52%,#bff3ff66 66%,#e9fdffcc 71%,#ffffff00 73%)}
 .drift.seed{border-radius:0;background:radial-gradient(circle,#fff,#ffe9a8 45%,#ffb84d);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
 
@@ -94,30 +94,36 @@
 @media (prefers-reduced-motion:reduce){.life.swim{left:16%}.life.swim.r{right:16%}.life.fly,.life.fly.r{left:var(--x);right:auto;transform:translateX(-50%)}.bub{opacity:.4;bottom:30%}}
 
 /* ---------- the gate, and space behind it ---------- */
-#gate{position:relative;z-index:2;display:block;width:190px;margin:0 auto}#gate svg{display:block;width:100%;overflow:visible}#gate.open{filter:drop-shadow(0 0 22px #a877ee)}
+#gate,#gate2{position:relative;z-index:2;display:block;width:190px;margin:0 auto}#gate svg,#gate2 svg{display:block;width:100%;overflow:visible}#gate.open{filter:drop-shadow(0 0 22px #a877ee)}
 .zone>#gate:first-child{width:112px;margin:0 auto 20px}
 .whirl{transform-box:view-box;transform-origin:50% 55.7%;animation:whirl 7s linear infinite}@keyframes whirl{to{transform:rotate(360deg)}}
 #warp{position:fixed;inset:0;z-index:25;overflow:hidden;background:#1a0b4e}#warp i{position:absolute;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax;background:radial-gradient(#fff 0 3%,#c78bff 9%,transparent 42%),repeating-conic-gradient(#7a4df0 0 9deg,#1a0b4e 22deg 36deg,#7a4df0 45deg);-webkit-mask:linear-gradient(transparent 32%,#000 46%);mask:linear-gradient(transparent 32%,#000 46%);animation:whirl0 1.6s linear infinite}@keyframes whirl0{to{transform:rotate(360deg)}}
 #sky{position:fixed;inset:0;overflow:hidden}#sky svg{position:absolute;inset:0;width:100%;height:100%}#sky svg:first-child{height:60%;opacity:.7;overflow:visible}
 .life.turned svg{transform:scaleX(-1) rotate(24deg)}
-.life.high{margin-top:-168px}.life.raised{margin-top:-187px}.life.flip svg{transform:scaleX(-1)}
 /* a launch pad: the pad with its lights stands still, the shuttle on it is a picture of its own that comes and goes */
 .pad{z-index:1}.pad i{position:absolute;inset:-3%}.pad img{position:absolute;inset:0;display:block;width:100%;height:100%}.pad .ship{inset:9%;width:82%;height:82%}
 .lift{position:absolute;left:0;top:0;z-index:8;pointer-events:none}.lift img{position:absolute;left:0;top:0;width:100%;height:100%}.lift .flame{left:-35%;top:74%;width:170%;height:170%}
+.life.flip svg{transform:scaleX(-1)}.life.band{left:0;top:0;width:100%;height:100%;transform:none}.life.raised{margin-top:-131px}
+/* the sky of all the places in space lies behind all their ground, so that it runs on from one into the next */
+#mapIn{isolation:isolate}.zone:is([data-z="4"],[data-z="5"],[data-z="6"],[data-z="7"]){isolation:auto}.life.back{z-index:-1}
+[data-z="7"] .mapend.mapend{padding-bottom:216px;color:#2a1238;text-shadow:none;font-weight:600}#gate2{width:170px}
+/* the ring where the next star falls, and how many moves until then */
+.mark{z-index:1;pointer-events:none}.mark i{position:absolute;inset:-5%}.mark img{display:block;width:100%;height:100%}.mark b{position:absolute;inset:-22%;border-radius:50%;background:radial-gradient(circle,#ffe08a00 44%,#ffe08acc 60%,#ffe08a00 71%);animation:doorlit .55s ease-in-out infinite alternate}
+.markn{z-index:4;pointer-events:none}.markn b{position:absolute;right:-5%;top:-7%;min-width:20px;height:20px;border-radius:10px;display:grid;place-items:center;background:#1a1030;border:2px solid #ffd257;color:#fff;font:700 13px/1 Rubik,sans-serif}
+.falling{position:absolute;left:0;top:0;z-index:8;pointer-events:none}.falling img{display:block;width:100%;height:100%}
 /* a star door; its light is only there while it glows */
 .door{z-index:1;pointer-events:none}.door i{position:absolute;inset:-5%}.door img{display:block;width:100%;height:100%}
 .door b{position:absolute;inset:-22%;border-radius:50%;background:radial-gradient(circle,#aefbe600 44%,#aefbe6cc 60%,#aefbe600 71%);animation:doorlit .55s ease-in-out infinite alternate}.door b.gold{background:radial-gradient(circle,#ffe08a00 46%,#ffe08acc 62%,#ffe08a00 71%)}@keyframes doorlit{from{opacity:.45;transform:scale(.94)}to{opacity:1;transform:scale(1.06)}}
 .pit{z-index:1}.pit i{position:absolute;inset:-7%}.pit img{display:block;width:100%;height:100%;animation:whirl0 9s linear infinite}
-#card:is([data-area="4"],[data-area="5"],[data-area="6"]) .card{background:linear-gradient(#4b3a8e,#1d1450)}:is([data-area="4"],[data-area="5"],[data-area="6"]) .drawer{background:linear-gradient(#43347f,#170f42 calc(100% - 140px),var(--nav))}@media (min-width:601px){:is([data-area="4"],[data-area="5"],[data-area="6"]) .drawer{background:linear-gradient(#43347f,#170f42)}}
-:is([data-area="4"],[data-area="5"],[data-area="6"]) .pow i::before{background:#2a1a5e}:is([data-area="4"],[data-area="5"],[data-area="6"]) .cell{background:#0c052a55}:is([data-area="4"],[data-area="5"],[data-area="6"]) .cell.alt{background:#0c052a75}:is([data-area="4"],[data-area="5"],[data-area="6"]) .over{padding:1.5px}   /* frost goes all the way round its piece */
-:is([data-area="4"],[data-area="5"],[data-area="6"]) .lvl.lock .stone{background:radial-gradient(circle at 36% 26%,#8478b8,#574a8c 60%,#43376f)}
+#card:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .card{background:linear-gradient(#4b3a8e,#1d1450)}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .drawer{background:linear-gradient(#43347f,#170f42 calc(100% - 140px),var(--nav))}@media (min-width:601px){:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .drawer{background:linear-gradient(#43347f,#170f42)}}
+:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .pow i::before{background:#2a1a5e}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .cell{background:#0c052a55}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .cell.alt{background:#0c052a75}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .over{padding:1.5px}   /* frost goes all the way round its piece */
+:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .lvl.lock .stone{background:radial-gradient(circle at 36% 26%,#8478b8,#574a8c 60%,#43376f)}
 #cScene .sky{position:absolute;inset:0;width:100%;height:100%}#cScene .ground{position:absolute;left:0;bottom:-1px;width:100%;height:32px}
-.life.fill{left:0!important;width:100%!important;height:88%;transform:none}.life.fill svg{height:100%}
-:is([data-z="4"],[data-z="5"],[data-z="6"]) h2{background:#1d1048c9}:is([data-z="4"],[data-z="5"],[data-z="6"])>p{text-shadow:0 1px 4px #170d3f,0 0 10px #170d3f}
+.life.fill{left:0!important;width:100%!important;height:100%;transform:none}.life.fill svg{height:100%}
+:is([data-z="4"],[data-z="5"],[data-z="6"],[data-z="7"]) h2{background:#1d1048c9}:is([data-z="4"],[data-z="5"],[data-z="6"],[data-z="7"])>p{text-shadow:0 1px 4px #170d3f,0 0 10px #170d3f}
 /* Android's navigation bar below the page has one fixed colour (--nav), so the map sinks into it instead of stopping at its edge */
 #map::after{content:"";position:sticky;z-index:4;bottom:0;display:block;height:124px;margin-top:-124px;pointer-events:none;background:linear-gradient(transparent,color-mix(in srgb,var(--nav) 12%,transparent) 25%,color-mix(in srgb,var(--nav) 42%,transparent) 50%,color-mix(in srgb,var(--nav) 80%,transparent) 75%,var(--nav) 96%)}
 #mapIn{padding-bottom:max(84px,calc(48px + var(--safe-bottom)))}   /* the floor of the map stands clear of the phone's buttons */
-[data-z="6"] .mapend{padding:52px 34px 88px}   /* in the middle of the ground, not on its edge */
-[data-z="3"] .mapend{padding:18px 34px 190px}   /* in open water under the gate: the floor, pinned to the bottom, stays clear below it */
+:is([data-z="3"],[data-z="7"]) .mapend{padding:18px 34px 190px}   /* in open water under the gate: the floor, pinned to the bottom, stays clear below it */
 /* wide windows have no such bar under them, so space can stay purple to the end */
-@media (min-width:768px){:is([data-area="4"],[data-area="5"],[data-area="6"]){--nav:#17103f}}
+@media (min-width:768px){:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]){--nav:#17103f}}

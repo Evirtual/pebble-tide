@@ -17,6 +17,7 @@ addEventListener('pagehide', restore);
 const frame = document.getElementById('stage'), out = document.getElementById('out'), sleep = ms => new Promise(r => setTimeout(r, ms));
 let W, errors = [];
 const $ = id => W.document.getElementById(id), q = s => W.document.querySelector(s), qa = s => [...W.document.querySelectorAll(s)];
+const near = (a, b, m) => ok(Math.abs(a - b) < 1.5, `${m}: ${a}, expected ${b}`);
 const ok = (c, m) => { if (!c) throw new Error(m); }, eq = (a, b, m) => ok(a === b, `${m}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`);
 const P = () => W.__pt, game = () => P().S.game, rect = e => e.getBoundingClientRect(), css = e => W.getComputedStyle(e);
 async function open(w, h, saved = null, fast = true) {
@@ -161,7 +162,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
   });
   // each of these once made the end of a level stutter on a phone
   await t('the busiest ending stays light: only movements the phone does without laying the page out, the board measured now and then, nothing going on behind the celebration', async () => {
-    for (const id of [17, 24, 104, 30, 106, 34, 107]) {
+    for (const id of [17, 24, 104, 30, 106, 34, 107, 40, 108]) {
       await open(412, 915, st({ best: won(20) }), false); P().S.through = true; P().begin(id, 7); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; if (calm) return;
       for (let i = 0; i < 100 && P().ready < 20; i++) await sleep(50); ok(P().ready >= 20, 'the pieces are drawn ahead: ' + P().ready);
       const g = game(), m = best(); for (const q of P().E.goals(P().byId(id))) q.t === 'k' ? g.got.k[q.k] = q.n : g.got[q.t] = q.n; g.moves = 9; g.charge.gold = 50; g.charge.swim = 70; P().sync(); P().hud();
@@ -255,6 +256,25 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     const put = () => qa('.door').map(e => e.style.transform).join(), now = JSON.stringify(game().doors), seen = put(); await open(412, 883, localStorage.getItem(KEY)); eq(JSON.stringify(game().doors), now, 'a reload keeps it'); eq(put(), seen, 'and shows it');
     const o = JSON.parse(localStorage.getItem(KEY)); for (const bad of [null, [[1, 1]], [['x', 3]], [[0, 999]]]) { o.game.doors = bad; await open(412, 883, structuredClone(o)); eq(JSON.stringify(game().doors), was, 'damaged doors go home'); }
   });
+  await t('Starfall: the ring counts down and glows before the last move, the star makes a nova, a reload keeps the ring, and the next gate says what is behind it', async () => {
+    const b = { ...won(35), ...Object.fromEntries([101, 102, 103, 104, 105, 106, 107].map(i => [i, { score: 1, stars: 1 }])) }, badge = () => q('.markn b').textContent;
+    await open(412, 883, st({ best: b, through: true })); eq(q('.lvl.now').dataset.id, '36', 'open after Warden Latch'); ok(/Nothing is behind it yet/.test(q('.mapend').textContent), 'the map says so'); await click($('gate2')); ok(/closed\. Nothing is behind it yet/.test($('cNote').textContent), $('cNote').textContent); lone($('card'), 'next gate'); await click($('cYes'));
+    P().begin(36, 5); await landed(); eq(badge(), '3', 'three moves'); const place = () => { const [x, y] = q('.mark').style.transform.match(/\d+/g).map(v => v / 100); return y * game().W + x; }; eq(place(), game().star.at, 'the ring is where the star falls');
+    const go = async () => { const s = game().star.at, m = P().E.moves(game()).filter(m => ![m.a, m.b].includes(s)).sort((a, b) => a.v - b.v)[0]; await P().tryMove(m.a, m.b); };
+    await go(); eq(badge(), '2', 'counts'); eq(qa('.mark b').length, 0, 'no glow yet'); await go(); eq(badge(), '1', 'one left'); eq(qa('.mark b').length, 1, 'now it glows');
+    const keep = localStorage.getItem(KEY); await open(412, 883, keep); eq(badge(), '1', 'a reload keeps it'); eq(place(), game().star.at, 'there too');
+    const was = game().star.at; await go(); ok(P().heard.includes('fallen'), 'sound'); ok(game().star.at !== was && place() === game().star.at, 'the ring moved on'); eq(badge(), '3', 'and starts again'); eq(qa('#app>.falling').length, 0, 'no star left hanging'); eq(qa('.mark b').length, 0, 'dark'); same('after the star');
+    const o = JSON.parse(keep); for (const bad of [null, { at: 0, wait: 2 }, { at: 9, wait: 99 }, 'x']) { o.game.star = bad; await open(412, 883, structuredClone(o)); ok(!game().c[game().star.at].h && game().star.wait === 3, 'a damaged ring starts again'); }
+    await open(412, 883, st({ best: Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }])), through: true })); ok(/every level there is\. Nothing is behind the next gate yet/.test(q('.mapend').textContent), 'also when all is beaten'); ok(!q('#gate2.open'), 'closed');
+  });
+  await t('the sky of space runs on through all four places, behind all the ground, with its light band meeting at every join', async () => {
+    for (const w of [412, 1280]) {
+      await open(w, 883, st({ best: won(20), through: true })); P().goMap(21); await sleep(60); const zs = qa('.zone'); eq(zs.length, 4, 'four places');
+      zs.forEach((z, n) => { const a = z.querySelector('.band'), r = rect(a), next = zs[n + 1]?.querySelector('.band'); near(r.top, rect(z).top, 'from the top of its place'); near(r.bottom, rect(z).bottom, 'to the end'); near(r.width, rect(z).width, 'full width'); eq(css(a).zIndex, '-1', 'behind'); eq(css(z).isolation, 'auto', 'shared by all'); near(rect(z.querySelector('.fill')).bottom, rect(z).bottom, 'the stars too');
+        if (next) { const d = p => p.querySelector('path').getAttribute('d').match(/-?[\d.]+/g).map(Number); eq(d(a).at(-2), d(next)[0], 'the band goes on where it left'); near(rect(next).top, r.bottom, 'without a gap'); } });
+      const D = W.Ocean.DEPTH[1], v = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); D.slice(1, -2).forEach(([z, q0, c], i) => { const p = D[i], far = (z + q0 - p[0] - p[1]) || 1, jump = Math.max(...v(c).map((x, k) => Math.abs(x - v(p[2])[k]))); ok(far > .05 && jump / far < 700, `the colour changes slowly: ${p[2]} to ${c}`); });
+    }
+  });
   await t('space has its own pieces, words and effects, and the sea gets its own back', async () => {
     const look = () => [...qa('#rSpecials img,#rBoard img')].map(i => i.src).join() + $('rSpecials').textContent + $('rCombos').textContent + $('rPowers').innerHTML + $('p-swim').innerHTML + $('p-swim').title + $('p-gold').innerHTML + $('p-gold').title;
     await open(412, 919, st({ best: won(25), through: true })); P().begin(3, 7); const sea = look(); ok(/Bubble drift/.test(sea) && /Rip current/.test(sea) && /Skipping stone/.test(sea), 'the sea keeps its names');
@@ -279,7 +299,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     for (const [id, a] of [[1, 'sea'], [22, 'space']]) {
       await open(412, 883); for (const l of P().LEVELS) P().S.best[l.id] = { score: 9000, stars: 2 }; P().S.through = true; P().goMap(id);
       const m = $('map'), under = q('.top').getBoundingClientRect().bottom, bg = W.getComputedStyle(q('.top'), '::before'); ok(/calc\(100% - 28px\)/.test(bg.backgroundImage) && bg.bottom === '-28px', a + ' header is solid down to its edge: ' + bg.backgroundImage);
-      for (const h of qa('.zone h2')) for (const gap of [-30, -10, 0, 3, 60]) { m.scrollTop += h.getBoundingClientRect().top - under - gap; await sleep(60); const r = h.getBoundingClientRect(); if (Math.abs(r.top - under - gap) > 2) continue; eq(+css(h).opacity, gap > 30 ? 1 : 0, h.textContent + ' sign, ' + gap + 'px from the header'); }
+      for (const h of qa('.zone h2')) for (const gap of [-30, -10, 0, 3, 60]) { m.scrollTop += h.getBoundingClientRect().top - under - gap; await sleep(60); const r = h.getBoundingClientRect(); if (Math.abs(r.top - under - gap) > 2) continue; for (let n = 0; n < 25 && +css(h).opacity !== (gap > 30 ? 1 : 0); n++) await sleep(20); eq(+css(h).opacity, gap > 30 ? 1 : 0, h.textContent + ' sign, ' + gap + 'px from the header'); }
       eq(qa('.way mask rect').length, qa('.lvl').length, a + ' dots make room for every row of stars');
     }
     for (const id of [1, 8, 20, 101]) { P().begin(id, 3); eq(W.getComputedStyle(q('.top'), '::before').content, 'none', 'no shade over the panel'); const y = qa('#hud small').map(e => Math.round(e.getBoundingClientRect().top)); eq(new Set(y).size, 1, 'level ' + id + ' panel words in one line: ' + y); }
@@ -368,7 +388,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     const still = (e, m) => ok(!/auto|scroll/.test(css(e).overflowY) || e.scrollHeight <= e.clientHeight, `${m} scrolls: ${e.scrollHeight} in ${e.clientHeight}`);
     for (const [w, h] of [[355, 640], [412, 883]]) {
       await open(w, h, st({ best: won(19) }), false);
-      for (const id of [1, 9, 20, 104, 24, 105, 30, 106, 34, 107]) { P().askLevel(id); const c = q('#card .card'), an = c.getAnimations()[0]; for (const ms of an ? [0, 60, 160, 240, 320] : [0]) { if (an) { an.pause(); an.currentTime = ms; } still($('card'), `level ${id} popup at ${ms} ms`); still(c, `level ${id} card at ${ms} ms`); } $('card').close(); }
+      for (const id of [1, 9, 20, 104, 24, 105, 30, 106, 34, 107, 40, 108]) { P().askLevel(id); const c = q('#card .card'), an = c.getAnimations()[0]; for (const ms of an ? [0, 60, 160, 240, 320] : [0]) { if (an) { an.pause(); an.currentTime = ms; } still($('card'), `level ${id} popup at ${ms} ms`); still(c, `level ${id} card at ${ms} ms`); } $('card').close(); }
       $('menuBtn').click(); const d = q('.drawer'), an = d.getAnimations()[0]; if (an) { an.pause(); an.currentTime = 0; } still($('menu'), 'menu'); $('menu').close();
     }
   });

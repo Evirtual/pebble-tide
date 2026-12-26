@@ -21,6 +21,7 @@ export function botMove(st, lv, salt, smart = true) {
     for (const c of s.c) { if (c.p && c.p.s) v += c.p.s === 'p' ? 5 : c.p.s === 'o' ? 3 : 2; if (c.rock) v -= c.rock * .8; if (c.net) v -= .8; }
     if (s.fuel) v += s.fuel.reduce((a, n) => a + n, 0) / E.TANK * (lv.goal.lift ? 80 / lv.goal.lift : 6);
     if (lv.goal.door) for (const m of E.moves(s)) if (m.door) v += 40 / lv.goal.door;   // a move through a door is within reach
+    if (lv.goal.nova) v += 25 / lv.goal.nova * s.c.filter(c => c.p?.s === 'o').length;   // a nova that waits to be set off
     if (lv.goal.bottle) s.c.forEach((c, i) => { if (c.p && c.p.b) v += 22 / s.H / lv.goal.bottle * E.xy(s, i)[1]; });
     return v;
   };

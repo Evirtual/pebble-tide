@@ -16,7 +16,7 @@ const first = r => r.steps.find(s => s.t === 'clear');
 const full = st => st.c.every(c => c.h || c.rock || c.p);
 
 test('levels: thirty and six bosses, in six areas, even rows, mirror-shaped boards, reachable goals', () => {
-  assert.equal(LEVELS.length, 42); AREAS.forEach((a, n) => assert.deepEqual(LEVELS.filter(l => l.area === n).map(l => l.id), [1, 2, 3, 4, 5].map(i => n * 5 + i).concat(101 + n), a.name));
+  assert.equal(LEVELS.length, 48); AREAS.forEach((a, n) => assert.deepEqual(LEVELS.filter(l => l.area === n).map(l => l.id), [1, 2, 3, 4, 5].map(i => n * 5 + i).concat(101 + n), a.name));
   assert.equal(new Set(LEVELS.map(l => l.name)).size, LEVELS.length);
   assert.equal(new Set(LEVELS.map(l => l.map.join('/'))).size, LEVELS.length, 'no two boards alike');
   for (const l of LEVELS) {
@@ -146,7 +146,7 @@ test('the end: goals met wins at once, moves used up loses, the spring tide spen
   st = E.start(LEVELS[1], 3); st.moves = 1; m = E.moves(st)[0]; E.swap(st, LEVELS[1], m.a, m.b); assert.equal(st.over, 'lost'); assert.equal(E.swap(st, LEVELS[1], m.a, m.b).ok, false);
 });
 test('the end: a helper that is full goes off once by itself, before the moves left over; one that is not full does nothing', () => {
-  for (const id of [1, 9, 21, 30, 35, 101, 105, 106, 107]) for (const spare of [0, 4]) for (const [gold, swim] of [[0, 0], [49, 69], [50, 0], [0, 70], [50, 70]]) for (let seed = 1; seed <= 6; seed++) {
+  for (const id of [1, 9, 21, 30, 35, 38, 40, 101, 105, 106, 107, 108]) for (const spare of [0, 4]) for (const [gold, swim] of [[0, 0], [49, 69], [50, 0], [0, 70], [50, 70]]) for (let seed = 1; seed <= 6; seed++) {
     const st = E.start(byId(id), seed), at = `level ${id}, ${spare} moves, wave ${gold}, bubbles ${swim}, seed ${seed}`; st.over = 'won'; st.moves = spare; st.charge = { swim, gold };
     const s0 = st.score, steps = E.finale(st), fired = steps.filter(s => s.t === 'power').map(s => s.p), want = [...(swim === 70 ? ['swim'] : []), ...(gold === 50 ? ['gold'] : [])];
     assert.deepEqual(fired, want, at); assert.deepEqual(st.charge, { swim: swim === 70 ? 0 : swim, gold: gold === 50 ? 0 : gold }, at + ': nothing fills again');
@@ -239,4 +239,24 @@ test('star doors: two far places are neighbours, each door leads to its own othe
     }
   }
   const lv = byId(34), st = E.start(lv, 3), [[a], [, d]] = st.doors; assert.ok(!E.swap(st, lv, a, d).ok, 'not into the other pair'); assert.equal(st.moves, lv.moves);
+});
+
+test('falling stars: the ring counts down, the star falls where it said, and it makes a nova, knocks a rock or melts frost', () => {
+  for (const id of [36, 37, 38, 39, 40, 108]) for (let seed = 1; seed <= 12; seed++) {
+    const lv = byId(id), st = E.start(lv, seed); assert.equal(st.star.wait, lv.fall); assert.ok(st.c[st.star.at].p, 'it starts on a piece');
+    for (let n = 0; n < 30 && !st.over; n++) {
+      const was = { ...st.star }, m = E.moves(st)[0], r = E.swap(st, lv, m.a, m.b), fell = r.steps.filter(q => q.t === 'star');
+      if (st.over === 'won' && !fell.length) break;
+      assert.equal(fell.length, was.wait === 1 ? 1 : 0, 'exactly when the ring says');
+      if (!fell.length) { assert.deepEqual(st.star, { at: was.at, wait: was.wait - 1 }); continue; }
+      const q = fell[0]; assert.equal(q.i, was.at, 'exactly where the ring was'); assert.ok(q.made.length + q.rocks.length + q.nets.length <= 1); if (q.made.length) assert.equal(q.made[0].s, 'o');
+      assert.notEqual(st.star.at, was.at); assert.equal(st.star.wait, lv.fall); assert.ok(!st.c[st.star.at].h); assert.ok(!st.doors?.flat().includes(st.star.at), 'never in a door');
+      assert.ok(st.c.every(c => c.h || c.rock || c.p || st.c.some(x => x.rock || x.net)), 'no gap stays behind');
+    }
+  }
+  const lv = byId(38), rock = (n, p) => { const st = E.start(lv, 4); st.star = { at: n, wait: 1 }; p?.(st); const m = E.moves(st).find(q => ![q.a, q.b].some(i => E.near(st, i).includes(n) || i === n)); const r = E.swap(st, lv, m.a, m.b); return [st, r.steps.find(q => q.t === 'star')]; };
+  const [, hit] = rock(0); assert.deepEqual(hit.rocks.map(q => q.n), [0], 'a rock breaks'); assert.equal(hit.made.length, 0);
+});
+test('a nova counts once when it is set off, not again when it bursts the second time', () => {
+  const lv = byId(36); for (let seed = 1; seed <= 20; seed++) { const st = E.start(lv, seed); let sum = 0; while (!st.over) { const m = E.moves(st)[0], r = E.swap(st, lv, m.a, m.b); for (const q of r.steps) { sum += q.nova || 0; } assert.equal(st.got.nova, sum, 'what the page counts is what the rules count'); } }
 });

@@ -1,4 +1,4 @@
-// Two worlds: the sea (twenty levels in four areas) and space (fifteen levels in three places so far), a boss at the end of every area. All laid out by hand for this game.
+// Two worlds: the sea (twenty levels in four areas) and space (twenty levels in four places), a boss at the end of every area. All laid out by hand for this game.
 // Pieces: 0 shell, 1 sea star, 2 sea glass, 3 snail, 4 fish, 5 sand dollar.
 // Map letters are explained in engine.js. moves and stars were set by letting a bot play every level (npm run tune).
 (function (root) {
@@ -10,6 +10,7 @@ const AREAS = [
   { name: 'Moon Harbour', note: 'Black holes turn the pieces', world: 1 },
   { name: 'Rocket Yard', note: 'Fill the shuttles and they lift off', world: 1 },
   { name: 'Star Doors', note: 'Two doors are neighbours', world: 1 },
+  { name: 'Starfall', note: 'Falling stars make novas', world: 1 },
 ];
 AREAS.forEach(a => { a.world ||= 0; });
 // Each area ends with a boss. Every piece cleared hits it; its weak kind hits three times as hard. It strikes every few moves.
@@ -35,6 +36,9 @@ const BOSSES = [
   { name: 'Warden Latch', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 560 }, stars: [22000, 25500], boss: { every: 3, strike: { net: 2, door: 1 } },
     tip: 'Every strike moves one of the doors. Look where it went.',
     map: ['#......#', '........', '.D......', '......D.', '........', '#......#'] },
+  { name: 'Captain Flare', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 660 }, stars: [26000, 29250], fall: 3, boss: { every: 3, strike: { any: 2 } },
+    tip: 'Captain Flare knows every trick you met on the way.',
+    map: ['#......#', '........', '........', '........', '........', '#......#'] },
 ];
 const LEVELS = [
   { name: 'First Splash', kinds: [0, 1, 2, 4], moves: 12, goal: { score: 2000 }, stars: [6250, 10750],
@@ -151,6 +155,23 @@ const LEVELS = [
   { name: 'Revolving Doors', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { door: 3, k: { 4: 28 } }, stars: [8750, 11750],
     tip: 'The black hole carries pieces past the doors.',
     map: ['##...##', '.......', '.D...E.', '...o...', '.E...D.', '.......', '##...##'] },
+
+  // fall: a star comes down every so many moves
+  { name: 'First Wish', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { nova: 7 }, stars: [10500, 13250], fall: 3,
+    tip: 'A star will fall in the ring and turn the piece there into a nova.',
+    map: ['##...##', '#.....#', '.......', '.......', '.......', '#.....#', '##...##'] },
+  { name: 'Stardust', kinds: [0, 1, 2, 3, 4], moves: 13, goal: { sand: 1 }, stars: [11250, 15250], fall: 4,
+    tip: 'A nova clears dust all around it, and then once more.',
+    map: ['#s...s#', 'sS...Ss', '.sssss.', '.sSSSs.', '.sssss.', 'sS...Ss', '#s...s#'] },
+  { name: 'Meteor Watch', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { nova: 6, rock: 1 }, stars: [14750, 18250], fall: 4,
+    tip: 'The number on the ring tells how many moves are left.',
+    map: ['r......r', '........', '...rr...', '..R..R..', '...rr...', '........', 'r......r'] },
+  { name: 'Night Launch', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { lift: 6, k: { 1: 34 } }, stars: [15000, 19250], fall: 3,
+    tip: 'A nova next to a shuttle fills most of its tank.',
+    map: ['#......#', '........', '........', '........', '.P....P.', '........', '##....##'] },
+  { name: 'All the Way Home', kinds: [0, 1, 2, 3, 4], moves: 17, goal: { door: 2, lift: 2, k: { 0: 30 } }, stars: [15250, 21250], fall: 4,
+    tip: 'Doors, a launch pad, a black hole and falling stars. You know them all.',
+    map: ['##....##', '........', '.D....D.', '...oo...', '........', '.P....P.', '........', '#......#'] },
 ];
 LEVELS.forEach((l, i) => { l.id = i + 1; l.area = Math.floor(i / 5); l.label = `Level ${l.id}`; });
 BOSSES.forEach((l, i) => { l.id = 101 + i; l.area = i; l.label = ''; LEVELS.splice(5 + i * 6, 0, l); });   // a boss goes by its name alone; own ids, so scores saved before there were bosses stay right
