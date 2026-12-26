@@ -26,13 +26,15 @@ const bottle = st => ({ i: ++st.id, k: -2, s: 0, b: 1 });
 // # hole   . piece   s sand   S deep sand   L bottle   r / R barnacle (one or two knocks)   n kelp   N kelp over sand   x barnacle over sand
 // o black hole: no piece lies there, pieces fall through it, and after every move it turns the pieces around it
 // P launch pad: a hole too, with a shuttle on it. Every piece cleared around it fills its tank (st.fuel, one number for each pad)
+// D D two doors that count as neighbours, E E a second pair. Pieces lie in them as anywhere else (st.doors, one [a, b] for each pair)
 const TANK = 8, LIFT_HIT = 25;   // so many pieces fill a tank; a launch takes this much more from the one at the end
 const SAND = { s: 1, S: 2, N: 1, x: 1 }, ROCK = { r: 1, R: 2, x: 1 }, NET = { n: 1, N: 1 };
 function start(lv, seed) {
   const st = { lv: lv.id, r: seed | 0, id: 0, W: lv.map[0].length, H: lv.map.length, kinds: lv.kinds, moves: lv.moves, used: 0, score: 0,
-    got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0, boss: 0, lift: 0 }, charge: { swim: 0, gold: 0 }, toCome: 0, onBoard: lv.atOnce || 1, goal: lv.goal, over: '' };
+    got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0, boss: 0, lift: 0, door: 0 }, charge: { swim: 0, gold: 0 }, toCome: 0, onBoard: lv.atOnce || 1, goal: lv.goal, over: '' };
   const chars = lv.map.join('');
   const cells = () => [...chars].map(c => ({ h: '#oP'.includes(c) ? 1 : 0, sand: SAND[c] || 0, rock: ROCK[c] || 0, net: NET[c] || 0, p: null }));
+  if (chars.includes('D')) st.doors = doors(lv);
   for (let n = 0; n < 500; n++) {
     st.c = cells(); st.id = 0;
     st.c.forEach((c, i) => {
@@ -43,7 +45,7 @@ function start(lv, seed) {
         && !(x && y && kindAt(x - 1, y) === k && kindAt(x, y - 1) === k && kindAt(x - 1, y - 1) === k));
       c.p = piece(st, pick(st, free));
     });
-    if (moves(st).length) break;
+    if (lv.show ? st.doors.some(d => worth(st, ...d)) : moves(st).length) break;   // where the doors are new, the first board has a move through them
   }
   if (lv.boss) st.boss = { weak: pick(st, st.kinds), wait: lv.boss.every };
   if (chars.includes('P')) { st.pads = pads(lv); st.fuel = st.pads.map(() => 0); }
@@ -53,6 +55,7 @@ function start(lv, seed) {
 const goals = lv => {   // what a level asks for, in the order it is shown
   const g = lv.goal, out = [];
   if (g.boss) out.push({ t: 'boss', n: g.boss });
+  if (g.door) out.push({ t: 'door', n: g.door });
   if (g.lift) out.push({ t: 'lift', n: g.lift });
   if (g.score) out.push({ t: 'score', n: g.score });
   if (g.sand) out.push({ t: 'sand', n: lv.map.join('').split('').reduce((a, c) => a + (SAND[c] || 0), 0) });
@@ -281,6 +284,8 @@ function lineAt(st, i) {   // how long the lines through this place are
 }
 const inBox = (st, i) => { const [x, y] = xy(st, i); return !!(box(st, x, y) || box(st, x - 1, y) || box(st, x, y - 1) || box(st, x - 1, y - 1)); };
 const combo = (p, q) => (p.s === 'p' && !q.b) || (q.s === 'p' && !p.b) || (special(p) && special(q));
+// the place behind the door at i, or -1
+const through = (st, i) => { const d = (st.doors || []).find(d => d.includes(i)); return d ? d[+(d[0] === i)] : -1; };
 const flip = (st, a, b) => { const p = st.c[a].p; st.c[a].p = st.c[b].p; st.c[b].p = p; };
 function worth(st, a, b) {   // 0: not a move. Higher: makes something better
   const p = st.c[a].p, q = st.c[b].p;
@@ -302,6 +307,7 @@ function moves(st) {
     const v = worth(st, a, b);
     if (v) out.push({ a, b, v });
   }
+  for (const [a, b] of st.doors || []) if (movable(st.c[a]) && movable(st.c[b]) && !near(st, a).includes(b)) { const v = worth(st, a, b); if (v) out.push({ a, b, v, door: 1 }); }
   return out;
 }
 function shuffle(st, steps) {   // no move left: the pieces are stirred, specials and bottles stay
@@ -350,19 +356,23 @@ function strike(st, lv, steps) {
   const step = { t: 'strike', nets: [], sand: [], rocks: [], weak: 0 };
   const free = () => st.c.flatMap((c, i) => plain(c) && !c.sand ? [i] : []);
   const room = () => st.c.filter(c => c.rock || c.net).length < 12;
-  for (const [what, n] of Object.entries(lv.boss.strike)) for (let q = 0; q < n; q++) {
+  for (const [what, n] of Object.entries(lv.boss.strike)) if (what !== 'door') for (let q = 0; q < n; q++) {
     const f = free(); if (!f.length || what !== 'sand' && !room()) continue;
     const i = pick(st, f), c = st.c[i];
     if (what === 'net') { c.net = 1; step.nets.push(i); }
     if (what === 'sand') { c.sand = 1; step.sand.push({ i, n: 1 }); }
     if (what === 'rock') { step.rocks.push({ i, id: c.p.i }); c.p = null; c.rock = 1; }
   }
+  if (lv.boss.strike.door) {   // one of the doors goes somewhere else, never right beside its own other half
+    const d = pick(st, st.doors), e = pick(st, [0, 1]), taken = st.doors.flat(), to = st.c.flatMap((c, i) => !c.h && !c.rock && !taken.includes(i) && !near(st, d[1 - e]).includes(i) ? [i] : []);
+    if (to.length) { d[e] = pick(st, to); step.doors = st.doors.map(q => [...q]); }
+  }
   st.boss.weak = step.weak = pick(st, st.kinds.filter(k => k !== st.boss.weak)); st.boss.wait = lv.boss.every;
   steps.push(step);
 }
 // Every black hole turns the pieces around it one place clockwise. What cannot move (barnacles, kelp, gaps) is passed over
 const RING = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
-const spots = (lv, q) => [...lv.map.join('')].flatMap((c, i) => c === q ? [i] : []), holes = lv => spots(lv, 'o'), pads = lv => spots(lv, 'P');
+const spots = (lv, q) => [...lv.map.join('')].flatMap((c, i) => c === q ? [i] : []), holes = lv => spots(lv, 'o'), pads = lv => spots(lv, 'P'), doors = lv => ['D', 'E'].map(q => spots(lv, q)).filter(d => d.length === 2);
 function spin(st, lv, steps) {
   const all = holes(lv), step = { t: 'spin', holes: [], at: [] }, moved = new Set();
   for (const h of all) {
@@ -433,9 +443,9 @@ function usePower(st, lv, p) {
 // One move. ok is false (and nothing changes) when the two pieces make nothing.
 function swap(st, lv, a, b) {
   const steps = [];
-  if (st.over || !near(st, a).includes(b) || !movable(st.c[a]) || !movable(st.c[b]) || !worth(st, a, b)) return { ok: false, steps };
+  if (st.over || !(near(st, a).includes(b) || through(st, a) === b) || !movable(st.c[a]) || !movable(st.c[b]) || !worth(st, a, b)) return { ok: false, steps };
   const both = combo(st.c[a].p, st.c[b].p);
-  flip(st, a, b); st.moves--; st.used++;
+  flip(st, a, b); st.moves--; st.used++; if (through(st, a) === b) st.got.door++;
   let chain = 0;
   if (both) { runCombo(st, a, b, steps); chain = 1; }
   chain = settle(st, steps, chain, [b, a]);
@@ -481,5 +491,5 @@ function finale(st) {
   return steps;
 }
 
-root.Engine = { PTS, TANK, LIFT_HIT, pads, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
+root.Engine = { PTS, doors, through, TANK, LIFT_HIT, pads, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

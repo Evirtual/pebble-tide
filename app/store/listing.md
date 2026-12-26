@@ -4,18 +4,18 @@
 Pebble Tide
 
 **Short description** (80 at most)
-Match shells and sea stars, win six battles, and ride the tide into space.
+Match shells and sea stars, win seven battles, and ride the tide into space.
 
 **Full description** (4,000 at most)
 Slide shells, sea stars and fish into lines of three or more and let the tide do the rest.
 
-Pebble Tide is a match-3 puzzle that starts in a tide pool at sunset and ends among the stars. Travel through 30 levels, meet someone with a temper at the end of every place, and find out what is behind the last gate.
+Pebble Tide is a match-3 puzzle that starts in a tide pool at sunset and ends among the stars. Travel through 35 levels, meet someone with a temper at the end of every place, and find out what is behind the last gate.
 
 WHAT YOU DO
 - Match four or five to make tides, bubbles and black pearls, then swap two of them for something bigger.
 - Wash away sand, knock off barnacles, free pieces from kelp and bring bottles ashore.
-- Win six battles. Find the weak spot before they strike back.
-- Fly to space, where black holes turn the pieces around them after every move, and fill shuttles until they lift off.
+- Win seven battles. Find the weak spot before they strike back.
+- Fly to space, where black holes turn the pieces around them after every move, and fill shuttles until they lift off, and swap pieces from one star door to another.
 - Fill up two powers: Free swim, when moves cost nothing, and Golden tide, when points and hits count double.
 
 HOW IT TREATS YOU
@@ -38,7 +38,7 @@ Nook the hermit crab is always there to show you a move.
 | App access | Everything is available without signing in | No accounts |
 | Data safety | No data collected, no data shared | The app has no internet permission and no third-party code that collects anything |
 | Permissions | None sensitive | It asks for none |
-| Content rating | Puzzle game; no violence towards people, gambling, purchases, chat or shared location | The six opponents are cartoon sea creatures, a moon and an old rocket that lose hit points |
+| Content rating | Puzzle game; no violence towards people, gambling, purchases, chat or shared location | The seven opponents are cartoon sea creatures, a moon, an old rocket and a round door that lose hit points |
 | News, health, finance, government | No | |
 | Target age | **Your decision** | Including under 13 brings in Google's extra Families rules. The cartoon look may appeal to children, so answer that question honestly whichever age you choose |
 

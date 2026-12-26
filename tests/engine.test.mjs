@@ -16,7 +16,7 @@ const first = r => r.steps.find(s => s.t === 'clear');
 const full = st => st.c.every(c => c.h || c.rock || c.p);
 
 test('levels: thirty and six bosses, in six areas, even rows, mirror-shaped boards, reachable goals', () => {
-  assert.equal(LEVELS.length, 36); AREAS.forEach((a, n) => assert.deepEqual(LEVELS.filter(l => l.area === n).map(l => l.id), [1, 2, 3, 4, 5].map(i => n * 5 + i).concat(101 + n), a.name));
+  assert.equal(LEVELS.length, 42); AREAS.forEach((a, n) => assert.deepEqual(LEVELS.filter(l => l.area === n).map(l => l.id), [1, 2, 3, 4, 5].map(i => n * 5 + i).concat(101 + n), a.name));
   assert.equal(new Set(LEVELS.map(l => l.name)).size, LEVELS.length);
   assert.equal(new Set(LEVELS.map(l => l.map.join('/'))).size, LEVELS.length, 'no two boards alike');
   for (const l of LEVELS) {
@@ -146,7 +146,7 @@ test('the end: goals met wins at once, moves used up loses, the spring tide spen
   st = E.start(LEVELS[1], 3); st.moves = 1; m = E.moves(st)[0]; E.swap(st, LEVELS[1], m.a, m.b); assert.equal(st.over, 'lost'); assert.equal(E.swap(st, LEVELS[1], m.a, m.b).ok, false);
 });
 test('the end: a helper that is full goes off once by itself, before the moves left over; one that is not full does nothing', () => {
-  for (const id of [1, 9, 21, 30, 101, 105, 106]) for (const spare of [0, 4]) for (const [gold, swim] of [[0, 0], [49, 69], [50, 0], [0, 70], [50, 70]]) for (let seed = 1; seed <= 6; seed++) {
+  for (const id of [1, 9, 21, 30, 35, 101, 105, 106, 107]) for (const spare of [0, 4]) for (const [gold, swim] of [[0, 0], [49, 69], [50, 0], [0, 70], [50, 70]]) for (let seed = 1; seed <= 6; seed++) {
     const st = E.start(byId(id), seed), at = `level ${id}, ${spare} moves, wave ${gold}, bubbles ${swim}, seed ${seed}`; st.over = 'won'; st.moves = spare; st.charge = { swim, gold };
     const s0 = st.score, steps = E.finale(st), fired = steps.filter(s => s.t === 'power').map(s => s.p), want = [...(swim === 70 ? ['swim'] : []), ...(gold === 50 ? ['gold'] : [])];
     assert.deepEqual(fired, want, at); assert.deepEqual(st.charge, { swim: swim === 70 ? 0 : swim, gold: gold === 50 ? 0 : gold }, at + ': nothing fills again');
@@ -225,4 +225,18 @@ test('art: every picture is clean SVG; the page colours agree with the manifest'
   for (const u of all) { const s = decodeURIComponent(u.split(',').slice(1).join(',')); assert.ok(!/undefined|NaN/.test(s)); for (const [, id] of s.matchAll(/url\(#(\w+)\)/g)) assert.ok(s.includes(`id="${id}"`), id); }
   const css = readFileSync(new URL('../css/app.css', import.meta.url), 'utf8'), man = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url))), html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const nav = css.match(/--nav:(#\w+)/)[1]; assert.equal(man.theme_color, nav); assert.equal(man.background_color, nav); assert.ok(html.includes(`theme-color" content="${css.match(/--top:(#\w+)/)[1]}"`));
+});
+
+test('star doors: two far places are neighbours, each door leads to its own other half, and a swap through one is counted', () => {
+  for (const id of [31, 32, 33, 34, 35, 107]) for (let seed = 1; seed <= 12; seed++) {
+    const lv = byId(id), st = E.start(lv, seed); assert.deepEqual(st.doors, E.doors(lv));
+    if (lv.show) assert.ok(E.moves(st).some(m => m.door), 'where the doors are new, the first board has a move through them');
+    for (let n = 0; n < 30 && !st.over; n++) {
+      for (const [a, b] of st.doors) { assert.equal(E.through(st, a), b); assert.equal(E.through(st, b), a); assert.ok(!st.c[a].h && !st.c[b].h); assert.ok(!E.near(st, a).includes(b), 'two ways to one move would be odd'); }
+      assert.equal(new Set(st.doors.flat()).size, st.doors.length * 2);
+      const list = E.moves(st), m = list.find(q => q.door) || list[0], was = st.got.door, r = E.swap(st, lv, m.a, m.b); assert.ok(r.ok); assert.equal(st.got.door, was + (m.door ? 1 : 0));
+      const hit = r.steps.find(q => q.t === 'strike'); if (hit) assert.deepEqual(hit.doors, st.doors, 'the page is told where they are');
+    }
+  }
+  const lv = byId(34), st = E.start(lv, 3), [[a], [, d]] = st.doors; assert.ok(!E.swap(st, lv, a, d).ok, 'not into the other pair'); assert.equal(st.moves, lv.moves);
 });

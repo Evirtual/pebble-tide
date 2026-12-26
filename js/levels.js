@@ -1,4 +1,4 @@
-// Two worlds: the sea (twenty levels in four areas) and space (ten levels in two places so far), a boss at the end of every area. All laid out by hand for this game.
+// Two worlds: the sea (twenty levels in four areas) and space (fifteen levels in three places so far), a boss at the end of every area. All laid out by hand for this game.
 // Pieces: 0 shell, 1 sea star, 2 sea glass, 3 snail, 4 fish, 5 sand dollar.
 // Map letters are explained in engine.js. moves and stars were set by letting a bot play every level (npm run tune).
 (function (root) {
@@ -9,6 +9,7 @@ const AREAS = [
   { name: 'Barnacle Reef', note: 'Barnacles and kelp' },
   { name: 'Moon Harbour', note: 'Black holes turn the pieces', world: 1 },
   { name: 'Rocket Yard', note: 'Fill the shuttles and they lift off', world: 1 },
+  { name: 'Star Doors', note: 'Two doors are neighbours', world: 1 },
 ];
 AREAS.forEach(a => { a.world ||= 0; });
 // Each area ends with a boss. Every piece cleared hits it; its weak kind hits three times as hard. It strikes every few moves.
@@ -31,6 +32,9 @@ const BOSSES = [
   { name: 'Rusty Rumbler', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 780 }, stars: [21000, 24500], boss: { every: 3, strike: { rock: 2 } },
     tip: 'A launch hits Rusty Rumbler much harder than a line does.',
     map: ['#......#', '........', '........', '........', '.P....P.', '#......#'] },
+  { name: 'Warden Latch', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 560 }, stars: [22000, 25500], boss: { every: 3, strike: { net: 2, door: 1 } },
+    tip: 'Every strike moves one of the doors. Look where it went.',
+    map: ['#......#', '........', '.D......', '......D.', '........', '#......#'] },
 ];
 const LEVELS = [
   { name: 'First Splash', kinds: [0, 1, 2, 4], moves: 12, goal: { score: 2000 }, stars: [6250, 10750],
@@ -130,6 +134,23 @@ const LEVELS = [
   { name: 'Rush Hour', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { lift: 7, rock: 1 }, stars: [16000, 20500],
     tip: 'An asteroid in the way of a launch takes a knock.',
     map: ['#......#', '.r....r.', '........', '...RR...', '........', '.P....P.', '...PP...', 'r......r'] },
+
+  // D and D are two doors that are neighbours, E and E a second pair
+  { name: 'Knock Knock', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { door: 3 }, stars: [5500, 7500], show: 1,
+    tip: 'Tap the piece in one door, then the piece in the other.',
+    map: ['#.....#', '.......', '.D.....', '.......', '.....D.', '.......', '#.....#'] },
+  { name: 'Two Islands', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { door: 2, k: { 2: 15 } }, stars: [5000, 6750],
+    tip: 'The only way from one island to the other is through the doors.',
+    map: ['...##...', '...##...', '...##...', '.D.##.D.', '...##...', '...##...', '...##...'] },
+  { name: 'Dusty Doorstep', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { sand: 1 }, stars: [8500, 11500],
+    tip: 'Each door stands in dust. One swap can make a line at both ends.',
+    map: ['sss....', 'sDs....', 'sss....', '.......', '....sss', '....sDs', '....sss'] },
+  { name: 'Crossed Wires', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { door: 3, rock: 1 }, stars: [7750, 11750],
+    tip: 'Two pairs of doors. Each leads only to the one that looks the same.',
+    map: ['#......#', '.D....E.', '........', '.r.rr.r.', '........', '.E....D.', '#......#'] },
+  { name: 'Revolving Doors', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { door: 3, k: { 4: 28 } }, stars: [8750, 11750],
+    tip: 'The black hole carries pieces past the doors.',
+    map: ['##...##', '.......', '.D...E.', '...o...', '.E...D.', '.......', '##...##'] },
 ];
 LEVELS.forEach((l, i) => { l.id = i + 1; l.area = Math.floor(i / 5); l.label = `Level ${l.id}`; });
 BOSSES.forEach((l, i) => { l.id = 101 + i; l.area = i; l.label = ''; LEVELS.splice(5 + i * 6, 0, l); });   // a boss goes by its name alone; own ids, so scores saved before there were bosses stay right
