@@ -215,11 +215,12 @@ async function travel() {
   if (!w.hidden) { bar('#1a0b4e'); await w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450 }).finished; w.hidden = true; w.getAnimations().forEach(a => a.cancel()); if (screen === 'map' && $('cel').hidden) tint(); }
 }
 // a world is one picture behind all its places, and the bar at the top takes its colour from where you are in it
-let depth = [], head = 0;   // head: how high the bar at the top is
+let depth = [], stops = [], head = 0;   // stops: where each place begins;  head: how high the bar at the top is
 function paintSea() {
   const zs = [...document.querySelectorAll('.zone')]; if (!zs.length || !zs[0].offsetHeight) return;
   head = document.querySelector('.top').offsetHeight; $('app').style.setProperty('--hd', head + 'px');
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  stops = zs.map(z => [z.offsetTop + z.offsetHeight * .12, z.dataset.z]);
   depth = Ocean.DEPTH[world].map(([z, q, c, t]) => [q === 'head' ? head : z || q ? zs[z].offsetTop + zs[z].offsetHeight * q : 0, c, rgb(t)]);
   if (depth[2][0] < head + 45) depth[2][0] = head + 45;   // a high bar, under a camera hole: the next colour keeps its distance
   document.body.classList.toggle('covered', $('mapIn').offsetHeight >= $('map').clientHeight);   // space is short: on a very tall window the page shows below it
@@ -257,7 +258,8 @@ function tint(e) {   // scrolling down the map goes from the sunset into the dee
   // some 200 ms on a phone. Nothing on the map needs it, the water is painted by paintSea and the header coloured below
   const under = document.querySelector('.top').getBoundingClientRect().bottom;   // a sign fades away whole, it is never cut by the header
   [...document.querySelectorAll('.zone h2,.zone h2+p,.zone .zst')].map(e => [e, String(+Math.max(0, Math.min(1, (e.getBoundingClientRect().top - under - 4) / 26)).toFixed(2))]).forEach(([e, o]) => { if (e.style.opacity !== o) e.style.opacity = o; });   // all measured first, then only what changed is written
-  if (depth.length) { const y = Math.max(0, $('map').scrollTop), c = barAt(y), low = barAt(y + head);
+  const m = $('map'), foot = m.scrollTop + m.clientHeight, z = world ? (stops.findLast(s => s[0] < foot) || stops[0])?.[1] || '' : ''; if ((m.dataset.foot || '') !== z) m.dataset.foot = z;   // in space the fade at the bottom has the dark of the stop it lies on
+  if (depth.length) { const y = Math.max(0, m.scrollTop), c = barAt(y), low = barAt(y + head);
     if (e?.type === 'scroll' && document.body.classList.contains('tinted') && close(tinted[0], c) && close(tinted[1], low)) return;   // on the way, a step nobody can see is not worth painting the header again; where the map stops it is exact
     tinted = [c, low]; tintTop(c, low);   // its upper and its lower edge each take the colour of the sky at their own height
     if ($('cel').hidden && !document.querySelector('dialog[open]')) bar(c); }

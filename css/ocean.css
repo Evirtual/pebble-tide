@@ -152,8 +152,12 @@
 .life.fill{left:0!important;width:100%!important;height:100%;transform:none}.life.fill svg{height:100%}
 :is([data-z="4"],[data-z="5"],[data-z="6"],[data-z="7"]) h2{background:#1d1048c9}:is([data-z="4"],[data-z="5"],[data-z="6"],[data-z="7"])>p{text-shadow:0 1px 4px #170d3f,0 0 10px #170d3f}
 /* Android's navigation bar below the page has one fixed colour (--nav), so the map sinks into it instead of stopping at its edge */
-#map::after{content:"";position:sticky;z-index:4;bottom:0;display:block;height:124px;margin-top:-124px;pointer-events:none;background:linear-gradient(transparent,color-mix(in srgb,var(--nav) 12%,transparent) 25%,color-mix(in srgb,var(--nav) 42%,transparent) 50%,color-mix(in srgb,var(--nav) 80%,transparent) 75%,var(--nav) 96%)}
+#map::after{content:"";position:sticky;z-index:4;bottom:0;display:block;height:124px;margin-top:-124px;pointer-events:none;--foot:var(--nav);transition:--foot .5s;background:linear-gradient(transparent,color-mix(in srgb,var(--foot) 12%,transparent) 25%,color-mix(in srgb,var(--foot) 42%,transparent) 50%,color-mix(in srgb,var(--foot) 80%,transparent) 75%,var(--foot) 96%)}
 #mapIn{padding-bottom:max(84px,calc(48px + var(--safe-bottom)))}   /* the floor of the map stands clear of the phone's buttons */
 :is([data-z="3"],[data-z="7"]) .mapend{padding:18px 34px 190px}   /* in open water under the gate: the floor, pinned to the bottom, stays clear below it */
-/* wide windows have no such bar under them, so space can stay purple to the end */
-@media (min-width:768px){:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]){--nav:#17103f}}
+/* Space has no sea colour in it: popups end in its violet, and the bottom of the map in the dark of the stop you are at. Only installed from
+   the browser on a phone Android keeps its strip under the page in the one colour of the manifest, so there everything still sinks into that */
+@property --foot{syntax:"<color>";inherits:false;initial-value:#0000}
+:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]){--nav:#17103f}
+#map[data-foot="4"]::after{--foot:#14142e}#map[data-foot="5"]::after{--foot:#2c0f1a}#map[data-foot="6"]::after{--foot:#0e2448}#map[data-foot="7"]::after{--foot:#2a080e}
+@media (display-mode:standalone) and (pointer:coarse) and (max-width:767px){:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]){--nav:#072b40}#map[data-foot]::after{--foot:var(--nav)}}

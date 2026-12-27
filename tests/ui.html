@@ -525,12 +525,18 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       const g = W.getComputedStyle($('cel'), '::after'); $('cel').hidden = false; ok(g.backgroundImage.includes(rgb) && parseFloat(g.bottom) === 0 && parseFloat(g.height) > 150, a + ' celebration ends in the bar: ' + g.backgroundImage); $('cel').hidden = true;
     }
   });
-  await t('every part of the map ends in the colour of the phone\'s navigation bar, and its last words stay clear of that', async () => {
+  await t('the sea ends in the colour of the phone\'s navigation bar, space in the dark of each stop and never in the sea, and the last words stay clear of that', async () => {
     await open(412, 820, st({ best: { ...won(20), 104: { score: 1, stars: 1 } } })); const m = $('map'), lines = e => { const r = W.document.createRange(); r.selectNodeContents(e); return Math.round(W.innerHeight - r.getBoundingClientRect().bottom); };
     for (const space of [false, true]) { if (space) { await click($('gate')); await sleep(60); }
-      const a = W.getComputedStyle(m, '::after'), nav = css(W.document.documentElement).getPropertyValue('--nav').trim(), rgb = 'rgb(' + [1, 3, 5].map(i => parseInt(nav.slice(i, i + 2), 16)).join(', ') + ')';
+      const a = W.getComputedStyle(m, '::after'), hex = c => 'rgb(' + [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(', ') + ')', rgb = space ? 'rgb(20, 20, 46)' : hex(css(W.document.documentElement).getPropertyValue('--nav').trim()); if (space) await sleep(600);   // the colour runs over half a second
       ok(a.position === 'sticky' && a.bottom === '0px' && a.backgroundImage.includes(rgb + ' 96%'), 'the fade ends in ' + rgb + ': ' + a.backgroundImage); eq(a.pointerEvents, 'none', 'taps go through');
       m.scrollTop = 1e6; ok(m.scrollHeight - m.scrollTop - m.clientHeight < 2, 'no extra room under it'); ok(rect(q('.mapend')).bottom < W.innerHeight - 70 && lines(q('.mapend')) > 120, 'the last words have room under them: ' + lines(q('.mapend'))); }
+    for (const [w, h] of [[280, 653], [412, 883], [640, 360], [768, 1024], [883, 412], [1280, 800]]) {
+      await open(w, h, st({ best: won(40), through: true })); const m = $('map'), feet = new Set(), end = () => W.getComputedStyle(m, '::after').backgroundImage.match(/rgb\(([^)]*)\) 96%/)[1].split(', ').map(Number); m.style.setProperty('scroll-behavior', 'auto'); W.document.head.append(Object.assign(W.document.createElement('style'), { textContent: '#map::after{transition:none!important}' }));
+      for (const id of [105, 106, 107, 108]) { P().goMap(id); const z = q(`.lvl[data-id="${id}"]`).closest('.zone'); m.scrollTop = z.offsetTop + z.offsetHeight * .8 - m.clientHeight; m.dispatchEvent(new W.Event('scroll')); const [r, g, b] = end(); feet.add([r, g, b] + ''); eq(m.dataset.foot, z.dataset.z, w + ': the fade is of this stop'); ok(g <= Math.max(r, b) * .6, w + ': no green at the bottom of stop ' + z.dataset.z + ': ' + [r, g, b]); }
+      eq(feet.size, 4, w + ': each its own'); m.scrollTop = 1e6; m.dispatchEvent(new W.Event('scroll')); const [r, g, b] = end(); ok(r > g * 2 && r > b * 2, w + ': the last ground is dark red: ' + [r, g, b]); ok(!/var\(--nav\)|#072b40/.test(W.Ocean.art.dune) && W.Ocean.DEPTH[1].at(-1)[2] === '#4a1118' && W.Ocean.art.dune.includes('stop offset="1" stop-color="#4a1118"'), 'the ground goes on without an edge');
+      eq(css(W.document.documentElement).getPropertyValue('--nav').trim(), '#17103f', w + ': popups end in violet');
+    }
   });
   await t('a damaged save does not break the game', async () => { for (const bad of ['{', '5', 'null', JSON.stringify(st({ game: { lv: 3, c: [] } })), JSON.stringify(st({ game: { lv: 99 }, best: null }))]) { await open(412, 883, bad); eq(P().screen, 'map', 'opens on the map'); eq(qa('.lvl').length, 24, 'levels'); }
     for (const bad of [{ best: { 1: null, 2: { score: 'x', stars: 2 }, 3: { score: 900, stars: 2 } } }, { best: { 1: 7, 999: { score: 1, stars: 1 } }, tries: 'x', wins: null, sound: 'no', last: 999 }]) {
