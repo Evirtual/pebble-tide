@@ -281,9 +281,25 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       await open(412, 883, st({ best: won(20), through: true })); for (const l of P().LEVELS) P().S.best[l.id] = { score: 9, stars: 3 }; P().goMap(from); await sleep(60);
       W.document.head.append(Object.assign(W.document.createElement('style'), { textContent: '#map .life,#map .life *,#map .bub{pointer-events:auto!important}' })); let n = 0;
       for (const z of qa('.zone')) for (const b of z.querySelectorAll('.lvl')) { b.scrollIntoView({ block: 'center' }); const spots = [b.querySelector('.stone'), b.querySelector('.st img')].map(e => { const r = rect(e); return [r.left + r.width / 2, r.top + r.height / 2]; });
-        for (const e of z.querySelectorAll('.life.swim, .life.drift, .life.breathe, .life.fly, .life.rock, .bub')) { const [x, y] = spots[0], old = e.style.cssText; e.style.cssText += ';animation:none!important;transition:none!important;margin:0!important;transform:none!important;width:160px!important;height:160px!important;right:auto!important;bottom:auto!important;left:0!important;top:0!important'; const r = rect(e); e.style.setProperty('left', x - 80 - r.left + 'px', 'important'); e.style.setProperty('top', y - 60 - r.top + 'px', 'important');
+        for (const e of z.querySelectorAll('.life.swim, .life.drift, .life.shine, .life.still, .life.hover, .life.shoot, .life.rock, .bub')) { const [x, y] = spots[0], old = e.style.cssText; e.style.cssText += ';animation:none!important;transition:none!important;margin:0!important;transform:none!important;width:160px!important;height:160px!important;right:auto!important;bottom:auto!important;left:0!important;top:0!important'; const r = rect(e); e.style.setProperty('left', x - 80 - r.left + 'px', 'important'); e.style.setProperty('top', y - 60 - r.top + 'px', 'important');
           const q0 = rect(e); ok(q0.left < x && q0.right > x && q0.top < y && q0.bottom > spots[1][1], 'laid over the level'); for (const [i, j] of spots) { const hit = W.document.elementsFromPoint(i, j), top = hit.findIndex(h => b.contains(h)), it = hit.findIndex(h => e.contains(h)); ok(top >= 0 && (it < 0 || it > top), `level ${b.dataset.id} is covered by ${e.className}: ${hit.slice(0, 5).map(h => h.className.baseVal ?? h.className ?? h.tagName).join(" > ")} (${top}, ${it})`); if (it > top) n++; } e.style.cssText = old; } }
       ok(n > 100, 'looked at ' + n); }
+  });
+  await t('what crosses the map points the way it goes, starts and ends out of sight, and in space nothing bobs or swells', async () => {
+    const nose = { gull: 0, school: -1, blues: -1, turtle: -1, whale: -1, comet: -1, ferry: 1, ufo: 0, satellite: 0, boulders: 0 };   // drawn facing left, right, or the same on both sides
+    for (const from of [1, 21]) {
+      await open(412, 883, st({ best: won(20), through: true }), false); P().goMap(from); await sleep(60); let n = 0;
+      for (const e of qa('#map .life.swim')) {
+        const a = e.getAnimations()[0], T = a?.effect.getTiming(), name = e.dataset.a; if (!a && W.matchMedia('(prefers-reduced-motion: reduce)').matches) continue; ok(a, name + ' moves'); a.pause();
+        const at = f => { a.currentTime = T.delay + T.duration * (1 + f); return rect(e); }, A = at(0), M = at(.1), N = at(.2), B = at(.9999), dx = N.left - M.left, w = W.innerWidth + 1, out = r => r.right <= 1 || r.left >= w - 2;
+        ok(name in nose, 'which way does this face: ' + name); const mirrored = new W.DOMMatrix(css(e.querySelector('svg')).transform).a < 0, face = nose[name] * (mirrored ? -1 : 1);
+        ok(!face || face === Math.sign(dx), name + ' goes backwards'); ok(out(A) && out(B), name + ' appears or ends in sight'); if (name === 'comet') ok(Math.abs((N.top - M.top) / dx + .2) < .03, 'a comet goes along its tail'); n++;
+      }
+      ok(n > 8 || W.matchMedia('(prefers-reduced-motion: reduce)').matches, 'looked at ' + n);
+    }
+    eq(qa('#map .life.drift, #map .life.breathe').length, 0, 'nothing in space bobs like a jellyfish');
+    for (const e of qa('#map .life.shoot svg')) { const a = e.getAnimations()[0]; if (!a) continue; a.pause(); const T = a.effect.getTiming(), at = f => { a.currentTime = T.delay + T.duration * (1 + f); const r = rect(e); return [r.left, r.top, +css(e).opacity]; }, p = at(.04), q = at(.07); ok(p[2] === 1 && q[2] === 1, 'it is seen'); ok(q[0] < p[0] - 40 && Math.abs((q[1] - p[1]) / (q[0] - p[0]) + .915) < .03, 'it shoots along its tail'); eq(at(.5)[2], 0, 'and is gone'); }
+    for (const e of qa('#map .rocks svg')) { const a = e.getAnimations()[0]; if (!a) continue; a.pause(); a.currentTime = a.effect.getTiming().duration * .27; const m = new W.DOMMatrix(css(e).transform); ok(Math.abs(Math.hypot(m.a, m.b) - 1) < .01 && m.a * m.d - m.b * m.c > .99, 'a rock turns and keeps its shape'); }
   });
   await t('space is no heavier than the sea: nothing as big as the screen fades or turns, and the sky of a level is off behind the map', async () => {
     const big = () => W.document.getAnimations().filter(a => { const e = a.effect.target; if (!e || !e.getClientRects().length || e.ownerSVGElement) return false; const r = rect(e); return r.width * r.height > W.innerWidth * W.innerHeight / 4; }).map(a => a.animationName);

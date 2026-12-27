@@ -24,7 +24,15 @@
 .life.floor{transform:translate(-50%,-100%)}.life.stand{transform:translate(-50%,-100%);margin-top:-84px}.life.beams{-webkit-mask:linear-gradient(transparent,#000 25%,#000 45%,transparent 96%);mask:linear-gradient(transparent,#000 25%,#000 45%,transparent 96%)}
 .life.join{left:50%;top:100%;width:min(100vw,var(--appw));margin-top:-104px}
 .grain{animation:grain 3.3s ease-in infinite}@keyframes grain{0%{transform:none;opacity:0}12%{opacity:.9}100%{transform:translate(5px,190px);opacity:0}}
-.life.breathe svg{animation:breathe var(--t) ease-in-out infinite alternate}@keyframes breathe{from{transform:scale(.94)}to{transform:scale(1.06)}}
+.life .haze{position:absolute;left:0;top:0;animation:haze var(--t) ease-in-out infinite alternate}@keyframes haze{from{opacity:.35}}
+/* in space: a slow glide on a slant; a comet that comes down along the line of its own tail, then a pause; a shooting star, a second of light in many of dark; a sway for what keeps its place.
+   Only whole small pictures move or fade, which the graphics chip does alone; in the pauses nothing is drawn */
+.life.swim.r.east svg{transform:none}
+.life.glide{--go:calc(100vw + var(--w) + 40px);animation-name:glide}.life.glide.r{animation-name:glider}.life.glide>svg,.life.glide.r>svg{transform:rotate(-9deg)}@keyframes glide{from{transform:translateY(calc(var(--go)*-.04))}to{transform:translate(calc(var(--go)*-1),calc(var(--go)*.04))}}@keyframes glider{from{transform:translateY(calc(var(--go)*.05))}to{transform:translate(var(--go),calc(var(--go)*-.05))}}
+.life.comet{--go:calc(100vw + var(--w) + 20px);animation-name:comet}@keyframes comet{from{transform:translateY(calc(var(--go)*-.1))}42%,to{transform:translate(calc(var(--go)*-1),calc(var(--go)*.1))}}
+.life.shoot svg{animation:shoot var(--t) linear var(--d) infinite}@keyframes shoot{0%{transform:translate(190px,-174px);opacity:0}3%{opacity:1}8%{opacity:1}13%,to{transform:translate(-190px,174px);opacity:0}}
+.life.hover svg{animation:hover var(--t) ease-in-out var(--d) infinite alternate}@keyframes hover{from{transform:translate(-4px,2px) rotate(-1.5deg)}to{transform:translate(4px,-2px) rotate(1.5deg)}}
+.rocks{position:relative;aspect-ratio:16/9}.life.swim .rocks svg{transform:none;position:absolute;animation:whirl var(--t) linear infinite}
 /* on the horizon: the hull rocks behind a strip of water that stays level */
 .life.afloat{transform:translate(-50%,-83%)}.life.afloat::after{content:"";position:absolute;left:-14%;right:-14%;top:83%;height:15px;border-top:2px solid #e4fbff;background:linear-gradient(#46a9b8,#45a7b6);-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
 .life.drift{opacity:.8}.life.drift svg{animation:driftj var(--t) ease-in-out var(--d) infinite alternate}@keyframes driftj{from{transform:translate(-8px,26px) rotate(-5deg)}to{transform:translate(10px,-30px) rotate(6deg)}}
@@ -95,7 +103,7 @@
 .pow i{width:46px;height:46px}.pow svg{width:27px;height:27px}.pow b{height:46px;font-size:18px}.pow{gap:3px}#crew{gap:10px}}
 .rp{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 4px var(--pc)}.rp svg{width:26px;height:26px}
 /* reduced motion and the tests: nothing here may move. Things that cross the water stand still where they can be seen */
-@media (prefers-reduced-motion:reduce){.life.swim{left:16%}.life.swim.r{right:16%}.life.fly,.life.fly.r{left:var(--x);right:auto;transform:translateX(-50%)}.bub{opacity:.4;bottom:30%}}
+@media (prefers-reduced-motion:reduce){.life.swim{left:16%}.life.swim.r{right:16%}.life.swim[style*='--x'],.life.swim.r[style*='--x']{left:var(--x);right:auto;transform:translateX(-50%)}.bub{opacity:.4;bottom:30%}}
 
 /* ---------- the gate, and space behind it ---------- */
 #gate,#gate2{position:relative;z-index:2;display:block;width:190px;margin:0 auto}#gate svg,#gate2 svg{display:block;width:100%;overflow:visible}#gate.open svg+svg,#gate.open i+svg{position:absolute;left:0;top:0}#gate.open i{position:absolute;left:41.9%;top:46.4%;width:16.2%;aspect-ratio:1;border-radius:50%;background:#fff}
@@ -107,7 +115,7 @@
 #warp i{--w:142vmax;position:absolute;left:50%;top:50%;width:var(--w);height:var(--w);margin:calc(var(--w)/-2);background:radial-gradient(circle,#fff 0 4.24vmax,#c78bff 12.73vmax,transparent 59.4vmax),repeating-conic-gradient(#7a4df0 0 9deg,#1a0b4e 22deg 36deg,#7a4df0 45deg);-webkit-mask:linear-gradient(transparent calc(50% - 36vmax),#000 calc(50% - 8vmax));mask:linear-gradient(transparent calc(50% - 36vmax),#000 calc(50% - 8vmax));animation:whirl0 1.6s linear infinite}@media (max-aspect-ratio:1/2),(min-aspect-ratio:2/1){#warp i{--w:112vmax}}@keyframes whirl0{to{transform:rotate(360deg)}}
 #sky{position:absolute;inset:0;overflow:hidden}#sky svg{position:absolute;inset:0;width:100%;height:100%}#sky svg:first-child{height:60%;opacity:.7;overflow:visible}
 /* lamps on the things in space switch on and off, as beacons do. Fading, they had their whole picture drawn again for every frame */
-.life .glow{animation:lamp 2.6s step-end infinite}@keyframes lamp{0%{opacity:1}30%{opacity:.35}}
+.life .glow{animation:lamp 2.6s step-end infinite}@keyframes lamp{0%{opacity:1}30%{opacity:.35}}.life.stand .glow{animation:none}
 .life.turned svg{transform:scaleX(-1) rotate(24deg)}
 /* a launch pad: the pad with its lights stands still, the shuttle on it is a picture of its own that comes and goes */
 .pad{z-index:1}.pad i{position:absolute;inset:-3%}.pad img{position:absolute;inset:0;display:block;width:100%;height:100%}.pad .ship{inset:9%;width:82%;height:82%}
