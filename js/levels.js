@@ -36,7 +36,7 @@ const BOSSES = [
   { name: 'Warden Latch', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 560 }, stars: [18000, 22750], boss: { every: 3, strike: { net: 2, door: 1 } },
     tip: 'Every strike moves one of the doors. Look where it went.',
     map: ['#......#', '........', '.D......', '......D.', '........', '#......#'] },
-  { name: 'Captain Flare', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 660 }, stars: [21000, 25750], fall: 3, boss: { every: 3, strike: { any: 2 } },
+  { name: 'Captain Flare', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 680 }, stars: [21500, 26250], fall: 3, boss: { every: 3, strike: { any: 2 } },
     tip: 'Captain Flare knows every trick you met on the way.',
     map: ['#......#', '........', '........', '........', '........', '#......#'] },
 ];
