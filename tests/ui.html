@@ -376,6 +376,26 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       eq(qa('.zone:not(.seen) *,.far *').filter(e => css(e).animationName !== 'none' && css(e).animationPlayState.includes('running')).length, 0, world + ': out of sight holds still');
     }
   });
+  await t('the back gesture goes one step, the same as the arrow, and leaves nothing behind', async () => {
+    const H = () => W.history, step = () => H().state?.step || 0, rest = async (n, m) => { for (let i = 0; i < 100 && step() !== n; i++) await sleep(10); await sleep(60); eq(step(), n, m + ': steps to go back'); };
+    const back = async (n, m) => { H().back(); await rest(n, m); }, lvl = id => q('.lvl[data-id="' + id + '"]');
+    await open(412, 883, st({ best: won(20), through: true })); P().goMap(3); await rest(0, 'map');
+    for (const id of [3, 21]) { P().goMap(id);
+      await click($('menuBtn')); await rest(1, 'Menu'); await back(0, 'back from the Menu'); ok(!$('menu').open && P().screen === 'map', 'the Menu closed, still on the map');
+      await click(lvl(id)); await rest(1, 'card'); await back(0, 'back from the card'); ok(!$('card').open && P().screen === 'map', 'the card closed');
+      await click(lvl(id)); await click($('cYes')); await rest(1, 'level'); const m = best(); await P().tryMove(m.a, m.b);
+      await click($('menuBtn')); await rest(2, 'Menu in a level'); await back(1, 'back from it'); ok(!$('menu').open && P().screen === 'play', 'still in the level');
+      await back(0, 'back from the level'); eq(P().screen, 'map', 'on the map'); eq(P().S.game.used, 1, 'the game is kept');
+      await click(lvl(id)); eq($('cYes').textContent, 'Carry on', 'offer'); await back(0, 'back from the offer'); eq([P().screen, P().S.game.used].join(), 'map,1', 'the game under way is not started again');
+      await click(lvl(id)); await click($('cYes')); eq(P().S.game.used, 1, 'carried on'); await click($('backBtn')); await rest(0, 'the arrow');
+      await click($('menuBtn')); await click($('menuClose')); await rest(0, 'the X'); await click(lvl(id)); await click($('cNo')); await rest(1, 'started again'); eq(P().S.game.used, 0, 'a new game'); await back(0, 'back'); }
+    P().begin(2, 6); P().fast = false; const m = best(); P().tryMove(m.a, m.b); await sleep(120); ok(P().busy, 'pieces are falling'); await back(0, 'back while they fall'); await sleep(900); eq(P().screen, 'map', 'and it stays the map'); P().fast = true;
+    const lv = P().byId(2); P().begin(2, 6); P().celebrate(lv, 5000, 2, P().S.best[2]); await rest(1, 'celebration'); await back(0, 'back from it'); ok($('cel').hidden && P().screen === 'map', 'on the map');
+    P().begin(2, 6); P().celebrate(lv, 5000, 2, P().S.best[2]); await click($('celMap')); await rest(0, 'its own button');
+    P().begin(2, 6); P().lost(lv, P().E.left(P().S.game, lv)); for (let i = 0; i < 100 && !$('card').open; i++) await sleep(20); await rest(2, 'out of moves'); await back(0, 'back from it'); ok(!$('card').open && P().screen === 'map', 'on the map');
+    P().begin(2, 6); await click($('menuBtn')); await rest(2, 'two steps'); H().go(-2); await rest(0, 'both at once'); ok(!$('menu').open && P().screen === 'map', 'on the map');
+    H().forward(); await sleep(200); await rest(0, 'Forward'); eq(P().screen, 'map', 'Forward opens nothing'); eq(errors.length, 0, errors.join());
+  });
   await t('the title finds its size again after the header was squeezed, hidden or left without room', async () => {
     for (const [w, h] of [[412, 919], [919, 412], [320, 568]]) for (const lv of [0, 21]) {
       await open(w, h, st({ best: won(20), through: true })); lv ? P().begin(lv, 3) : P().goMap(21); await sleep(60);

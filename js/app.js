@@ -284,21 +284,21 @@ const FAINT = [
   '<circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="26"/><path d="M50 4V12M50 88V96M4 50H12M88 50H96M18 18L23 23M77 77L82 82M82 18L77 23M23 77L18 82M50 36Q64 38 62 52Q58 62 48 58"/>',
   '<path d="M34 44L40 58L55 60L44 70L47 85L34 77L21 85L24 70L13 60L28 58ZM48 46L88 8M58 56L92 26M40 36L66 10"/>',
 ].map(d => ['', ' transform="matrix(-1 0 0 1 100 0)"'].map(m => `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-opacity=".11" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"><g' + m + '>' + d + '</g></svg>')}")`));
-let cardYes = null, cardNo = null;
-function card({ kick, head, scene, at: place, stars = -1, goals = '', signs = '', note = '', yes, no, onYes, onNo }) {
+let cardYes = null, cardNo = null, cardAway = null;   // cardAway: what Back and Esc do
+function card({ kick, head, scene, at: place, stars = -1, goals = '', signs = '', note = '', yes, no, onYes, onNo, onAway = onNo }) {
   $('card').dataset.area = place; FAINT[place].forEach((u, n) => $('card').style.setProperty('--faint' + n, u)); $('cScene').innerHTML = Ocean.scene(place, scene);
   $('cKick').textContent = kick; $('cTitle').textContent = head;
   $('cStars').hidden = stars < 0; $('cStars').innerHTML = stars < 0 ? '' : starRow(stars);
   $('cGoals').innerHTML = goals; $('cGoals').hidden = !goals; $('cNote').innerHTML = signs; $('cNote').append(note); $('card').classList.toggle('both', !!(signs && note)); $('cNote').hidden = !note && !signs;
   $('cYes').textContent = yes; $('cNo').textContent = no || ''; $('cNo').hidden = !no; $('cYes').parentNode.classList.toggle('one', !no);
-  cardYes = onYes; cardNo = onNo || null;
+  cardYes = onYes; cardNo = onNo || null; cardAway = onAway || null;
   if (!$('card').open) $('card').showModal();
   bar(dimmed(topColour())); setTimeout(warm, 450);   // once the card stands still
   $('cYes').focus({ preventScroll: true });
 }
 const shut = fn => () => { const f = fn(); $('card').close(); f && f(); };
 $('cYes').onclick = shut(() => cardYes); $('cNo').onclick = shut(() => cardNo);
-$('card').addEventListener('cancel', e => { e.preventDefault(); shut(() => cardNo)(); });
+$('card').addEventListener('cancel', e => { e.preventDefault(); shut(() => cardAway)(); });
 const goalLines = (lv, list = E.goals(lv)) => list.map(g => { const [src, t] = GOAL[g.t](g, lv); return `<div class="gline"><img src="${src}" alt=""><span>${t}</span></div>`; }).join('');
 function askLevel(id) {
   const lv = byId(id), best = S.best[id], g = S.game, mine = g && g.lv === id && g.used > 0;
@@ -307,7 +307,7 @@ function askLevel(id) {
     signs: `<span class="signs">${sign('moves', mine ? `${plural(g.moves, 'move')} left` : `${lv.moves} moves`)}${best ? sign('best', `Best ${num(best.score)}`) : ''}</span>`,
     note: !mine && g && g.used > 0 ? `This ends your unfinished game on ${called(byId(g.lv))}.` : '',
     yes: mine ? 'Carry on' : lv.boss ? 'Battle' : 'Play', no: mine ? 'Start again' : 'Close',
-    onYes: () => mine ? enter() : begin(id), onNo: mine ? () => begin(id) : null });
+    onYes: () => mine ? enter() : begin(id), onNo: mine ? () => begin(id) : null, onAway: null });   // Back only closes it: the game under way is never thrown away by it
 }
 const full = lv => lv.boss ? lv.name : `${lv.label}, ${lv.name}`;
 const called = lv => lv.boss ? lv.name : `level ${lv.id}`;
@@ -950,6 +950,34 @@ $('reset').onclick = () => { $('reset').hidden = true; $('resetAsk').hidden = fa
 $('resetNo').onclick = () => { $('reset').hidden = false; $('resetAsk').hidden = true; };
 $('resetYes').onclick = () => { S = { ...fresh(), sound: S.sound, hints: S.hints }; $('menu').close(); goMap(1); };
 showVersion($('ver'));
+
+// ---------- the back gesture of a phone, and Back in a browser: one step, the same as the arrow ----------
+// The page keeps one history entry for every step there is to go back: one in a level, one more for what is open over it.
+// Back takes the top one, and the page follows. Steps taken with the arrow, Esc or a tap take their entries away again, so
+// nothing is left behind and on the map Back leaves. The Android app does the same by itself (app/native.js), without entries
+const over = () => document.querySelector('dialog[open]');
+const steps = () => !$('cel').hidden ? 1 : (screen === 'play') + !!over(), kept = () => history.state?.step || 0;
+let dropping = 0;   // entries are being taken away: the Back that does it is not the player's
+function syncBack() {
+  if (dropping) return;
+  const want = steps(); let have = kept();
+  while (have < want) history.pushState({ step: ++have }, '');
+  if (have > want) { dropping = setTimeout(() => { dropping = 0; }, 1000); history.go(want - have); }
+}
+function stepBack() {
+  const d = over();
+  if (!$('cel').hidden) $('celMap').click();
+  else if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); }
+  else $('backBtn').click();
+}
+if (!window.Capacitor?.isNativePlatform?.()) {
+  addEventListener('popstate', () => {
+    if (dropping) { clearTimeout(dropping); dropping = 0; } else for (let n = 0; n < 3 && steps() > kept(); n++) stepBack();
+    syncBack();
+  });
+  const watch = new MutationObserver(syncBack);
+  for (const [id, a] of [['play', 'hidden'], ['cel', 'hidden'], ['card', 'open'], ['menu', 'open']]) watch.observe($(id), { attributes: true, attributeFilter: [a] });
+}
 
 // ---------- go ----------
 drawSound();
