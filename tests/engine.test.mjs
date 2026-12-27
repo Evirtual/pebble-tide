@@ -167,6 +167,35 @@ test('a boss: pieces hit it, the weak spot three times as hard, sand shields it,
   const [b, l] = board(['aabd', 'cdac', 'bdcb', 'cbdc'], { goal: { boss: 99 } }); b.boss = { weak: 5, wait: 9 }; for (const c of b.c) c.sand = 2; E.swap(b, l, 2, 6);
   assert.equal(b.c.some(c => c.sand < 2), true); const dry = b.got.boss; assert.ok(dry >= 0 && dry < 3, 'the first line was all on sand');
 });
+// a battle on a quiet board, with two pieces of our choice in the middle
+const duel = (s, q, opt = {}) => {
+  const [st, lv] = board(['abcdefa', 'cdefabc', 'efabcde', 'bcdefab', 'defabcd', 'fabcdef', 'abcdefb'], { goal: { boss: 9999 }, boss: { every: 9, strike: { net: 1 } }, ...opt });
+  if (lv.boss) st.boss = { weak: 0, wait: 9 };
+  for (const [i, v] of [[24, s], [25, q]]) st.c[i].p = v === 'p' ? { i: 9000 + i, k: -1, s: 'p' } : { ...st.c[i].p, s: v };
+  return [st, lv];
+};
+const PAIRS = [['h', 'v', 24], ['h', 'k', 28], ['k', 'k', 32], ['v', 'o', 36], ['o', 'k', 40], ['o', 'o', 48], ['p', 'h', 92], ['k', 'p', 96], ['p', 'o', 104], ['p', 'p', 160]];
+test('in a battle two specials swapped with each other hit once more, the harder the rarer they are', () => {
+  for (const [s, q, hit] of PAIRS) {
+    const [st, lv] = duel(s, q), r = E.swap(st, lv, 24, 25), c = first(r), all = r.steps.reduce((n, x) => n + (x.dmg || 0), 0), name = s + q;
+    assert.ok(r.ok, name); assert.equal(c.hit, hit, name); assert.equal(st.got.boss, all, name + ': the health loses what the steps say');
+    const own = c.dmg - hit - c.gone.reduce((n, g) => n + (g.k < 0 ? 0 : g.k === 0 ? 3 : 1), 0), armed = c.made.filter(m => m.k === -3).length; assert.ok(own >= armed && own <= armed * 3, name + ': on top of the pieces, and of a bubble that waits for its second burst'); assert.equal(r.steps.filter(x => x.hit).length, 1, name + ': once');
+    const [d, l] = duel(q, s); E.swap(d, l, 24, 25); assert.ok(d.got.boss >= hit, name + ': the other way round too');
+  }
+  assert.deepEqual(PAIRS.map(p => p[2]), PAIRS.map(p => p[2]).sort((a, b) => a - b));
+  for (const [s, q] of [['p', 0], [0, 'p']]) { const [st, lv] = duel(s, q), r = E.swap(st, lv, 24, 25); assert.ok(r.ok); assert.ok(r.steps.every(x => !x.hit), 'a pearl with a plain piece is no pair'); }
+  const [st, lv] = duel('o', 'o', { boss: undefined, goal: { score: 1e9 } }), r = E.swap(st, lv, 24, 25); assert.ok(r.ok && r.steps.every(x => !x.hit && !x.dmg), 'only in a battle');
+});
+test('in a battle the hint knows how hard a pair hits; elsewhere it judges as before', () => {
+  const v = (s, q, o) => { const [st] = duel(s, q, o); return E.moves(st).find(m => m.a === 24 && m.b === 25).v; }, all = PAIRS.map(([s, q]) => v(s, q));
+  for (let i = 1; i < all.length; i++) assert.ok(all[i] > all[i - 1], PAIRS[i].join());
+  assert.ok(all[0] > v('p', 0), 'any pair before a pearl with a plain piece'); assert.ok(all[0] > 7, 'and before any line');
+  const calm = { boss: undefined, goal: { score: 1e9 } }; assert.deepEqual([v('h', 'v', calm), v('o', 'o', calm), v('p', 'o', calm), v('p', 'p', calm)], [9, 9, 11, 12]);
+});
+test('a battle saved half way carries on with the same hits', () => {
+  const [st, lv] = duel('o', 'o'); st.got.boss = 300; const back = JSON.parse(JSON.stringify(st)), a = E.swap(st, lv, 24, 25), b = E.swap(back, lv, 24, 25);
+  assert.equal(first(b).hit, 48); assert.deepEqual(b, a); assert.deepEqual(back, st); assert.ok(st.got.boss >= 348);
+});
 test('helpers: only when full, then they change the board at once and spend no move', () => {
   const lv = byId(2);
   for (const p of ['swim', 'gold']) {

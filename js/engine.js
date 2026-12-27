@@ -287,12 +287,18 @@ function lineAt(st, i) {   // how long the lines through this place are
   return [1 + go(-1, 0) + go(1, 0), 1 + go(0, -1) + go(0, 1)];
 }
 const inBox = (st, i) => { const [x, y] = xy(st, i); return !!(box(st, x, y) || box(st, x - 1, y) || box(st, x, y - 1) || box(st, x - 1, y - 1)); };
+// In a battle two specials swapped with each other hit once more, on top of what they clear, and harder the harder the two are to make.
+// Each piece brings four for every move it takes to make one, measured in 16,000 simulated battles: a tide every 3 moves, a stone every 4, a
+// bubble every 6, a pearl every 20. A pearl with a plain piece brings nothing: that is how any pearl is used, so it would only make every battle easier
+const HIT = { h: 12, v: 12, k: 16, o: 24, p: 80 };
+const pairHit = (p, q) => special(p) && special(q) ? HIT[p.s] + HIT[q.s] : 0;
 const combo = (p, q) => (p.s === 'p' && !q.b) || (q.s === 'p' && !p.b) || (special(p) && special(q));
 // the place behind the door at i, or -1
 const through = (st, i) => { const d = (st.doors || []).find(d => d.includes(i)); return d ? d[+(d[0] === i)] : -1; };
 const flip = (st, a, b) => { const p = st.c[a].p; st.c[a].p = st.c[b].p; st.c[b].p = p; };
 function worth(st, a, b) {   // 0: not a move. Higher: makes something better
   const p = st.c[a].p, q = st.c[b].p;
+  if (st.boss && pairHit(p, q)) return 8 + pairHit(p, q) / 40;   // in a battle the pair that hits hardest comes first
   if (combo(p, q)) return p.s === 'p' && q.s === 'p' ? 12 : p.s === 'p' || q.s === 'p' ? (special(p) && special(q) ? 11 : 8) : 9;
   flip(st, a, b);
   let v = 0;
@@ -325,7 +331,7 @@ function shuffle(st, steps) {   // no move left: the pieces are stirred, special
 }
 
 function runCombo(st, a, b, steps) {   // a was carried onto b
-  const p = st.c[b].p, q = st.c[a].p, C = clearing(st, 1), [x, y] = xy(st, b);
+  const p = st.c[b].p, q = st.c[a].p, C = clearing(st, 1), [x, y] = xy(st, b), hit = st.boss ? pairHit(p, q) : 0;
   if (p.s === 'p' && q.s === 'p') {
     C.remove(a); C.remove(b); C.step.fx.push({ f: 'all', i: b });
     st.c.forEach((_, i) => C.hit(i));
@@ -352,6 +358,7 @@ function runCombo(st, a, b, steps) {   // a was carried onto b
     for (let d = -r; d <= r; d++) { if (y + d >= 0 && y + d < st.H) C.row(y + d, x); if (x + d >= 0 && x + d < st.W) C.col(x + d, y); }
   }
   C.step.combo = true;
+  if (hit) { C.step.hit = hit; C.step.dmg += hit; }
   C.finish(steps);
 }
 
@@ -511,5 +518,5 @@ function finale(st) {
   return steps;
 }
 
-root.Engine = { PTS, doors, through, TANK, LIFT_HIT, pads, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
+root.Engine = { PTS, doors, through, TANK, LIFT_HIT, HIT, pairHit, pads, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

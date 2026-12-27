@@ -5,14 +5,14 @@ const TALK = [
   { sand: n => `Wash away ${num(n)} sand`, rock: n => `Knock off ${plural(n, 'barnacle')}`, held: 'Kelp holds that piece. Put it in a line where it is.', beside: 'Make a line right beside a barnacle to knock it.', stir: 'No moves left, so the tide stirs the pool.',
     words: ['', '', 'Splash!', 'Big wave!', 'Rip current!', 'Sea storm!'], bonus: 'Spring tide!', done: 'High tide!', col: { sand: '#efd395', rock: '#a79f9b', net: '#7bc95e' },
     power: { swim: ['Bubble drift', 'three pieces turn into bubbles'], gold: ['Rip current', 'a wave washes away the row you need most'] }, hop: 'A skipping stone! Use it in a line to send it hopping.',
-    specials: [['Tide', 'Four in a row. Washes away a whole line, the way its waves run.'], ['Bubble', 'Two lines crossing in an L or a T. Bursts, falls, then bursts again.'], ['Skipping stone', 'Four in a box. Hops to three places, first to what your goal still needs.'], ['Black pearl', 'Five in a row. Swap it with a piece to clear every one of that kind.']],
-    combos: ['Two tides', 'Tide and bubble', 'Two bubbles', 'Two stones', 'Stone and tide or bubble', 'Pearl and another special', 'Two pearls'], carry: 'The stone',
+    specials: { p: ['Black pearl', 'Five in a row. Swap it with a piece to clear every one of that kind.'], o: ['Bubble', 'Two lines crossing in an L or a T. Bursts, falls, then bursts again.'], h: ['Tide', 'Four in a row. Washes away a whole line, the way its waves run.'], k: ['Skipping stone', 'Four in a box. Hops to three places, first to what your goal still needs.'] },
+    short: { p: 'pearl', o: 'bubble', h: 'tide', k: 'stone' },
     fx: { ring: '#d6f8ff', drop: '#bff3ff', hop: '#e9fdff', front: ['#7fe3ff00', '#5ccdf2cc', '#f2feff'] } },
   { sand: n => `Blow away ${num(n)} moon dust`, rock: n => `Break ${plural(n, 'asteroid')}`, held: 'Frost holds that piece. Put it in a line where it is.', beside: 'Make a line right beside an asteroid to break it.', stir: 'No moves left, so the stars stir the board.',
     words: ['', '', 'Zoom!', 'Lift-off!', 'Big bang!', 'Supernova!'], bonus: 'Meteor shower!', done: 'Moon tide!', col: { sand: '#d3d0d8', rock: '#a08a84', net: '#d9f3ff' },
     power: { swim: ['Star seeds', 'three pieces turn into novas'], gold: ['Solar wind', 'a gust blows away the row you need most'] }, hop: 'A saucer! Use it in a line to send it hopping.',
-    specials: [['Beam', 'Four in a row. Clears a whole line, the way its arrows point.'], ['Nova', 'Two lines crossing in an L or a T. Bursts, falls, then bursts again.'], ['Saucer', 'Four in a box. Hops to three places, first to what your goal still needs.'], ['Wishing star', 'Five in a row. Swap it with a piece to clear every one of that kind.']],
-    combos: ['Two beams', 'Beam and nova', 'Two novas', 'Two saucers', 'Saucer and beam or nova', 'Wishing star and another special', 'Two wishing stars'], carry: 'The saucer',
+    specials: { p: ['Wishing star', 'Five in a row. Swap it with a piece to clear every one of that kind.'], o: ['Nova', 'Two lines crossing in an L or a T. Bursts, falls, then bursts again.'], h: ['Beam', 'Four in a row. Clears a whole line, the way its arrows point.'], k: ['Saucer', 'Four in a box. Hops to three places, first to what your goal still needs.'] },
+    short: { p: 'wishing star', o: 'nova', h: 'beam', k: 'saucer' },
     fx: { ring: '#ffe9a8', drop: '#ffd98a', hop: '#ffe9a8', front: ['#ffb84d00', '#ffcf6bcc', '#fffbe6'] } },
 ];
 let world = 0, K = Art.world(0), T = TALK[0];
@@ -114,6 +114,7 @@ const SND = {
   gate: () => voice('gate', t => { wash(t, 1.5, { from: 200, to: 3000, vol: .14 }); tone(t, 98, 1.5, { to: 392, vol: .09 }); [392, 523, 659, 784, 1047].forEach((f, i) => tone(t + .25 + i * .2, f, .6, { vol: .05 })); }),
   bottle: () => voice('bottle', t => [1568, 2093, 2637].forEach((f, i) => tone(t + i * .09, f, .4, { vol: .07 }))),
   roar: () => voice('roar', t => { tone(t, 110, .5, { type: 'sawtooth', vol: .09, to: 60 }); wash(t, .5, { from: 500, to: 160, vol: .22 }); }),
+  blow: p => voice('blow', t => { tone(t, 190 - 80 * p, .22 + .3 * p, { type: 'square', vol: .05 + .03 * p, to: 48 }); wash(t, .2 + .35 * p, { from: 900, to: 130, vol: .16 + .1 * p }); }),
   hurt: () => voice('hurt', t => tone(t, 240, .14, { type: 'square', vol: .035, to: 120 })),
   power: () => voice('power', t => [523, 784, 1047, 1568].forEach((f, i) => tone(t + i * .06, f, .3, { type: 'triangle', vol: .09 }))),
   ready: () => voice('ready', t => { tone(t, 1047, .16, { vol: .06 }); tone(t + .1, 1397, .24, { vol: .06 }); }),
@@ -325,7 +326,7 @@ function enter() {
   const lv = LV();
   $('map').hidden = true; $('sky').hidden = false; $('play').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = false;
   look(area(lv.id)); title(lv.name.toUpperCase(), lv.label);
-  $('boss').hidden = !lv.boss; if (lv.boss) $('bossPic').innerHTML = Ocean.boss(lv.area);
+  $('blow').textContent = ''; $('boss').hidden = !lv.boss; if (lv.boss) $('bossPic').innerHTML = Ocean.boss(lv.area);
   told = { ...S.game.charge };
   cur = S.game.c.findIndex(c => c.p);
   build(); sync(); hud(true); fit(); setMood(baseMood());   // the panel first: three goals make it taller, and the board gets the room that is left
@@ -680,11 +681,12 @@ async function play(steps, mine, pace = 1) {
       if (s.made.some(m => m.from)) SND.made();
       if (!toldStone && s.made.some(m => m.s === 'k')) { toldStone = true; say(T.hop); }
       shown.score += s.pts; s.gone.forEach(g => { if (g.k >= 0) shown.got.k[g.k]++; }); shown.got.sand += s.sand.length; shown.got.rock += s.rocks.filter(q => !q.n).length; shown.got.lift += s.lift || 0; shown.got.nova += s.nova || 0; if (s.fuel) fuel(s.fuel);
-      if (shown.boss && s.dmg) { shown.got.boss += s.dmg; SND.hurt(); setMood(shown.got.boss >= LV().goal.boss ? 'sleep' : 'hurt', 650); if (!calm()) move($('bossPic'), [{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-5deg)', filter: 'brightness(1.9)' }, { transform: 'translateX(6px) rotate(4deg)' }, { transform: 'none' }], { duration: 260 }); }
+      if (shown.boss && s.hit) blow(Math.min(s.dmg, LV().goal.boss - shown.got.boss), s.hit);
+      if (shown.boss && s.dmg) { shown.got.boss += s.dmg; if (!s.hit) SND.hurt(); setMood(shown.got.boss >= LV().goal.boss ? 'sleep' : 'hurt', s.hit ? 1000 : 650); if (!calm() && !s.hit) move($('bossPic'), [{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-5deg)', filter: 'brightness(1.9)' }, { transform: 'translateX(6px) rotate(4deg)' }, { transform: 'none' }], { duration: 260 }); }
       hud();
       const m = s.gone[Math.floor(s.gone.length / 2)]; if (m) plus(m.i, s.pts);
       const w = T.words[Math.min(s.chain, T.words.length - 1)]; if (w && s.chain > 2) { shout(w); nook('hop'); } else if (s.combo || s.made.length) nook('hop');
-      await rest(235 + Math.max(0, ...delay.values()) * .6);
+      await rest(235 + Math.max(0, ...delay.values()) * .6 + (s.hit && shown.boss ? 90 + s.hit : 0));
     }
     if (s.t === 'fall') {
       const T = n => 105 * Math.max(0, n) ** .74; let end = 0;   // falling speeds up: later cells take less time
@@ -740,6 +742,18 @@ async function play(steps, mine, pace = 1) {
     }
   }
   return mine === epoch;
+}
+// Two specials swapped in a battle: what the opponent loses, all of it, in one number. Never more than it had left, so the number and the
+// health bar say the same. The harder the pair hits, the larger the number and the wider the shake
+function blow(n, hit) {
+  if (n <= 0) return; const e = $('blow'), p = Math.sqrt(hit / 160); e.textContent = '\u2212' + num(n); SND.blow(p); say(`Together they hit for ${num(n)}!`);
+  if (fast) return;
+  if (RM.matches) { e.animate([{ opacity: 1 }, { opacity: 1, offset: .85 }, { opacity: 0 }], { duration: 1500 }); return; }   // it stands still
+  const big = .45 + 1.25 * p, w = 3 + 9 * p, r = $('bossPic').getBoundingClientRect(), a = $('fx').getBoundingClientRect(), x = r.left - a.left + r.width / 2, y = r.top - a.top + r.height / 2;
+  move(e, [{ transform: `scale(${big * .4})`, opacity: 0 }, { transform: `scale(${big * 1.25})`, opacity: 1, offset: .12 }, { transform: `scale(${big})`, opacity: 1, offset: .24 }, { transform: `scale(${big})`, opacity: 1, offset: .75 }, { transform: `translateY(-22px) scale(${big * .9})`, opacity: 0 }], { duration: 1000 + 500 * p, easing: 'ease-out' });
+  const shake = (t, k) => move(t, [[0, 0], [-1, .4], [1, -.4], [-.8, -.3], [.6, .3], [-.3, 0], [0, 0]].map(([i, j]) => ({ transform: `translate(${i * k}px,${j * k}px)` })), { duration: 260 + 240 * p, easing: 'linear' });
+  shake($('bossPic'), w * 1.4); shaken = performance.now() + 240 * p; shake($('stage'), w * .8);
+  for (let k = 0; k < (hit > 60 ? 2 : 1); k++) add({ t: 'ring', x, y, R: r.width * (.55 + .3 * p), w: 4 + 4 * p, col: k % 2 ? '#ffe08a' : '#ff9a86', life: .5, age: -k * .11 });
 }
 function quake() { if (calm()) return; shaken = performance.now(); again($('stage'), 'quake'); }
 
@@ -902,15 +916,18 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 // ---------- menu ----------
 function drawRules() {
 const rule = (src, head, t) => `<div class="rule"><img src="${src}" alt=""><span><b>${head}</b>${t}</span></div>`;
-const show = [{ k: 4, s: 'h' }, { k: 0, s: 'o' }, { k: 1, s: 'k' }, { k: -1, s: 'p' }], does = ['A row and a column together.', 'Three rows and three columns.', 'A much bigger burst, twice.', 'Eight hops.', `${T.carry} carries it to three places.`, 'Every piece of that kind turns into one, and they all go.', 'The whole board.'];
-$('rSpecials').innerHTML = T.specials.map(([h, t], i) => rule(Art.piece(show[i]), h, t)).join('');
-$('rCombos').innerHTML = T.combos.map((h, i) => `<div class="rule txt"><b>${h}</b>${does[i]}</div>`).join('');
+// The specials in the order makes() looks for them, and every pair of two, the weakest first. What each does to an opponent comes from the engine
+const kindFor = { p: -1, o: 0, h: 4, k: 1 }, image = s => `<img src="${Art.piece({ k: kindFor[s], s })}" alt="">`, hurts = n => `<i class="hits" role="img" aria-label="${num(n)} extra in battles"><img src="${HEART}" alt="">\u2212${num(n)}</i>`;
+const up = t => t[0].toUpperCase() + t.slice(1), all = Object.keys(T.specials), pairs = all.flatMap((a, i) => all.slice(i).map(b => [b, a, E.pairHit({ k: 0, s: a }, { k: 0, s: b })])).sort((a, b) => a[2] - b[2]);
+const does = { hh: 'A row and a column together.', oh: 'Three rows and three columns.', oo: 'A much bigger burst, twice.', kk: 'Eight hops.', pp: 'The whole board.' }, does2 = (a, b) => does[[a, b].sort().reverse().join('')] || (a === 'p' || b === 'p' ? 'Every piece of that kind turns into one, and they all go.' : `The ${T.short.k} carries it to three places.`);
+$('rSpecials').innerHTML = all.map(s => `<div class="rule" data-s="${s}">${image(s)}<span><b>${T.specials[s][0]} ${hurts(E.HIT[s])}</b>${T.specials[s][1]}</span></div>`).join('') + '<p class="note">One shape makes one special. If it fits several, you get the one highest on this list. The heart is its strength in battles.</p>';
+$('rCombos').innerHTML = pairs.map(([a, b, n]) => `<div class="rule duo" data-s="${a + b}"><span class="two">${image(a) + image(b)}</span><span><b>${a === b ? `Two ${T.short[a]}s` : `${up(T.short[a])} and ${T.short[b]}`} ${hurts(n)}</b>${does2(a, b)}</span></div>`).join('');
 $('rBoard').innerHTML = world ? rule(Art.hole(), 'Black hole', 'After every move it turns the pieces around it one place, clockwise.') + rule(Art.pad(5), 'Launch pad', 'Every piece you clear around it lights a lamp. With all eight on, the shuttle lifts off and clears everything above it.') + rule(Art.door(0), 'Star doors', 'Two doors that look the same are neighbours. Tap the piece in one, then the piece in the other. Sliding works too.') + rule(Art.mark(), 'Falling star', 'The number on the ring counts the moves until it falls. The piece that lies there then turns into a nova.') + rule(Art.sand(1), 'Moon dust', 'Clear the piece on it. Dark dust takes two goes.') + rule(Art.rock(1), 'Asteroid', 'Make a line right beside it, or hit it with a special. A glowing one takes two knocks.') + rule(Art.kelp(), 'Frost', 'Holds a piece still. Use that piece in a line to melt it.')
   : rule(Art.sand(1), 'Sand', 'Clear the piece on it. Dark sand takes two washes.') + rule(Art.piece({ b: 1 }), 'Bottle', 'Clear what is under it until it reaches the pale shore line.') + rule(Art.rock(1), 'Barnacle', 'Make a line right beside it, or hit it with a special. A crowded one takes two knocks.') + rule(Art.kelp(), 'Kelp', 'Holds a piece still. Use that piece in a line to tear it off.');
 $('rPowers').innerHTML = Object.entries(T.power).map(([p, [a, b]]) => `<div class="rule"><span class="rp" style="--pc:${p === 'swim' ? '#6fe0ff' : '#ffd257'}">${POWPIC[world][p]}</span><span><b>${a}</b>${b[0].toUpperCase() + b.slice(1)}.</span></div>`).join('') + [['Filling them', 'Clear pieces. A power glows when it is full.'], ['Using one', 'Tap it. It changes the board at once and does not use a move.'], ['Still full when you win', 'It goes off by itself, for more points.']].map(([a, b]) => `<div class="rule txt"><b>${a}</b>${b}</div>`).join('');
-const heart = [HEART, 'Every piece you clear hits it', 'Only pieces on sand do no harm.'], weak = [Art.piece({ k: 0, s: 0 }), 'Its weak spot', 'That kind of piece hurts it three times as much.'], back = [Art.rock(1), 'It strikes back', 'Every few moves. Then its weak spot changes.'];
-$('rBosses').innerHTML = [heart, weak, back].map(r => rule(...r)).join('');
-$('rStars').innerHTML = rule(Art.star(true), 'The first star', 'Reach every goal.') + rule(Art.star(true), 'The other two', 'Score enough points. The Play tab says how many.') + rule(Art.piece({ k: 4, s: 'h' }), 'Finish early', `Each move you have left turns into a ${T.specials[0][0].toLowerCase()} at the end, for more points.`);
+const heart = [HEART, 'Every piece you clear hits it', 'Only pieces on sand do no harm.'], pair = [Art.piece({ k: 0, s: 'o' }), 'Two specials swapped', 'They hit extra hard: their two strengths added up.'], weak = [Art.piece({ k: 0, s: 0 }), 'Its weak spot', 'That kind of piece hurts it three times as much.'], back = [Art.rock(1), 'It strikes back', 'Every few moves. Then its weak spot changes.'];
+$('rBosses').innerHTML = [heart, weak, pair, back].map(r => rule(...r)).join('');
+$('rStars').innerHTML = rule(Art.star(true), 'The first star', 'Reach every goal.') + rule(Art.star(true), 'The other two', 'Score enough points. The Play tab says how many.') + rule(Art.piece({ k: 4, s: 'h' }), 'Finish early', `Each move you have left turns into a ${T.short.h} at the end, for more points.`);
 }
 drawRules();
 const tiles = l => l.map(([a, b, of]) => `<div><dt>${a}</dt><dd>${b}${of ? ` <small>of ${of}</small>` : ''}</dd></div>`).join('');
