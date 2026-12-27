@@ -315,7 +315,7 @@ const called = lv => lv.boss ? lv.name : `level ${lv.id}`;
 function lockedNote(id) { const p = before(id); card({ kick: byId(id).label || byId(id).name, head: 'Not open yet', scene: `<div class="who">${Ocean.own(Art.nook())}</div>`, at: area(id), note: `${p.boss ? 'Beat' : 'Clear'} ${called(p)} to open this one.`, yes: 'OK' }); }
 
 // ---------- a level ----------
-let told = {}, toldStone = false, toldStar = false, pits = new Map(), pads = new Map(), doors = [], mark = null, shown = null, pcs = new Map(), cells = [], sel = -1, cur = 0, talkT = 0;
+let told = {}, toldStone = [], toldStar = false, pits = new Map(), pads = new Map(), doors = [], mark = null, shown = null, pcs = new Map(), cells = [], sel = -1, cur = 0, talkT = 0;
 function begin(id, seed) {
   S.tries++; S.last = id;
   S.game = E.start(byId(id), seed ?? crypto.getRandomValues(new Int32Array(1))[0]);
@@ -445,7 +445,8 @@ function hud(first) {
   [...$('goals').children].forEach((d, i) => { const g = list[i]; d.setAttribute('aria-label', `${GOAL[g.t](g, lv)[1]}: ${g.left ? num(g.left) + ' to go' : 'done'}`); d.classList.toggle('ok', !g.left); set(d.lastChild, g.left ? num(g.left) : '\u2713'); });
   if (shown.boss) {
     const q = list.find(g => g.t === 'boss'); $('hp').firstChild.style.transform = `scaleX(${q.left / q.n})`; $('hp').setAttribute('aria-label', `${lv.name}’s health: ${num(q.left)} of ${num(q.n)}`);
-    if ($('weak').dataset.k !== String(shown.boss.weak)) { $('weak').dataset.k = shown.boss.weak; $('weak').innerHTML = `<img src="${Art.piece({ k: shown.boss.weak, s: 0 })}" alt="${K[shown.boss.weak].many}">`; if (!first) pop($('weak')); }
+    const spotNow = `${world} ${shown.boss.weak}`;   // the same number is another piece in the other world
+    if ($('weak').dataset.k !== spotNow) { $('weak').dataset.k = spotNow; $('weak').innerHTML = `<img src="${Art.piece({ k: shown.boss.weak, s: 0 })}" alt="${K[shown.boss.weak].many}">`; if (!first) pop($('weak')); }
     set($('soon'), String(shown.boss.wait)); $('soon').parentNode.classList.toggle('soon', shown.boss.wait === 1);
   }
   drawPowers(); if ($('menu').open) drawNow();
@@ -679,7 +680,7 @@ async function play(steps, mine, pace = 1) {
       s.nets.forEach(i => { ground(i, cells[i].sn, 0, 0); splash(i, T.col.net, 8); }); if (s.nets.length) SND.kelp();
       s.made.forEach(m => { const e = pc(m, m.i); if (!calm()) move(e, [{ scale: .2 }, { scale: 1.35 }, { scale: 1 }], { duration: 360, easing: 'ease-out' }); });
       if (s.made.some(m => m.from)) SND.made();
-      if (!toldStone && s.made.some(m => m.s === 'k')) { toldStone = true; say(T.hop); }
+      if (!toldStone[world] && s.made.some(m => m.s === 'k')) { toldStone[world] = true; say(T.hop); }
       shown.score += s.pts; s.gone.forEach(g => { if (g.k >= 0) shown.got.k[g.k]++; }); shown.got.sand += s.sand.length; shown.got.rock += s.rocks.filter(q => !q.n).length; shown.got.lift += s.lift || 0; shown.got.nova += s.nova || 0; if (s.fuel) fuel(s.fuel);
       if (shown.boss && s.hit) blow(Math.min(s.dmg, LV().goal.boss - shown.got.boss), s.hit);
       if (shown.boss && s.dmg) { shown.got.boss += s.dmg; if (!s.hit) SND.hurt(); setMood(shown.got.boss >= LV().goal.boss ? 'sleep' : 'hurt', s.hit ? 1000 : 650); if (!calm() && !s.hit) move($('bossPic'), [{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-5deg)', filter: 'brightness(1.9)' }, { transform: 'translateX(6px) rotate(4deg)' }, { transform: 'none' }], { duration: 260 }); }

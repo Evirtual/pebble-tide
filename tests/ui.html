@@ -130,7 +130,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
   await t('a boss: every hit is on the health bar, it strikes, its weak spot moves, and beating it opens the next water', async () => {
     await open(412, 883, st({ best: won(5), openTo: 0 })); eq(q('.lvl.now').dataset.id, '101', 'the boss is next'); ok(q('.lvl[data-id="6"]').matches('.lock'), 'level 6 waits');
     await click(q('.lvl[data-id="6"]')); ok(/Beat Big Puff/.test($('cNote').textContent), 'says what opens it'); await click($('cYes')); await click(q('.lvl.now')); eq($('cYes').textContent, 'Battle', 'card'); ok($('cScene').querySelector('.bossart'), 'its picture'); await click($('cYes')); P().begin(101, 5); game().boss.wait = 2; P().sync(); P().hud();
-    let struck = 0; for (let i = 0; i < 6; i++) { const weak = game().boss.weak, wait = game().boss.wait, m = best(); await P().tryMove(m.a, m.b); if (!game()) break; same('move ' + i); const hp = Math.max(0, 320 - game().got.boss); eq(q('#goals span').textContent, String(hp), 'health'); ok(Math.abs(rect($('hp').firstChild).width / rect($('hp')).width - hp / 320) < .02, 'bar'); eq($('soon').textContent, String(game().boss.wait), 'countdown'); eq($('weak').dataset.k, String(game().boss.weak), 'weak spot'); if (wait === 1) { struck++; ok(weak !== game().boss.weak, 'the weak spot moved'); ok(P().heard.includes('roar'), 'roar'); } }
+    let struck = 0; for (let i = 0; i < 6; i++) { const weak = game().boss.weak, wait = game().boss.wait, m = best(); await P().tryMove(m.a, m.b); if (!game()) break; same('move ' + i); const hp = Math.max(0, 320 - game().got.boss); eq(q('#goals span').textContent, String(hp), 'health'); ok(Math.abs(rect($('hp').firstChild).width / rect($('hp')).width - hp / 320) < .02, 'bar'); eq($('soon').textContent, String(game().boss.wait), 'countdown'); eq($('weak').dataset.k, '0 ' + game().boss.weak, 'weak spot of the sea'); if (wait === 1) { struck++; ok(weak !== game().boss.weak, 'the weak spot moved'); ok(P().heard.includes('roar'), 'roar'); } }
     ok(struck, 'it struck'); if (!game()) P().begin(101, 4); game().got.boss = 319; P().sync(); const m = best(); await P().tryMove(m.a, m.b); eq($('celTitle').textContent, 'Victory!', 'won'); lone($('cel'), 'victory'); await click($('celNext')); eq($('cKick').textContent, 'Level 6', 'on to level 6');
   });
   await t('two specials swapped in a battle: one big number, exactly what the health bar loses, the larger the harder they hit', async () => {
@@ -560,6 +560,31 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     await open(375, 812, st({ best: Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }])), through: true })); await openIt(); eq($('nowHead').textContent, 'Play again', 'all done'); await click($('mt-stats')); ok($('statList').textContent.includes(`${ALL()} of ${ALL()}`) && $('statList').textContent.includes(`${ALL() * 3} of ${ALL() * 3}`), 'everything');
   });
   await t('stats count, and Reset asks first', async () => { await open(412, 883, st({ best: won(3), tries: 7, wins: 4 })); await click($('menuBtn')); await click($('mt-stats')); ok($('statList').textContent.includes(`3 of ${ALL()}`) && $('statList').textContent.includes(`6 of ${ALL() * 3}`), 'stats'); await click($('reset')); eq(Object.keys(P().S.best).length, 3, 'still there'); await click($('resetYes')); eq(Object.keys(P().S.best).length, 0, 'gone'); eq(qa('.lvl:not(.lock)').length, 1, 'map'); });
+  await t('sea, space and back without a reload: every picture and word is the one a fresh start shows', async () => {
+    const save = () => st({ best: won(40), through: true }), bits = root => [root, ...root.querySelectorAll('*')].filter(e => !e.closest('[hidden]')).flatMap(e => [e.tagName === 'IMG' && e.src + ' | ' + e.alt, e.getAttribute('aria-label'), e.title, e.tagName === 'svg' && e.innerHTML.replace(/(id="|url\(#)(\w+?)_\d+/g, "$1$2")/* drawings count their own names on */, [...e.childNodes].filter(c => c.nodeType === 3).map(c => c.data.trim()).join(' ')].filter(Boolean).map(s => (e.id || e.parentNode.id || e.className?.baseVal || e.className || e.tagName) + ': ' + s));
+    // everything a level shows: board, panel, helpers, what Nook says, Play and Rules of the menu, both cards, the result and the map
+    const all = async (id, seed) => {
+      const o = {}, lv = P().byId(id), add = (n, e) => { o[n] = bits(e); };
+      P().begin(id, seed); add('header', q('.top')); add('level', $('play')); await P().showMove(); add('hint', $('say'));
+      for (const x of ['play', 'rules']) { await click($('menuBtn')); await click($('mt-' + x)); add('menu ' + x, $('tab-' + x)); $('menu').close(); }
+      P().askLevel(id); add('card', $('card')); $('card').close(); P().lost(lv, P().E.goals(lv).map(g => ({ ...g, left: g.n }))); add('out of moves', $('card')); $('card').close();
+      P().goMap(id); add('map', $('map')); P().celebrate(lv, 88888, 2, null); add('result', $('cel')); P().goMap(id); return o;
+    };
+    // battles that start with the same weak spot, for each of the five kinds, and levels that ask for the same kind of piece
+    await open(412, 919, save()); const E = P().E, weak = (id, k) => { for (let s = 1; s < 500; s++) if (E.start(P().byId(id), s).boss.weak === k) return s; throw new Error('no such battle'); };
+    const trips = [...[0, 1, 2, 3, 4].map(k => [103, 108, 103].map(id => [id, weak(id, k)])), [104, 105, 101].map(id => [id, weak(id, 2)]), [[4, 7], [21, 7], [4, 7]], [[9, 7], [40, 7], [16, 7]]], fresh = {};
+    for (const [id, s] of trips.flat()) if (!fresh[id + ',' + s]) { await open(412, 919, save()); fresh[id + ',' + s] = await all(id, s); }
+    await open(412, 919, save());
+    for (const trip of trips) for (const [id, s] of trip) { const now = await all(id, s), was = fresh[id + ',' + s]; for (const n in was) { const a = was[n], b = now[n], i = a.findIndex((v, j) => v !== b[j]); ok(i < 0 && a.length === b.length, `${P().byId(id).name}, ${n}: "${(b[i] || '').slice(0, 60)} ... ${(b[i] || '').slice(-40)}" and not "${(a[i] || '').slice(0, 60)} ... ${(a[i] || '').slice(-40)}"`); } }
+    // straight from one battle into the other, as the test hook and Play again do it
+    for (const k of [0, 1, 2, 3, 4]) for (const id of [103, 108, 103]) { P().begin(id, weak(id, k)); const im = $('weak').firstChild; eq(im.alt, W.Art.KINDS[+(id > 104)][k].many, 'weak spot of ' + P().byId(id).name); eq(im.src, W.Art.piece({ k, s: 0 }), 'its picture'); }
+    // the first box of four is explained in each world by the name it has there
+    for (const [id, word] of [[4, 'skipping stone'], [21, 'saucer'], [4, null]]) {
+      let told = 0; P().begin(id, 7); const m = new W.MutationObserver(() => { if (/A (skipping stone|saucer)!/.test($('say').textContent)) told = $('say').textContent; }); m.observe($('say'), { childList: true, characterData: true, subtree: true });
+      let made = false; for (let s = 1; s < 400 && !made; s++) { const g = E.start(P().byId(id), s); for (const v of E.moves(g)) { const c = structuredClone(g), r = E.swap(c, P().byId(id), v.a, v.b); if (r.steps?.some(q => q.made?.some(p => p.s === 'k'))) { P().begin(id, s); await P().tryMove(v.a, v.b); made = true; break; } } }
+      await sleep(20); m.disconnect(); ok(made, 'a box of four was made'); word ? ok(String(told).includes(word), id + ': ' + word + ' explained, got ' + told) : eq(told, 0, 'and only once');
+    }
+  });
   await t('when the browser refuses to save, the game says so', async () => { await open(412, 883); P().begin(2, 3); const pr = W.Storage.prototype, was = pr.setItem; pr.setItem = () => { throw new Error('full'); }; const m = best(); await P().tryMove(m.a, m.b); pr.setItem = was; ok(/not letting the game save/.test($('say').textContent), $('say').textContent); });
   // Every kind of screen, in CSS pixels. The first three try every level; the others try each shape of level once
   const SIZES = [[355, 640], [412, 883], [1280, 800],
