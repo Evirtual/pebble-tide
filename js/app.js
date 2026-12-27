@@ -144,7 +144,8 @@ function drawSky() { $('sky').innerHTML = world ? Ocean.own(Ocean.art.nebula) + 
 function look(a) { document.body.classList.remove('done'); dress(AREAS[a].world); document.documentElement.dataset.area = a; tintTop(''); bar(topColour()); }
 function tintTop(c, low = c) { const b = document.body, t = document.querySelector('.top'); b.classList.toggle('tinted', !!c); if (c) { b.style.setProperty('--scroll', c); t.style.setProperty('--top', c); t.style.setProperty('--low', low); } else { b.style.removeProperty('--scroll'); t.style.removeProperty('--top'); t.style.removeProperty('--low'); } }
 function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitText($('tTitle'), 9); }
-function fitText(e, min) { e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && f > min) e.style.fontSize = (f -= .5) + 'px'; }
+function fitText(e, min) { if (!e.clientWidth) return; e.style.fontSize = '';   // no room at all: the page is hidden or half turned, it is fitted when it is back
+  let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && f > min) e.style.fontSize = (f -= .5) + 'px'; }
 
 // ---------- map: the places of one world under each other, with things that live in them (ocean.js), and the gate to the other ----------
 const seen = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('seen', e.isIntersecting)));
@@ -339,8 +340,10 @@ function fit() {
   const cv = $('fx'), r = Math.min(2, devicePixelRatio || 1); cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r;
   drawAhead();
 }
-const sizes = new ResizeObserver(() => { fit(); if (screen === 'map') { paintSea(); tint(); } fitText($('tTitle'), 9); });
-for (const id of ['app', 'stage']) sizes.observe($(id));
+const settle = () => { fit(); if (screen === 'map') { paintSea(); tint(); } fitText($('tTitle'), 9); }, sizes = new ResizeObserver(settle);
+for (const e of [$('app'), $('stage'), document.querySelector('.top')]) sizes.observe(e);   // the header by itself too: the strip beside a camera can come or go after the page has its new size
+let turnT = 0; const turned = () => { clearTimeout(turnT); turnT = setTimeout(settle, 400); };   // and once more when a turn is over, or the game is back on the screen
+addEventListener('orientationchange', turned); addEventListener('pageshow', turned); document.addEventListener('visibilitychange', () => { if (!document.hidden) turned(); });
 const at = (e, i) => { const [x, y] = E.xy(S.game, i); e.style.transform = `translate(${x * 100}%,${y * 100}%)`; };
 function build() {   // the ground: places, sand and the shore line; it stays put while the pieces move
   const st = S.game, b = $('board'); b.replaceChildren(); pcs.clear(); cells = [];
