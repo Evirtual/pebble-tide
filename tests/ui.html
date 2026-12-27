@@ -459,6 +459,17 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       for (const o of e.closest('.zone').querySelectorAll('h2, .zone > p, .lvl .stone')) { const q = rect(o); if (q.height) ok(r.top - 5 >= q.bottom || r.bottom + 5 <= q.top, 'a gull flies through ' + o.textContent); }
       for (const v of w) { const a = v.getAnimations()[0]; if (!a) continue; a.pause(); const T = a.effect.getTiming(), at = f => { a.currentTime = T.delay + T.duration * (9 + f); return new W.DOMMatrix(css(v).transform).d; }; ok(at(.05) > .9 && at(.13) < -.5, 'the wing beats up and down'); ok(Math.abs(at(.6) - at(.9)) < .2 && at(.6) > .5, 'then it glides'); let flat = 0; for (let n = 0; n < 200; n++) flat += Math.abs(at(n / 200)) < .4; ok(flat < 24, 'its wings lie flat for ' + flat / 2 + '% of the time'); } }
   });
+  await t('both wings of a gull beat together, with the clock running by itself', async () => {
+    for (const [w, h] of [[412, 883], [883, 412]]) {
+      await open(w, h, null, false); $('map').scrollTop = 0; await sleep(150); eq(qa('#map .far').filter(e => !e.matches('.life,.lvl')).length, 0, 'far is only for what can be out of sight');
+      for (const e of qa('.life.fly')) {
+        const v = [...e.querySelectorAll('.wing')], d = () => v.map(q => new W.DOMMatrix(css(q).transform).d), lo = [9, 9], hi = [-9, -9]; let apart = 0, n = 0;
+        eq(v.map(q => css(q).animationPlayState).join(), 'running,running', 'both wings move'); v.forEach(q => q.getAnimations().forEach(a => { a.playbackRate = 5; }));   // quicker, but never set to a time: that would move a wing that stands still
+        for (const t = performance.now(); performance.now() - t < 1700;) { const q = d(); q.forEach((x, i) => { lo[i] = Math.min(lo[i], x); hi[i] = Math.max(hi[i], x); }); n++; apart = Math.max(apart, Math.abs(q[0] - q[1])); await new Promise(W.requestAnimationFrame); }
+        ok(n > 20, 'enough moments seen: ' + n); for (const i of [0, 1]) ok(hi[i] > .9 && lo[i] < -.5, (i ? 'near' : 'rear') + ' wing goes up and down: ' + lo[i].toFixed(2) + ' to ' + hi[i].toFixed(2)); ok(apart < .3, 'they go together, at most ' + apart.toFixed(2) + ' apart');
+      }
+    }
+  });
   await t('at the top of the map the sky runs up through the header, and the title stays readable all the way down', async () => {
     const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), lum = c => rgb(c).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0), ink = lum('#fff8ec');
     for (const from of [1, 21]) for (const [w, h] of [[360, 640], [412, 883], [1280, 800]]) {

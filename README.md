@@ -53,6 +53,15 @@ Moves and stars were set by a bot (`npm run tune`): it looks one move ahead, use
 games it wins between about 89% and 100% depending on the level. That is a rough estimate of the difficulty for a careful
 player, not a measurement of people.
 
+### New places follow a journey
+
+The four places of a theme are four stops of one journey, in an order the player understands at a glance. In the sea it is: from the
+beach at sunset it goes deeper and deeper, down to the reef at night.
+
+- Settle the journey in one sentence before drawing anything. If the order needs explaining, it is not the right one yet.
+- Scenery, colours, name and opponent of a place belong to its stop, and would look wrong at another one.
+- This holds for every theme to come. The third one is not decided yet.
+
 ### How hard it should be
 
 Moderate, for level 5 and for level 100 alike. A later level is not a harder one: new rules bring variety, not difficulty.
