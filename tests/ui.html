@@ -295,6 +295,8 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
         ok(name in nose, 'which way does this face: ' + name); const mirrored = new W.DOMMatrix(css(e.querySelector('svg')).transform).a < 0, face = nose[name] * (mirrored ? -1 : 1);
         ok(!face || face === Math.sign(dx), name + ' goes backwards'); ok(out(A) && out(B), name + ' appears or ends in sight'); if (name === 'comet') ok(Math.abs((N.top - M.top) / dx + .2) < .03, 'a comet goes along its tail'); n++;
       }
+      for (const z of qa('.zone')) for (const e of z.querySelectorAll('.life.swim:not(.comet,.glide)')) for (const st of z.querySelectorAll('.lvl .st')) { const y = e.offsetTop, r = rect(st), top = r.top - rect(z).top; ok(y + e.offsetHeight <= top || y >= top + r.height, e.dataset.a + ' swims behind the stars of ' + st.parentElement.dataset.id); }
+      for (const z of qa('.zone')) for (const e of z.querySelectorAll('.life.drift')) for (const st of z.querySelectorAll('.lvl .st')) { const r = rect(st), Z = rect(z), x = e.offsetLeft, y = e.offsetTop, w = e.offsetWidth / 2 + 8; ok(x + w <= r.left - Z.left || x - w >= r.right - Z.left || y + e.offsetHeight + 26 <= r.top - Z.top || y - 30 >= r.bottom - Z.top, 'a jellyfish floats behind the stars of ' + st.parentElement.dataset.id); }
       ok(n > 8 || W.matchMedia('(prefers-reduced-motion: reduce)').matches, 'looked at ' + n);
     }
     eq(qa('#map .life.drift, #map .life.breathe').length, 0, 'nothing in space bobs like a jellyfish');

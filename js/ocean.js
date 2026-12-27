@@ -53,6 +53,12 @@ const twinkle = svg => {
   return base.replace(/<circle class="tw-x"[^>]*\/>/g, '') + [0, 1, 2].map(g => open.replace('<svg', `<svg data-tw="${g}"`) + dots.filter((_, i) => i % 3 === g).join('') + '</svg>').join('');
 };
 ART.plankton = twinkle(ART.plankton);
+// The lamps of what flies about are little pictures of their own on top, so that a lamp going on or off never has the thing under it drawn again
+const lamps = svg => {
+  const all = svg.match(/<circle[^>]*class="glow"[^>]*\/>/g), two = all.length > 1 ? [0, 1] : [0], open = svg.match(/^<svg[^>]*>/)[0].replace(/ class="[^"]*"/, ''), bare = all.map(l => l.replace(/ class="glow"/, '').replace(/ style="[^"]*"/, ''));
+  return all.reduce((s, l, i) => s.replace(l, bare[i].replace('/>', ' opacity=".35"/>')), svg) + two.map(k => open.replace('<svg', `<svg class="lamp" style="animation-delay:${k * -1.3}s"`) + bare.filter((_, i) => i % 2 === k || !two[1]).join('') + '</svg>').join('');
+};
+for (const a of ['satellite', 'ufo']) ART[a] = lamps(ART[a]);
 // The stars fill the whole screen, and see-through copies of that size are what a phone's graphics chip has to lay over each other
 // on every frame. So the still stars are one picture, and each star that twinkles is a dot of its own, no bigger than itself.
 ART.stars = (() => {
@@ -85,15 +91,16 @@ const DEPTH = [[[0, 0, '#6b4279', '#6b4279'], [0, .13, '#d2828a', '#7a4c7c'], [0
 // [picture, how it moves, left %, top %, width px, seconds, delay]   'swim' crosses from right to left, 'swim r' from left to right; its left % is where it stays when motion is off.
 // Living things are drawn facing left and are mirrored for the way to the right; 'east' is for a picture that is drawn facing right. 'fly' beats its wings on the way.
 // In space nothing bobs: 'glide' crosses slowly on a slant, 'comet' crosses along the line of its tail and leaves a pause, 'shoot' is a shooting star: a second of light, then seconds of nothing.
+// A lane lies between two rows of stars, so that nothing swims behind the stars of a level (the slanted ones may touch a row for a moment).
 // 'hover' keeps its place and only sways a little, 'still' does not move
 const LIFE = [
-  [['sun', 'shine', 50, 13, 190, 6, 0], ['gull', 'swim r fly', 16, 16.5, 36, 23, -9], ['gull', 'swim fly', 80, 13.5, 27, 31, -20], ['boat', 'rock afloat', 80, 25.5, 62, 5, 0], ['school', 'swim', 0, 48, 120, 26, -6], ['blues', 'swim r', 0, 71, 104, 31, -20], ],
-  [['rays', 'beams', 50, 0, 520, 0, 0], ['turtle', 'swim', 0, 30, 112, 38, -10], ['blues', 'swim r', 0, 52, 120, 29, -4], ['school', 'swim', 0, 70, 104, 24, -16]],
-  [['jelly', 'drift', 13, 20, 58, 8, 0], ['jelly', 'drift', 86, 50, 46, 10, -4], ['jelly', 'drift', 10, 57, 38, 9, -2], ['school', 'swim r', 0, 40, 96, 33, -12]],
-  [['jelly', 'drift', 84, 36, 54, 8, -5], ['plankton', '', 50, 0, 560, 0, 0], ['whale', 'swim', 0, 36, 250, 60, -22], ['jelly', 'drift', 88, 64, 40, 9, -3], ['coral', 'stand', 11, 100, 90, 0, 0], ['coral', 'stand', 89, 100, 76, 0, 0], ['bed', 'floor', 50, 100, 412, 0, 0]],
-  [['saturn', 'still', 82, 17, 150, 0, 0], ['comet', 'swim comet', 70, 33, 110, 23, -4], ['satellite', 'swim r glide', 14, 27, 78, 46, -9], ['ufo', 'swim r slow', 16, 47, 74, 26, -12], ['boulders', 'swim glide', 86, 63, 96, 70, -14], ['comet', 'swim comet', 22, 74, 74, 29, -15]],
-  [['ferry', 'swim r east', 20, 25, 92, 15, -9], ['satellite', 'swim glide', 86, 52, 74, 52, -10], ['boulders', 'swim r glide', 12, 38, 84, 64, -24], ['comet', 'swim comet', 24, 62, 90, 24, -11]],
-  [['station', 'hover', 80, 28, 128, 13, 0], ['ferry', 'swim r east', 20, 46, 78, 17, -12], ['buoy', 'hover', 12, 40, 40, 11, -2], ['comet', 'swim comet', 30, 65, 84, 25, -7], ['buoy', 'hover', 89, 65, 34, 9, -5]],
+  [['sun', 'shine', 50, 13, 190, 6, 0], ['gull', 'swim r fly', 16, 16.5, 36, 23, -9], ['gull', 'swim fly', 80, 13.5, 27, 31, -20], ['boat', 'rock afloat', 80, 25.5, 62, 5, 0], ['school', 'swim', 0, 35.4, 120, 26, -6], ['blues', 'swim r', 0, 68.3, 104, 31, -20], ],
+  [['rays', 'beams', 50, 0, 520, 0, 0], ['turtle', 'swim', 0, 47.4, 112, 38, -10], ['blues', 'swim r', 0, 29, 120, 29, -4], ['school', 'swim', 0, 70, 104, 24, -16]],
+  [['jelly', 'drift', 13, 20, 58, 8, 0], ['jelly', 'drift', 86, 63.4, 46, 10, -4], ['jelly', 'drift', 10, 53.5, 38, 9, -2], ['school', 'swim r', 0, 40, 96, 33, -12]],
+  [['jelly', 'drift', 86, 42.4, 54, 8, -5], ['plankton', '', 50, 0, 560, 0, 0], ['whale', 'swim', 0, 16.4, 250, 60, -22], ['jelly', 'drift', 88, 64, 40, 9, -3], ['coral', 'stand', 11, 100, 90, 0, 0], ['coral', 'stand', 89, 100, 76, 0, 0], ['bed', 'floor', 50, 100, 412, 0, 0]],
+  [['saturn', 'still', 82, 17, 150, 0, 0], ['comet', 'swim comet', 70, 33, 110, 23, -4], ['satellite', 'swim r glide', 14, 27, 78, 46, -9], ['ufo', 'swim r slow', 16, 52.9, 74, 26, -12], ['boulders', 'swim glide', 86, 63, 96, 70, -14], ['comet', 'swim comet', 22, 74, 74, 29, -15]],
+  [['ferry', 'swim r east', 20, 25, 92, 15, -9], ['satellite', 'swim glide', 86, 59.6, 74, 52, -10], ['boulders', 'swim r glide', 12, 39.2, 84, 64, -24], ['comet', 'swim comet', 24, 62, 90, 24, -11]],
+  [['station', 'hover', 80, 28, 128, 13, 0], ['ferry', 'swim r east', 20, 50, 78, 17, -12], ['buoy', 'hover', 12, 40, 40, 11, -2], ['comet', 'swim comet', 30, 65, 84, 25, -7], ['buoy', 'hover', 94, 66.5, 34, 9, -5]],
   [['streak', 'shoot', 74, 20, 84, 7, -2], ['streak', 'shoot', 30, 33, 62, 9.5, -5], ['ufo', 'swim r slow', 16, 42, 66, 28, -20], ['streak', 'shoot', 80, 50, 54, 11.5, -8], ['dome', 'stand raised', 12, 100, 74, 0, 0], ['dome', 'stand raised flip', 88, 100, 74, 0, 0], ['dune', 'floor', 50, 100, 412, 0, 0]],
 ];
 // What lies behind everything in space, drawn once and still: clouds of colour that reach from one place into the next, the stars, and a
