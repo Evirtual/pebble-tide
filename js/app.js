@@ -159,7 +159,8 @@ function drawMap() {
     const z = el('zone', `${Ocean.life(n)}<h2>${a.name}</h2><p>${a.note}</p><p class="zst" aria-label="${got} of ${lv.length * 3} stars here"><img src="${Art.star(true)}" alt="">${got} / ${lv.length * 3}</p><div class="trail"></div>`), tr = z.querySelector('.trail'); z.dataset.z = n;
     // the dots leave room for the stars under a cleared level
     const room = LEVELS.filter(l => l.area === n).map((l, i) => S.best[l.id] ? `<rect x="${Ocean.NODES[n][i][0] - 10}" y="${Ocean.NODES[n][i][1] + (l.boss ? 56 : 35)}" width="20" height="31"/>` : '').join('');
-    tr.innerHTML = `<svg class="way" viewBox="0 0 100 ${Ocean.TRAIL_H}" preserveAspectRatio="none" aria-hidden="true"><mask id="way${n}" maskUnits="userSpaceOnUse" x="-50" y="-100" width="200" height="1000"><path fill="#fff" d="M-50-100H150V900H-50Z"/>${room}</mask><path d="${Ocean.trail(n)}" mask="url(#way${n})" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" vector-effect="non-scaling-stroke"/></svg>`;
+    // they start at level 1: nothing comes before it. Every other place is reached from an opponent or a gate
+    tr.innerHTML = `<svg class="way" viewBox="0 0 100 ${Ocean.TRAIL_H}" preserveAspectRatio="none" aria-hidden="true"><mask id="way${n}" maskUnits="userSpaceOnUse" x="-50" y="-100" width="200" height="1000"><path fill="#fff" d="M-50-100H150V900H-50Z"/>${room}</mask><path d="${n ? Ocean.trail(n) : Ocean.trail(n).replace(/^M[^C]*C\S+ \S+ \S+ \S+ /, 'M')}" mask="url(#way${n})" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" vector-effect="non-scaling-stroke"/></svg>`;
     LEVELS.filter(l => l.area === n).forEach((l, i) => {
       const b = document.createElement('button'), best = S.best[l.id], ok = open(l.id), [x, y] = Ocean.NODES[n][i];
       b.className = 'lvl' + (l.boss ? ' boss' : '') + (ok ? '' : ' lock') + (l.id === now && ok && !best ? ' now' : ''); b.dataset.id = l.id;

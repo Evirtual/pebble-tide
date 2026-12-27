@@ -376,6 +376,11 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       eq(qa('.zone:not(.seen) *,.far *').filter(e => css(e).animationName !== 'none' && css(e).animationPlayState.includes('running')).length, 0, world + ': out of sight holds still');
     }
   });
+  await t('the dots start at level 1, and at every other place above its first level', async () => {
+    await open(412, 883, st({ best: won(20), through: true })); let n = 0;
+    for (const at of [1, 21]) { P().goMap(at); for (const z of qa('.zone')) { const [x, y] = z.querySelector('.way > path').getAttribute('d').match(/^M([\d.-]+)[ ,]([\d.-]+)C/).slice(1).map(Number), k = P().Ocean ? P().Ocean.NODES : W.Ocean.NODES; if (z.dataset.z === '0') eq([x, y].join(), k[0][0].join(), 'starts at level 1'); else ok(y < 0, 'comes from above in place ' + z.dataset.z); n++; } }
+    eq(n, 8, 'places');
+  });
   await t('the gulls fly across the sky, one each way, and rest at the sides when motion is off', async () => {
     await open(412, 883, null, false); $('map').scrollTop = 0; for (let i = 0; i < 60 && !qa('.life.fly').every(e => e.getAnimations().some(a => a.currentTime > 0)); i++) await sleep(50);   // a busy computer takes a while to the first picture
     const x = () => qa('.life.fly').map(e => rect(e).left), a = x(); eq(a.length, 2, 'gulls'); await sleep(300); const b = x();
