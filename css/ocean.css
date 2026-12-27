@@ -25,14 +25,15 @@
 .life.join{left:50%;top:100%;width:min(100vw,var(--appw));margin-top:-104px}
 .grain{animation:grain 3.3s ease-in infinite}@keyframes grain{0%{transform:none;opacity:0}12%{opacity:.9}100%{transform:translate(5px,190px);opacity:0}}
 .life .haze{position:absolute;left:0;top:0;animation:haze var(--t) ease-in-out infinite alternate}@keyframes haze{from{opacity:.35}}
-/* in space: a slow glide on a slant; a comet that comes down along the line of its own tail, then a pause; a shooting star, a second of light in many of dark; a sway for what keeps its place.
+/* in space: a slow glide on a slant; a comet that comes down along the line of its own tail, then a pause; a shooting star, two or three seconds of light in ten; a sway for what keeps its place.
    Only whole small pictures move or fade, which the graphics chip does alone; in the pauses nothing is drawn */
 .life.swim.r.east svg{transform:none}
 /* the slow ones move by a pixel of the phone or two in a step, thirty steps a second and all in the same moment. On every frame, the phone would put nearly the whole screen together again for half a pixel */
 .life.glide,.life.slow,.life.swim .rocks svg{animation-timing-function:steps(var(--n))}
 .life.glide{--go:calc(100vw + var(--w) + 40px);animation-name:glide}.life.glide.r{animation-name:glider}.life.glide>svg,.life.glide.r>svg{transform:rotate(-9deg)}@keyframes glide{from{transform:translateY(calc(var(--go)*-.04))}to{transform:translate(calc(var(--go)*-1),calc(var(--go)*.04))}}@keyframes glider{from{transform:translateY(calc(var(--go)*.05))}to{transform:translate(var(--go),calc(var(--go)*-.05))}}
 .life.comet{--go:calc(100vw + var(--w) + 20px);animation-name:comet}@keyframes comet{from{transform:translateY(calc(var(--go)*-.1))}30%,to{transform:translate(calc(var(--go)*-1),calc(var(--go)*.1))}}
-.life.shoot svg{animation:shoot var(--t) linear var(--d) infinite}@keyframes shoot{0%{transform:translate(190px,-174px);opacity:0}3%{opacity:1}8%{opacity:1}13%,to{transform:translate(-190px,174px);opacity:0}}
+.life.shoot svg{animation:shoot var(--t) linear var(--d) infinite}@keyframes shoot{0%{transform:translate(190px,-174px);opacity:0}7%{opacity:1}14%{opacity:1}25%,to{transform:translate(-190px,174px);opacity:0}}
+.life.dist svg{opacity:.45}.life.still.dist svg{opacity:.6}[data-z="4"] .life.swim,[data-z="5"] .life.swim,[data-z="6"] .life.swim,[data-z="7"] .life.swim{opacity:.68}
 .life.hover svg{animation:hover var(--t) ease-in-out var(--d) infinite alternate}@keyframes hover{from{transform:translate(-4px,2px) rotate(-1.5deg)}to{transform:translate(4px,-2px) rotate(1.5deg)}}
 .rocks{position:relative;aspect-ratio:16/9}.life.swim .rocks svg{transform:none;position:absolute;animation:whirl var(--t) steps(var(--n)) infinite}
 /* on the horizon: the hull rocks behind a strip of water that stays level */
