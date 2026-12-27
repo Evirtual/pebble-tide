@@ -45,9 +45,9 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 | Driftwood Bay | 11-15 | bottles |
 | Barnacle Reef | 16-20 | barnacles and kelp |
 | The Moon (space) | 21-25 | black holes |
-| Red Planet (space) | 26-30 | launch pads |
-| Ringed Planet (space) | 31-35 | doors that are neighbours |
-| Giant Star (space) | 36-40 | falling stars, and the earlier rules together |
+| Ringed Planet (space) | 26-30 | launch pads |
+| Giant Star (space) | 31-35 | doors that are neighbours |
+| Black Hole (space) | 36-40 | falling stars, and the earlier rules together |
 
 Moves and stars were set by a bot (`npm run tune`): it looks one move ahead, uses powers as soon as they are full (counted as 4 and 5 moves) and cannot see what will fall in. Over 100
 games it wins between about 89% and 100% depending on the level. That is a rough estimate of the difficulty for a careful
@@ -57,8 +57,8 @@ player, not a measurement of people.
 
 The four places of a theme are four stops of one journey, in an order the player understands at a glance. In the sea it is: from the
 beach at sunset it goes deeper and deeper, down to the reef at night. In space it is one trip, each stop further from home: the grey
-Moon with home still large in its sky, the Red Planet where the rockets start, the icy Ringed Planet with the star doors in its rings,
-and the Giant Star, the brightest place. Its end is a black hole that pulls you into the third world.
+Moon with home still large in its sky, the icy Ringed Planet with small ships between its rings, the Giant Star, the brightest place, and
+the Black Hole, the darkest, who is himself the last opponent. Behind him stands a gate, as at the end of the sea: a gate leads into every new world.
 
 - Settle the journey in one sentence before drawing anything. If the order needs explaining, it is not the right one yet.
 - Scenery, colours, name and opponent of a place belong to its stop, and would look wrong at another one.
@@ -83,9 +83,9 @@ These are computer players. The numbers compare battles with each other, they do
 | Baron Ink | 520 | 66% | 77% | 89% |
 | Old Lanternjaw | 680 | 51% | 78% | 86% |
 | Grumblemoon | 540 | 56% | 78% | 86% |
-| Rusty Rumbler | 780 | 72% | 82% | 86% |
-| Lady Frostring | 560 | 62% | 76% | 88% |
-| Captain Flare | 680 | 52% | 88% | 94% |
+| Lady Frostring | 780 | 72% | 82% | 86% |
+| Captain Flare | 560 | 62% | 76% | 88% |
+| Lord Gulp | 680 | 52% | 88% | 94% |
 
 ## Files
 

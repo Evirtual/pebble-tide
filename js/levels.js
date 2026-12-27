@@ -8,9 +8,9 @@ const AREAS = [
   { name: 'Driftwood Bay', note: 'Bring bottles ashore' },
   { name: 'Barnacle Reef', note: 'Barnacles and kelp' },
   { name: 'The Moon', note: 'Black holes turn the pieces', world: 1 },
-  { name: 'Red Planet', note: 'Fill the shuttles and they lift off', world: 1 },
-  { name: 'Ringed Planet', note: 'Two doors are neighbours', world: 1 },
-  { name: 'Giant Star', note: 'Falling stars make novas', world: 1 },
+  { name: 'Ringed Planet', note: 'Fill the shuttles and they lift off', world: 1 },
+  { name: 'Giant Star', note: 'Two doors are neighbours', world: 1 },
+  { name: 'Black Hole', note: 'Falling stars make novas', world: 1 },
 ];
 AREAS.forEach(a => { a.world ||= 0; });
 // Each area ends with a boss. Every piece cleared hits it; its weak kind hits three times as hard. It strikes every few moves.
@@ -30,14 +30,14 @@ const BOSSES = [
   { name: 'Grumblemoon', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 540 }, stars: [15500, 18750], boss: { every: 3, strike: { net: 2, rock: 1 } },
     tip: 'Let the black hole carry its weak spot into your lines.',
     map: ['#.....#', '.......', '.......', '...o...', '.......', '#.....#'] },
-  { name: 'Rusty Rumbler', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 780 }, stars: [20500, 24500], boss: { every: 3, strike: { rock: 2 } },
-    tip: 'A launch hits Rusty Rumbler much harder than a line does.',
+  { name: 'Lady Frostring', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 780 }, stars: [20500, 24500], boss: { every: 3, strike: { rock: 2 } },
+    tip: 'A launch hits Lady Frostring much harder than a line does.',
     map: ['#......#', '........', '........', '........', '.P....P.', '#......#'] },
-  { name: 'Lady Frostring', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 560 }, stars: [18000, 22750], boss: { every: 3, strike: { net: 2, door: 1 } },
+  { name: 'Captain Flare', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 560 }, stars: [18000, 22750], boss: { every: 3, strike: { net: 2, door: 1 } },
     tip: 'Every strike moves one of the doors. Look where it went.',
     map: ['#......#', '........', '.D......', '......D.', '........', '#......#'] },
-  { name: 'Captain Flare', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 680 }, stars: [21500, 26250], fall: 3, boss: { every: 3, strike: { any: 2 } },
-    tip: 'Captain Flare knows every trick you met on the way.',
+  { name: 'Lord Gulp', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 680 }, stars: [21500, 26250], fall: 3, boss: { every: 3, strike: { any: 2 } },
+    tip: 'Lord Gulp knows every trick you met on the way.',
     map: ['#......#', '........', '........', '........', '........', '#......#'] },
 ];
 const LEVELS = [

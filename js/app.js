@@ -177,7 +177,7 @@ function drawMap() {
     box.append(z); seen.observe(z); z.querySelectorAll('.life:not(.swim),.lvl').forEach(e => near.observe(e));
     if (n === area(here.at(-1).id)) {
       const p = document.createElement('p'); p.className = 'mapend';
-      p.textContent = !world ? (gateOpen() ? 'The gate is open. Tap it to go through.' : 'A gate on the sea floor. It opens when Old Lanternjaw is beaten.') : LEVELS.every(l => S.best[l.id]) ? 'You have cleared every level there is. Nothing is behind the black hole yet.' : 'A black hole, the way to the next world. Nothing is behind it yet.';
+      p.textContent = !world ? (gateOpen() ? 'The gate is open. Tap it to go through.' : 'A gate on the sea floor. It opens when Old Lanternjaw is beaten.') : LEVELS.every(l => S.best[l.id]) ? 'You have cleared every level.\nNothing is behind the gate yet.' : 'A gate to the next world.\nNothing is behind it yet.';
       z.append(world ? nextGate() : gateButton()); z.append(p);
     }
     if (world && a === AREAS.find(q => q.world === world)) z.prepend(gateButton());
@@ -186,10 +186,10 @@ function drawMap() {
   box.getAnimations({ subtree: true }).forEach(a => a.effect.target.classList.add('mv'));
 }
 const gateOpen = () => !!S.best[104];
-// Where space ends a black hole waits, the gate to the next world. It lets nobody in yet, also when everything is beaten, and says why
+// Where space ends there is a gate to the next world. It stays closed for now, also when everything is beaten, and says why
 function nextGate() {
-  const b = document.createElement('button'); b.id = 'gate2'; b.innerHTML = Ocean.abyss(); b.setAttribute('aria-label', 'The black hole, the way to the next world. Nothing is behind it yet');
-  b.onclick = () => { SND.tap(); card({ kick: 'The end of space', head: 'The black hole', scene: `<div class="who">${Ocean.abyss()}</div>`, at: 7, note: 'It pulls you into the next world. Nothing is behind it yet.', yes: 'OK' }); };
+  const b = document.createElement('button'); b.id = 'gate2'; b.innerHTML = Ocean.gate(false, true); b.setAttribute('aria-label', 'Gate to the next world, closed. Nothing is behind it yet');
+  b.onclick = () => { SND.tap(); card({ kick: 'The end of space', head: 'The gate is closed', scene: `<div class="who">${Ocean.gate(false, true)}</div>`, at: 7, note: 'It leads to the next world. Nothing is behind it yet.', yes: 'OK' }); };
   return b;
 }
 function gateButton() {
