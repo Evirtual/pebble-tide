@@ -164,6 +164,7 @@ kbd{display:inline-block;min-width:24px;padding:1px 6px;border-radius:6px;backgr
 .linkb{display:grid;place-items:center;text-align:center;color:inherit;text-decoration:none}.wideb:disabled{opacity:.5}
 @media (max-width:330px){.tiles{gap:6px}.tiles dd{font-size:17px}.tiles dt{font-size:12px}.goalrow{gap:8px;font-size:13.5px;grid-template-columns:26px 1fr auto}.goalrow img{width:26px;height:26px}}
 .ver{font-size:13px;color:var(--dim);margin-bottom:2px!important}
+#ver{margin:16px 0 2px;font-size:13px;line-height:1.35;color:var(--dim);text-align:center;text-wrap-style:balance}
 
 /* ---------- level done ---------- */
 #cel{position:fixed;inset:0;z-index:30;overflow:hidden;display:grid;place-items:center;padding:var(--safe-top) var(--safe-side) var(--safe-bottom);background:#000}

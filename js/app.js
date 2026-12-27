@@ -928,7 +928,7 @@ function drawNow() {
   $('nowPlay').onclick = () => { $('menu').close(); open ? enter() : gate ? (goMap(104), travel()) : begin(lv.id); };
   if (!inside) $('restartAsk').hidden = true; $('restart').hidden = !inside || !$('restartAsk').hidden; $('restart').disabled = $('restartYes').disabled = busy;
 }
-function tab(t) { document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('tab-' + b.dataset.tab).hidden = !on; }); }
+function tab(t) { document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('tab-' + b.dataset.tab).hidden = !on; }); $('tab-' + t).append($('ver')); }   // the version stands at the end of every tab
 function openMenu(t = 'play') {
   $('restartAsk').hidden = $('resetAsk').hidden = true; $('reset').hidden = false; $('appPart').hidden = !!window.Capacitor; drawNow();   // the app does not offer itself
   const got = l => l.filter(q => S.best[q.id]).length, stars = l => l.reduce((a, q) => a + (S.best[q.id]?.stars || 0), 0), all = Object.values(S.best);

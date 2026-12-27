@@ -376,6 +376,13 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       eq(qa('.zone:not(.seen) *,.far *').filter(e => css(e).animationName !== 'none' && css(e).animationPlayState.includes('running')).length, 0, world + ': out of sight holds still');
     }
   });
+  await t('the version stands at the end of every tab of the Menu, upright and sideways', async () => {
+    for (const [w, h] of [[412, 883], [280, 653], [919, 412], [568, 320], [1280, 800]]) for (const lv of [0, 3, 22]) {
+      await open(w, h, st({ best: won(20), through: true })); lv ? P().begin(lv, 3) : P().goMap(3); await click($('menuBtn')); q('.drawer').getAnimations().forEach(a => a.finish());
+      for (const v of ['Version 1.0.11 \u00b7 27 Dec 2026', 'Version: unknown (offline, and not loaded online before)']) for (const k of ['play', 'stats', 'rules', 'play']) {
+        await click($('mt-' + k)); const e = $('ver'), b = $('tab-' + k), N = [w, h, lv, k].join(' '); e.textContent = v; eq(b.lastElementChild, e, N + ' at the end');
+        b.scrollTop = 1e6; const r = rect(e), d = rect(b), u = rect(e.previousElementSibling); ok(r.height > 12 && r.top >= u.bottom + 8 && r.top >= d.top && r.bottom <= Math.min(d.bottom, h) - 6, N + ' in view, clear of the rest: ' + [u.bottom, r.top, r.bottom, d.bottom].map(Math.round)); ok(Math.abs(r.left + r.right - d.left - b.clientWidth - d.left) < 4 && css(e).textAlign === 'center', N + ' in the middle'); ok(parseFloat(css(e).fontSize) >= 13, 'readable'); ok(e.scrollWidth <= e.clientWidth + 1, 'fits'); } }
+  });
   await t('the back gesture goes one step, the same as the arrow, and leaves nothing behind', async () => {
     const H = () => W.history, step = () => H().state?.step || 0, rest = async (n, m) => { for (let i = 0; i < 100 && step() !== n; i++) await sleep(10); await sleep(60); eq(step(), n, m + ': steps to go back'); };
     const back = async (n, m) => { H().back(); await rest(n, m); }, lvl = id => q('.lvl[data-id="' + id + '"]');
