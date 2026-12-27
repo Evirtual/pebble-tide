@@ -9,10 +9,11 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { Engine: E } = require('../js/engine.js'), { LEVELS, byId } = require('../js/levels.js');
 
-export function botMove(st, lv, salt, smart = true) {
+export function botMove(st, lv, salt, smart = true, may = null) {   // may: which moves it looks at, if it has any of those
   if (smart) for (const p in E.POWER) E.usePower(st, lv, p);   // a helper is used as soon as it is full
   if (st.over) return null;
-  const list = E.moves(st).sort((a, b) => b.v - a.v);
+  let list = E.moves(st).sort((a, b) => b.v - a.v);
+  if (may && list.some(may)) list = list.filter(may);
   if (!smart) return list[Math.floor((Math.sin(salt * 12.9898) * 43758.5453 % 1 + 1) % 1 * list.length)];
   const cand = list.length > 14 ? [...list.slice(0, 8), ...list.slice(8).filter((_, i) => (i + salt) % 2 === 0).slice(0, 8)] : list;
   const val = s => {

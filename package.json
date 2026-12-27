@@ -8,7 +8,8 @@
     "serve": "arcade-kit serve 5196",
     "kit": "arcade-kit sync",
     "precache": "arcade-kit precache",
-    "tune": "node tools/tune.mjs"
+    "tune": "node tools/tune.mjs",
+    "battles": "node tools/battles.mjs"
   },
   "devDependencies": {
     "arcade-kit": "github:Evirtual/arcade-kit#v1.3.0"

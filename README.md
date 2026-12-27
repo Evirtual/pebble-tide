@@ -18,7 +18,8 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 - **Powers** fill up as pieces are cleared; one tap on a full one changes the board at once and spends no move. **Bubble drift** turns
   three pieces into bubbles, **Rip current** washes away the row the goals need most.
 - **Bosses**: every piece cleared hits, its weak spot three times as hard; pieces on sand do nothing. Every few moves it
-  strikes with kelp, sand or barnacles and its weak spot changes.
+  strikes with kelp, sand or barnacles and its weak spot changes. Two specials swapped with each other hit extra hard: each has a
+  strength by how long it takes to make one (`HIT` in `js/engine.js`), and the two are added up.
 - **Launch pads** (space): every piece cleared on the eight places around a shuttle fills its tank. With eight it lifts off once the
   board is still, clears everything above it, and an empty one takes its place.
 - **Falling stars** (space): a ring shows where the next star falls and in how many moves. A plain piece there turns into a nova, an
@@ -52,11 +53,34 @@ Moves and stars were set by a bot (`npm run tune`): it looks one move ahead, use
 games it wins between about 89% and 100% depending on the level. That is a rough estimate of the difficulty for a careful
 player, not a measurement of people.
 
+### How hard it should be
+
+Moderate, for level 5 and for level 100 alike. A later level is not a harder one: new rules bring variety, not difficulty.
+
+- Within an area the levels are mixed: what is new comes in easily, then one or two are harder, and after a hard one an easier one.
+- The first battle is easy. After it they rise gently to a moderate level and stay there, in worlds to come too. Small ups and downs are fine.
+- A new battle is fitted with `npm run battles`, by its health first and by its moves only if that is not enough: players who never swap
+  two specials win at least 50%, casual ones about 80%, careful ones not much more than 93% (from the second battle on).
+- Its star limits are what 30% and 75% of the careful player's wins stay below; the script prints them. Stars once earned are kept.
+
+These are computer players. The numbers compare battles with each other, they do not foretell how often people win. 1,000 games each, December 2026:
+
+| Battle | Health | Never pairs | Casual | Careful |
+| --- | --- | --- | --- | --- |
+| Big Puff | 320 | 100% | 100% | 100% |
+| Duke Ray | 420 | 77% | 82% | 92% |
+| Baron Ink | 520 | 66% | 77% | 89% |
+| Old Lanternjaw | 680 | 51% | 78% | 86% |
+| Grumblemoon | 540 | 56% | 78% | 86% |
+| Rusty Rumbler | 780 | 72% | 82% | 86% |
+| Warden Latch | 560 | 62% | 76% | 88% |
+| Captain Flare | 680 | 52% | 88% | 94% |
+
 ## Files
 
 - `js/engine.js`: the rules, no DOM; every move returns the steps to play back. `js/levels.js`: the levels as text maps
 - `js/art.js`: every picture, drawn as SVG in code. `js/ocean.js`: the places of the map, the trail, the bosses, the gate. `js/app.js`: map, board, motion, sounds, menu, saving
-- `tools/icons.html` draws the icons (`?save` with `npm run serve` running). `tools/tune.mjs` is the bot
+- `tools/icons.html` draws the icons (`?save` with `npm run serve` running). `tools/tune.mjs` is the bot, `tools/battles.mjs` compares the battles
 - `privacy.html`: the privacy policy, linked from the menu and needed by Google Play
 - `app/`: the Android app, made from these same files (see `app/README.md`)
 - `og-image.jpg`: the picture shown when the link is shared, made from `tools/og.html` by `node tools/og.mjs`
