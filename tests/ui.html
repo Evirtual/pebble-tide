@@ -526,6 +526,8 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     await open(w, h, st({ best: { ...won(20), 104: { score: 1, stars: 1 } } }));
     if (bars) { ['top', 'right', 'bottom', 'left'].forEach((s, i) => W.document.documentElement.style.setProperty('--safe-area-inset-' + s, bars[i] + 'px')); P().goMap(20); await sleep(40); }
     eq(Math.round(rect($('menuBtn')).top - Math.max(0, (rect(q('.top')).height - T - parseFloat(css(q('.top')).paddingBottom) - rect($('menuBtn')).height) / 2)), T, 'the header starts right under the gap');
+    for (const id of [1, 9, 103, 20, 40, 108]) for (const other of [false, true]) {   // with a game under way, on this level or on another one
+      const g = P().E.start(P().byId(other ? 12 : id), 5); g.used = 4; g.moves -= 4; P().S.game = g; P().askLevel(id); eq(/unfinished/.test($('cNote').textContent), other, 'says that it ends a game'); eq($('cYes').textContent === 'Carry on', !other, 'carries on'); popup('card ' + id + (other ? ' that ends another game' : ' part way')); } P().S.game = null;
     for (const world of ['sea', 'space']) {
       if (world === 'space') { await click($('gate')); await sleep(40); }
       if (bars) { const m = $('map'), was = m.scrollTop; m.scrollTop = 1e6; const r = W.document.createRange(); r.selectNodeContents(q('.mapend')); ok(r.getBoundingClientRect().bottom <= h - B, 'the last words of the map are clear of the bar'); m.scrollTop = was; }

@@ -287,7 +287,7 @@ function card({ kick, head, scene, at: place, stars = -1, goals = '', signs = ''
   $('card').dataset.area = place; FAINT[place].forEach((u, n) => $('card').style.setProperty('--faint' + n, u)); $('cScene').innerHTML = Ocean.scene(place, scene);
   $('cKick').textContent = kick; $('cTitle').textContent = head;
   $('cStars').hidden = stars < 0; $('cStars').innerHTML = stars < 0 ? '' : starRow(stars);
-  $('cGoals').innerHTML = goals; $('cGoals').hidden = !goals; $('cNote').innerHTML = signs; $('cNote').append(note); $('cNote').classList.toggle('both', !!(signs && note)); $('cNote').hidden = !note && !signs;
+  $('cGoals').innerHTML = goals; $('cGoals').hidden = !goals; $('cNote').innerHTML = signs; $('cNote').append(note); $('card').classList.toggle('both', !!(signs && note)); $('cNote').hidden = !note && !signs;
   $('cYes').textContent = yes; $('cNo').textContent = no || ''; $('cNo').hidden = !no; $('cYes').parentNode.classList.toggle('one', !no);
   cardYes = onYes; cardNo = onNo || null;
   if (!$('card').open) $('card').showModal();
@@ -303,7 +303,7 @@ function askLevel(id) {
   card({ kick: lv.boss ? AREAS[lv.area].name : lv.label, head: lv.name, stars: best ? best.stars : 0, goals: goalLines(lv),
     scene: lv.boss ? Ocean.boss(lv.area) : Ocean.preview(lv), at: lv.area,
     signs: `<span class="signs">${sign('moves', mine ? `${plural(g.moves, 'move')} left` : `${lv.moves} moves`)}${best ? sign('best', `Best ${num(best.score)}`) : ''}</span>`,
-    note: mine ? 'You are part way through this level.' : g && g.used > 0 ? `This ends your unfinished game on ${called(byId(g.lv))}.` : '',
+    note: !mine && g && g.used > 0 ? `This ends your unfinished game on ${called(byId(g.lv))}.` : '',
     yes: mine ? 'Carry on' : lv.boss ? 'Battle' : 'Play', no: mine ? 'Start again' : 'Close',
     onYes: () => mine ? enter() : begin(id), onNo: mine ? () => begin(id) : null });
 }

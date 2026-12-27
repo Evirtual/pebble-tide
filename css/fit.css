@@ -6,7 +6,7 @@
 @media (max-width:330px){.top{grid-template-columns:78px 1fr 78px;gap:4px;padding-left:8px;padding-right:8px}.side{gap:4px}.icon{width:37px}#card .card{padding-left:16px;padding-right:16px}#cScene{margin-left:-16px;margin-right:-16px}.gline{font-size:15px;gap:9px}.gline img{width:32px;height:32px}
 .gold,.soft{font-size:14px}#crew{grid-template-columns:74px auto 74px;gap:8px}}
 
-@media (max-width:350px){.signs{gap:6px}.sign{gap:6px;padding:6px 10px 6px 8px;font-size:14px}.sign svg{width:18px;height:18px}}
+@media (max-width:380px){.signs{gap:6px}.sign{gap:6px;padding:6px 10px 6px 8px;font-size:14px}.sign svg{width:18px;height:18px}}
 
 /* short: a small phone with the browser's own bars around the game */
 @media (max-height:620px){
@@ -39,3 +39,8 @@
 
 /* big monitors: the same screen, larger */
 @media (min-width:900px) and (min-height:1150px){:root{--appw:720px}}
+/* a card that also says it ends another game has one or two lines more: on a short screen its picture gives up the room */
+@media (max-height:700px) and (orientation:portrait){#card.both #cScene{height:88px;margin-bottom:10px}#card.both .preview{height:62px;margin-bottom:8px}#card.both .bossart{width:98px}}
+@media (max-height:660px) and (orientation:portrait){#card.both #cScene{height:70px;margin-bottom:8px}#card.both .preview{height:50px;margin-bottom:6px}#card.both .bossart{width:78px}#card.both #cGoals{gap:5px;margin-top:9px}#card.both #cNote{margin-top:9px}#card.both .signs{margin-bottom:6px}#card.both .row2{margin-top:11px}}
+@media (orientation:landscape) and (max-height:430px){.sign{padding-top:3px;padding-bottom:3px}#card.both .signs{margin-bottom:3px}#card.both #cGoals{gap:2px;margin-top:5px}#card.both #cNote{margin-top:5px}#card.both .row2{margin-top:6px}#card.both .stars{margin-top:3px}}
+@media (orientation:landscape) and (max-height:350px){#card .stars{margin-top:3px}#card #cGoals{gap:2px;margin-top:5px}#card #cNote{margin-top:5px}#card .row2{margin-top:6px}#card .gline img{width:24px;height:24px}}
