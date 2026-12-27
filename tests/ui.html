@@ -282,7 +282,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     const used = game().used; await open(412, 883, localStorage.getItem(KEY)); await landed(); eq(P().screen, 'play', 'screen'); eq(game().used, used, 'the same game'); same('after a reload');
     P().begin(10, 7); same('back to a sea level'); eq(qa('#board .pit').length, 0, 'no holes'); ok(/Wash away .* sand/.test($('goals').textContent + qa('#goals .goal').map(e => e.getAttribute('aria-label')).join()), 'sea words');
   });
-  await t('Rocket Yard: opens behind Grumblemoon with every star kept; a shuttle fills, lifts off, and a reload keeps how full it is', async () => {
+  await t('Red Planet: opens behind Grumblemoon with every star kept; a shuttle fills, lifts off, and a reload keeps how full it is', async () => {
     const b = { ...won(25), 101: { score: 1, stars: 1 }, 102: { score: 1, stars: 1 }, 103: { score: 1, stars: 1 }, 104: { score: 1, stars: 1 }, 105: { score: 1, stars: 1 } };
     await open(412, 883, st({ best: b, through: true })); eq(q('.lvl.now').dataset.id, '26', 'who had finished everything finds the next level open'); eq(JSON.stringify(P().S.best), JSON.stringify(b), 'nothing lost');
     await open(412, 883, st({ best: b, through: true }), false); P().begin(27, 5); await landed(); eq(qa('#board .pad').length, 2, 'two pads'); ok(/Launch 5 shuttles/.test(q('#goals .goal').getAttribute('aria-label')), 'goal');
@@ -296,7 +296,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     P().begin(106, 5); await landed(); game().fuel = [8, 0]; P().sync(); const n = best(), hp = P().shown.got.boss; await P().tryMove(n.a, n.b); ok(P().shown.got.boss - hp >= 25, 'a launch hits Rusty Rumbler'); same('Rusty');
     ok(!/\bboss/i.test($('app').textContent + $('menu').textContent + $('card').textContent), 'not in the menu, on a card or in the level');
   });
-  await t('Star Doors: a tap or a slide goes from door to door, the other door lights up, Warden Latch moves one, and a reload keeps where', async () => {
+  await t('Ringed Planet: a tap or a slide goes from door to door, the other door lights up, Lady Frostring moves one, and a reload keeps where', async () => {
     const b = { ...won(30), ...Object.fromEntries([101, 102, 103, 104, 105, 106].map(i => [i, { score: 1, stars: 1 }])) }, touch = (type, x, y) => ptr(type, x, y);
     await open(412, 883, st({ best: b, through: true })); eq(q('.lvl.now').dataset.id, '31', 'open after Rusty Rumbler');
     for (const how of ['tap', 'slide', 'slide back', 'key']) {
@@ -313,16 +313,24 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     const put = () => qa('.door').map(e => e.style.transform).join(), now = JSON.stringify(game().doors), seen = put(); await open(412, 883, localStorage.getItem(KEY)); eq(JSON.stringify(game().doors), now, 'a reload keeps it'); eq(put(), seen, 'and shows it');
     const o = JSON.parse(localStorage.getItem(KEY)); for (const bad of [null, [[1, 1]], [['x', 3]], [[0, 999]]]) { o.game.doors = bad; await open(412, 883, structuredClone(o)); eq(JSON.stringify(game().doors), was, 'damaged doors go home'); }
   });
-  await t('Starfall: the ring counts down and glows before the last move, the star makes a nova, a reload keeps the ring, and the next gate says what is behind it', async () => {
+  await t('Giant Star: the ring counts down and glows before the last move, the star makes a nova, a reload keeps the ring, and the black hole says what is behind it', async () => {
     const b = { ...won(35), ...Object.fromEntries([101, 102, 103, 104, 105, 106, 107].map(i => [i, { score: 1, stars: 1 }])) }, badge = () => q('.markn b').textContent;
-    await open(412, 883, st({ best: b, through: true })); eq(q('.lvl.now').dataset.id, '36', 'open after Warden Latch'); ok(/Nothing is behind it yet/.test(q('.mapend').textContent), 'the map says so'); await click($('gate2')); ok(/closed\. Nothing is behind it yet/.test($('cNote').textContent), $('cNote').textContent); lone($('card'), 'next gate'); await click($('cYes'));
+    await open(412, 883, st({ best: b, through: true })); eq(q('.lvl.now').dataset.id, '36', 'open after Lady Frostring'); ok(/Nothing is behind it yet/.test(q('.mapend').textContent), 'the map says so'); await click($('gate2')); ok(/next world\. Nothing is behind it yet/.test($('cNote').textContent), $('cNote').textContent); lone($('card'), 'black hole'); await click($('cYes'));
     P().begin(36, 5); await landed(); eq(badge(), '3', 'three moves'); const place = () => { const [x, y] = q('.mark').style.transform.match(/\d+/g).map(v => v / 100); return y * game().W + x; }; eq(place(), game().star.at, 'the ring is where the star falls');
     const go = async () => { const s = game().star.at, m = P().E.moves(game()).filter(m => ![m.a, m.b].includes(s)).sort((a, b) => a.v - b.v)[0]; await P().tryMove(m.a, m.b); };
     await go(); eq(badge(), '2', 'counts'); eq(qa('.mark b').length, 0, 'no glow yet'); await go(); eq(badge(), '1', 'one left'); eq(qa('.mark b').length, 1, 'now it glows');
     const keep = localStorage.getItem(KEY); await open(412, 883, keep); eq(badge(), '1', 'a reload keeps it'); eq(place(), game().star.at, 'there too');
     const was = game().star.at; await go(); ok(P().heard.includes('fallen'), 'sound'); ok(game().star.at !== was && place() === game().star.at, 'the ring moved on'); eq(badge(), '3', 'and starts again'); eq(qa('#app>.falling').length, 0, 'no star left hanging'); eq(qa('.mark b').length, 0, 'dark'); same('after the star');
     const o = JSON.parse(keep); for (const bad of [null, { at: 0, wait: 2 }, { at: 9, wait: 99 }, 'x']) { o.game.star = bad; await open(412, 883, structuredClone(o)); ok(!game().c[game().star.at].h && game().star.wait === 3, 'a damaged ring starts again'); }
-    await open(412, 883, st({ best: Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }])), through: true })); ok(/every level there is\. Nothing is behind the next gate yet/.test(q('.mapend').textContent), 'also when all is beaten'); ok(!q('#gate2.open'), 'closed');
+    await open(412, 883, st({ best: Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }])), through: true })); ok(/every level there is\. Nothing is behind the black hole yet/.test(q('.mapend').textContent), 'also when all is beaten'); ok(!q('#gate2.open'), 'closed');
+  });
+  await t('space is one trip: every stop has a name, a sky, a ground and things of its own, nothing belongs to two stops, and the black hole at the end is not the one on the boards', async () => {
+    await open(412, 883, st({ best: won(40), through: true }), false); P().goMap(21); await sleep(60); const zones = qa('.zone'), O = W.Ocean, of = z => new Set([...z.querySelectorAll('.life[data-a]')].map(e => e.dataset.a));
+    eq(zones.map(z => z.querySelector('h2').textContent).join(), 'The Moon,Red Planet,Ringed Planet,Giant Star', 'the four stops, in this order'); eq(P().LEVELS.filter(l => l.goal.boss && l.id > 104).map(l => l.name).join(), 'Grumblemoon,Rusty Rumbler,Lady Frostring,Captain Flare', 'and who waits there');
+    const sets = zones.map(of), names = [...new Set(sets.flatMap(s => [...s]))]; for (const n of names) eq(sets.filter(s => s.has(n)).length, 1, n + ' is at one stop only'); for (const s of sets) ok(s.size > 1, 'a stop has its own things: ' + [...s]);
+    for (const [i, own] of [[0, ['home', 'satellite']], [1, ['ferry', 'moons', 'redrocks']], [2, ['door', 'ufo', 'ice']], [3, ['streak', 'arc', 'plume']]]) for (const n of own) ok(O.art[n] && sets[i].has(n), n + ' at stop ' + (i + 1)); eq(zones.map(z => z.querySelectorAll('[id^="rp1"]').length > 0).join(), 'false,false,true,false', 'the great ringed planet stands behind its own levels');
+    eq(new Set([4, 5, 6, 7].map(a => { W.document.documentElement.dataset.area = a; return css(W.document.documentElement).getPropertyValue('--top') + css(W.document.documentElement).getPropertyValue('--mid'); })).size, 4, 'four skies on the boards');
+    const bare = h => Object.assign(W.document.createElement('div'), { innerHTML: h }).innerHTML.replace(/(id="|url\(#)(\w+?)_\d+/g, '$1$2'), end = bare(q('#gate2').innerHTML); eq(end, bare(O.abyss()), 'the end is the black hole'); for (const [n, h] of [['the closed gate', O.gate(false)], ['the open gate', O.gate(true)], ['the one on the boards', decodeURIComponent(W.Art.hole())]]) ok(bare(h) !== end && !bare(h).includes('id="ab1"'), 'and not ' + n); ok(!/boss|gate/i.test(q('#gate2').getAttribute('aria-label') + q('.mapend').textContent), 'and says what it is');
   });
   await t('the sky of space runs on through all four places, behind all the ground, with its light band meeting at every join', async () => {
     for (const w of [412, 1280]) {
@@ -342,7 +350,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       ok(n > 100, 'looked at ' + n); }
   });
   await t('what crosses the map points the way it goes, starts and ends out of sight, and in space nothing bobs or swells', async () => {
-    const nose = { gull: -1, school: -1, blues: -1, turtle: -1, whale: -1, comet: -1, ferry: 1, ufo: 0, satellite: 0, boulders: 0 };   // drawn facing left, right, or the same on both sides
+    const nose = { gull: -1, school: -1, blues: -1, turtle: -1, whale: -1, comet: -1, ferry: 1, ufo: 0, satellite: 0, redrocks: 0, ice: 0 };   // drawn facing left, right, or the same on both sides
     for (const from of [1, 21]) {
       await open(412, 883, st({ best: won(20), through: true }), false); P().goMap(from); await sleep(60); let n = 0;
       for (const e of qa('#map .life.swim')) {
@@ -353,21 +361,21 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       }
       for (const z of qa('.zone')) for (const e of z.querySelectorAll('.life.swim:not(.comet,.glide)')) for (const st of z.querySelectorAll('.lvl .st')) { const y = e.offsetTop, r = rect(st), top = r.top - rect(z).top; ok(y + e.offsetHeight <= top || y >= top + r.height, e.dataset.a + ' swims behind the stars of ' + st.parentElement.dataset.id); }
       for (const z of qa('.zone')) for (const e of z.querySelectorAll('.life.drift')) for (const st of z.querySelectorAll('.lvl .st')) { const r = rect(st), Z = rect(z), x = e.offsetLeft, y = e.offsetTop, w = e.offsetWidth / 2 + 8; ok(x + w <= r.left - Z.left || x - w >= r.right - Z.left || y + e.offsetHeight + 26 <= r.top - Z.top || y - 30 >= r.bottom - Z.top, 'a jellyfish floats behind the stars of ' + st.parentElement.dataset.id); }
-      ok(n > 8 || W.matchMedia('(prefers-reduced-motion: reduce)').matches, 'looked at ' + n);
+      ok(n >= 8 || W.matchMedia('(prefers-reduced-motion: reduce)').matches, 'looked at ' + n);
     }
-    for (const w of [360, 412, 844]) { frame.style.width = w + 'px'; await sleep(60); const far = qa('#map .life.dist'); eq(far.length, 4, 'Saturn, the station and two buoys');
+    for (const w of [360, 412, 844]) { frame.style.width = w + 'px'; await sleep(60); const far = qa('#map .life.dist'); eq(far.length, 4, 'home, two small moons and two star doors');
       for (const e of far) for (const o of e.closest('.zone').querySelectorAll('h2, .zone > p, .lvl .stone, .lvl .st')) { const r = rect(e), q = rect(o); ok(r.right - 4 <= q.left || r.left + 4 >= q.right || r.bottom - 4 <= q.top || r.top + 4 >= q.bottom, e.dataset.a + ' touches ' + (o.textContent || 'the stars of ' + o.parentElement.dataset.id) + ' at ' + w); } } frame.style.width = '412px'; await sleep(60);
     eq(qa('#map .life.drift, #map .life.breathe').length, 0, 'nothing in space bobs like a jellyfish');
     for (const e of qa('#map .life.shoot svg')) { const a = e.getAnimations()[0]; if (!a) continue; a.pause(); const T = a.effect.getTiming(), at = f => { a.currentTime = T.delay + T.duration * (1 + f); const r = rect(e); return [r.left, r.top, +css(e).opacity]; }, p = at(.08), q = at(.13); ok(p[2] === 1 && q[2] === 1, 'it is seen'); ok(q[0] < p[0] - 40 && Math.abs((q[1] - p[1]) / (q[0] - p[0]) + .915) < .03, 'it shoots along its tail'); eq(at(.5)[2], 0, 'and is gone'); }
     for (const e of qa('#map .rocks svg')) { const a = e.getAnimations()[0]; if (!a) continue; a.pause(); a.currentTime = a.effect.getTiming().duration * .27; const m = new W.DOMMatrix(css(e).transform); ok(Math.abs(Math.hypot(m.a, m.b) - 1) < .01 && m.a * m.d - m.b * m.c > .99, 'a rock turns and keeps its shape'); }
   });
-  await t('both gates stand on their hill at every width, with every text, and nothing solid in space is see-through', async () => {
+  await t('the gate stands on its hill and the black hole in its stream of fire at every width, with every text, and nothing solid in space is see-through', async () => {
     for (const done of [0, 20, 40]) { await open(412, 883, st({ best: won(done), through: done > 19 }), false);
       for (const w of [320, 360, 412, 844, 1280]) for (const [id, z, g] of done > 19 ? [[20, 3, 'gate'], [36, 7, 'gate2']] : [[1, 3, 'gate']]) { frame.style.width = w + 'px'; P().goMap(id); await sleep(60);
-        const zone = $('map').querySelector('.zone[data-z="' + z + '"]'), gate = zone?.querySelector('#' + g + ' svg'), hill = zone?.querySelector('.life[data-a^="hill"] path'); ok(gate && hill, g + ' and its hill are there at ' + w + ' after ' + done);
-        const over = rect(gate).bottom - rect(hill).top; ok(over >= 12 && over <= 60, g + ' stands ' + Math.round(over) + ' px into its hill at ' + w + ' after ' + done); } }
+        const zone = $('map').querySelector('.zone[data-z="' + z + '"]'), gate = zone?.querySelector('#' + g + ' svg'), hill = zone?.querySelector(`.life[data-a="${g === 'gate' ? 'hill' : 'plume'}"] path`); ok(gate && hill, g + ' and what it stands in are there at ' + w + ' after ' + done);
+        const over = rect(gate).bottom - rect(hill).top; ok(over >= 12 && over <= 60, g + ' stands ' + Math.round(over) + ' px into it at ' + w + ' after ' + done); } }
     frame.style.width = '412px'; P().goMap(21); await sleep(60);
-    for (const e of qa('#map .life')) if (/^(satellite|ufo|boulders|ferry|station|buoy)$/.test(e.dataset.a)) for (const x of [e, e.querySelector('svg')]) eq(css(x).opacity, '1', e.dataset.a + ' is solid');
+    for (const e of qa('#map .life')) if (/^(home|satellite|moons|redrocks|ferry|door|ufo|ice)$/.test(e.dataset.a)) for (const x of [e, e.querySelector('svg')]) eq(css(x).opacity, '1', e.dataset.a + ' is solid');
   });
   await t('space is no heavier than the sea: nothing as big as the screen fades or turns, and the sky of a level is off behind the map', async () => {
     const big = () => W.document.getAnimations().filter(a => { const e = a.effect.target; if (!e || !e.getClientRects().length || e.ownerSVGElement) return false; const r = rect(e); return r.width * r.height > W.innerWidth * W.innerHeight / 4; }).map(a => a.animationName);

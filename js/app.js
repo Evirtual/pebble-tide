@@ -35,7 +35,7 @@ const fresh = () => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins:
 let S = fresh();
 // how full each shuttle is, as saved; the pads themselves come from the level
 const tanks = (g, lv) => { const pads = E.pads(lv); return pads.length ? { pads, fuel: pads.map((_, i) => Math.max(0, Math.min(E.TANK, g.fuel?.[i] | 0))) } : {}; };
-// where the doors are, as saved (Warden Latch moves them); anything that cannot be right goes back to the level's own places
+// where the doors are, as saved (Lady Frostring moves them); anything that cannot be right goes back to the level's own places
 const doorsOf = (g, lv) => { const own = E.doors(lv), d = g.doors, ok = Array.isArray(d) && d.length === own.length && d.every(q => Array.isArray(q) && q.length === 2) && new Set(d.flat()).size === own.length * 2 && d.flat().every(i => g.c[i] && !g.c[i].h); return own.length ? (lv.boss && ok ? d : own) : undefined; };
 const starOf = (g, lv) => { const s = g.star, ok = s && g.c[s.at] && !g.c[s.at].h && Number.isInteger(s.wait) && s.wait > 0 && s.wait <= lv.fall; return !lv.fall ? undefined : ok ? { at: s.at, wait: s.wait } : { at: g.c.findIndex(c => c.p), wait: lv.fall }; };
 function validGame(g) {
@@ -138,11 +138,12 @@ const dimmed = c => { const n = c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.sli
 const topColour = () => getComputedStyle(document.querySelector('.top')).getPropertyValue('--top').trim();
 function dress(w) {   // the pieces, the words and Nook's clothes of a world
   if (w === world) return;
-  world = w; K = Art.world(w); T = TALK[w]; $('nook').innerHTML = Art.nook(); drawRules(); drawSky();
+  world = w; K = Art.world(w); T = TALK[w]; $('nook').innerHTML = Art.nook(); drawRules();
   for (const p in T.power) { const b = $('p-' + p); b.querySelector('svg').outerHTML = POWPIC[w][p]; b.querySelector('span').textContent = T.power[p][0]; b.title = `${T.power[p][0]} (${p === 'swim' ? 1 : 2})`; }
 }
-function drawSky() { $('sky').innerHTML = world ? Ocean.own(Ocean.art.nebula) + Ocean.art.stars : ''; $('sky').querySelectorAll('svg').forEach(s => s.setAttribute('preserveAspectRatio', 'xMidYMid slice')); }
-function look(a) { document.body.classList.remove('done'); dress(AREAS[a].world); document.documentElement.dataset.area = a; tintTop(''); bar(topColour()); }
+function drawSky(a) {   // each stop in space has clouds of its own colour
+  if ($('sky').dataset.of === String(a)) return; $('sky').dataset.of = a; $('sky').innerHTML = world ? Ocean.own(Ocean.art['nebula' + (a - 4)]) + Ocean.art.stars : ''; $('sky').querySelectorAll('svg').forEach(s => s.setAttribute('preserveAspectRatio', 'xMidYMid slice')); }
+function look(a) { document.body.classList.remove('done'); dress(AREAS[a].world); drawSky(a); document.documentElement.dataset.area = a; tintTop(''); bar(topColour()); }
 function tintTop(c, low = c) { const b = document.body, t = document.querySelector('.top'); b.classList.toggle('tinted', !!c); if (c) { b.style.setProperty('--scroll', c); t.style.setProperty('--top', c); t.style.setProperty('--low', low); } else { b.style.removeProperty('--scroll'); t.style.removeProperty('--top'); t.style.removeProperty('--low'); } }
 function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitText($('tTitle'), 9); }
 function fitText(e, min) { if (!e.clientWidth) return; e.style.fontSize = '';   // no room at all: the page is hidden or half turned, it is fitted when it is back
@@ -151,7 +152,7 @@ function fitText(e, min) { if (!e.clientWidth) return; e.style.fontSize = '';   
 // ---------- map: the places of one world under each other, with things that live in them (ocean.js), and the gate to the other ----------
 const seen = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('seen', e.isIntersecting)));
 // While the map scrolls, the moving parts inside its pictures hold still, so the phone only has to slide the page
-let scrollT = 0; $('map').addEventListener('scroll', () => { $('map').classList.add('scrolling'); clearTimeout(scrollT); scrollT = setTimeout(() => $('map').classList.remove('scrolling'), 250); }, { passive: true });
+let scrollT = 0; $('map').addEventListener('scroll', () => { $('map').classList.add('scrolling'); clearTimeout(scrollT); scrollT = setTimeout(() => { $('map').classList.remove('scrolling'); tint(); }, 250); }, { passive: true });
 const near = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('far', !e.isIntersecting)), { rootMargin: '120px 0px' });
 function drawMap() {
   const here = LEVELS.filter(l => AREAS[l.area].world === world), now = current(), stand = worldOf(now) === world ? now : here.at(-1).id, box = $('mapIn'); seen.disconnect(); near.disconnect(); box.replaceChildren();
@@ -176,7 +177,7 @@ function drawMap() {
     box.append(z); seen.observe(z); z.querySelectorAll('.life:not(.swim),.lvl').forEach(e => near.observe(e));
     if (n === area(here.at(-1).id)) {
       const p = document.createElement('p'); p.className = 'mapend';
-      p.textContent = !world ? (gateOpen() ? 'The gate is open. Tap it to go through.' : 'A gate on the sea floor. It opens when Old Lanternjaw is beaten.') : LEVELS.every(l => S.best[l.id]) ? 'You have cleared every level there is. Nothing is behind the next gate yet.' : 'The next gate. Nothing is behind it yet.';
+      p.textContent = !world ? (gateOpen() ? 'The gate is open. Tap it to go through.' : 'A gate on the sea floor. It opens when Old Lanternjaw is beaten.') : LEVELS.every(l => S.best[l.id]) ? 'You have cleared every level there is. Nothing is behind the black hole yet.' : 'A black hole, the way to the next world. Nothing is behind it yet.';
       z.append(world ? nextGate() : gateButton()); z.append(p);
     }
     if (world && a === AREAS.find(q => q.world === world)) z.prepend(gateButton());
@@ -185,10 +186,10 @@ function drawMap() {
   box.getAnimations({ subtree: true }).forEach(a => a.effect.target.classList.add('mv'));
 }
 const gateOpen = () => !!S.best[104];
-// Where space ends stands the next gate. It stays closed, also when everything is beaten, and says why
+// Where space ends a black hole waits, the gate to the next world. It lets nobody in yet, also when everything is beaten, and says why
 function nextGate() {
-  const b = document.createElement('button'); b.id = 'gate2'; b.innerHTML = Ocean.gate(false); b.setAttribute('aria-label', 'The next gate, closed');
-  b.onclick = () => { SND.tap(); card({ kick: 'The end of space', head: 'The next gate', scene: `<div class="who">${Ocean.gate(false)}</div>`, at: 7, note: 'It is closed. Nothing is behind it yet.', yes: 'OK' }); };
+  const b = document.createElement('button'); b.id = 'gate2'; b.innerHTML = Ocean.abyss(); b.setAttribute('aria-label', 'The black hole, the way to the next world. Nothing is behind it yet');
+  b.onclick = () => { SND.tap(); card({ kick: 'The end of space', head: 'The black hole', scene: `<div class="who">${Ocean.abyss()}</div>`, at: 7, note: 'It pulls you into the next world. Nothing is behind it yet.', yes: 'OK' }); };
   return b;
 }
 function gateButton() {
@@ -248,13 +249,17 @@ function goMap(at) {
   if (b) $('map').scrollTop += b.getBoundingClientRect().top - $('map').getBoundingClientRect().top - $('map').clientHeight * .42;
   tint(); save();
 }
-function tint() {   // scrolling down the map goes from the sunset into the deep
+let tinted = [];   // the colours the header has now
+const close = (a, b) => !!a && [1, 3, 5].every(i => Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)) < 5);
+function tint(e) {   // scrolling down the map goes from the sunset into the deep
   if (screen !== 'map') return;
   // the page's data-area stays as it was when the map opened: writing it at every border restyled the whole map, a stop of
   // some 200 ms on a phone. Nothing on the map needs it, the water is painted by paintSea and the header coloured below
   const under = document.querySelector('.top').getBoundingClientRect().bottom;   // a sign fades away whole, it is never cut by the header
   [...document.querySelectorAll('.zone h2,.zone h2+p,.zone .zst')].map(e => [e, String(+Math.max(0, Math.min(1, (e.getBoundingClientRect().top - under - 4) / 26)).toFixed(2))]).forEach(([e, o]) => { if (e.style.opacity !== o) e.style.opacity = o; });   // all measured first, then only what changed is written
-  if (depth.length) { const y = Math.max(0, $('map').scrollTop), c = barAt(y); tintTop(c, barAt(y + head));   // its upper and its lower edge each take the colour of the sky at their own height
+  if (depth.length) { const y = Math.max(0, $('map').scrollTop), c = barAt(y), low = barAt(y + head);
+    if (e?.type === 'scroll' && document.body.classList.contains('tinted') && close(tinted[0], c) && close(tinted[1], low)) return;   // on the way, a step nobody can see is not worth painting the header again; where the map stops it is exact
+    tinted = [c, low]; tintTop(c, low);   // its upper and its lower edge each take the colour of the sky at their own height
     if ($('cel').hidden && !document.querySelector('dialog[open]')) bar(c); }
 }
 $('map').addEventListener('scroll', tint, { passive: true });

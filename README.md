@@ -3,7 +3,7 @@
 A free-play match-3 puzzle in a tide pool: slide shells, sea stars, sea glass, snails, fish and sand dollars into lines
 of three. Twenty levels lead from the shore at sunset down
 through four waters to a reef at night, with a boss at the end of each. Behind the last boss a gate opens to space, which
-has five levels and a boss so far. Works offline and installs as an app
+has four stops of its own, twenty levels more, each further from home. Works offline and installs as an app
 (PWA). No money, no ads, nothing to buy, no lives and no waiting. Progress stays on your device under its own storage
 key (`pebbleTide3`), separate from the other games.
 
@@ -44,10 +44,10 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 | Sandy Flats | 6-10 | sand |
 | Driftwood Bay | 11-15 | bottles |
 | Barnacle Reef | 16-20 | barnacles and kelp |
-| Moon Harbour (space) | 21-25 | black holes |
-| Rocket Yard (space) | 26-30 | launch pads |
-| Star Doors (space) | 31-35 | doors that are neighbours |
-| Starfall (space) | 36-40 | falling stars, and the earlier rules together |
+| The Moon (space) | 21-25 | black holes |
+| Red Planet (space) | 26-30 | launch pads |
+| Ringed Planet (space) | 31-35 | doors that are neighbours |
+| Giant Star (space) | 36-40 | falling stars, and the earlier rules together |
 
 Moves and stars were set by a bot (`npm run tune`): it looks one move ahead, uses powers as soon as they are full (counted as 4 and 5 moves) and cannot see what will fall in. Over 100
 games it wins between about 89% and 100% depending on the level. That is a rough estimate of the difficulty for a careful
@@ -56,7 +56,9 @@ player, not a measurement of people.
 ### New places follow a journey
 
 The four places of a theme are four stops of one journey, in an order the player understands at a glance. In the sea it is: from the
-beach at sunset it goes deeper and deeper, down to the reef at night.
+beach at sunset it goes deeper and deeper, down to the reef at night. In space it is one trip, each stop further from home: the grey
+Moon with home still large in its sky, the Red Planet where the rockets start, the icy Ringed Planet with the star doors in its rings,
+and the Giant Star, the brightest place. Its end is a black hole that pulls you into the third world.
 
 - Settle the journey in one sentence before drawing anything. If the order needs explaining, it is not the right one yet.
 - Scenery, colours, name and opponent of a place belong to its stop, and would look wrong at another one.
@@ -82,7 +84,7 @@ These are computer players. The numbers compare battles with each other, they do
 | Old Lanternjaw | 680 | 51% | 78% | 86% |
 | Grumblemoon | 540 | 56% | 78% | 86% |
 | Rusty Rumbler | 780 | 72% | 82% | 86% |
-| Warden Latch | 560 | 62% | 76% | 88% |
+| Lady Frostring | 560 | 62% | 76% | 88% |
 | Captain Flare | 680 | 52% | 88% | 94% |
 
 ## Files

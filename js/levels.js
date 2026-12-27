@@ -7,10 +7,10 @@ const AREAS = [
   { name: 'Sandy Flats', note: 'Wash the sand away' },
   { name: 'Driftwood Bay', note: 'Bring bottles ashore' },
   { name: 'Barnacle Reef', note: 'Barnacles and kelp' },
-  { name: 'Moon Harbour', note: 'Black holes turn the pieces', world: 1 },
-  { name: 'Rocket Yard', note: 'Fill the shuttles and they lift off', world: 1 },
-  { name: 'Star Doors', note: 'Two doors are neighbours', world: 1 },
-  { name: 'Starfall', note: 'Falling stars make novas', world: 1 },
+  { name: 'The Moon', note: 'Black holes turn the pieces', world: 1 },
+  { name: 'Red Planet', note: 'Fill the shuttles and they lift off', world: 1 },
+  { name: 'Ringed Planet', note: 'Two doors are neighbours', world: 1 },
+  { name: 'Giant Star', note: 'Falling stars make novas', world: 1 },
 ];
 AREAS.forEach(a => { a.world ||= 0; });
 // Each area ends with a boss. Every piece cleared hits it; its weak kind hits three times as hard. It strikes every few moves.
@@ -33,7 +33,7 @@ const BOSSES = [
   { name: 'Rusty Rumbler', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 780 }, stars: [20500, 24500], boss: { every: 3, strike: { rock: 2 } },
     tip: 'A launch hits Rusty Rumbler much harder than a line does.',
     map: ['#......#', '........', '........', '........', '.P....P.', '#......#'] },
-  { name: 'Warden Latch', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 560 }, stars: [18000, 22750], boss: { every: 3, strike: { net: 2, door: 1 } },
+  { name: 'Lady Frostring', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 560 }, stars: [18000, 22750], boss: { every: 3, strike: { net: 2, door: 1 } },
     tip: 'Every strike moves one of the doors. Look where it went.',
     map: ['#......#', '........', '.D......', '......D.', '........', '#......#'] },
   { name: 'Captain Flare', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 680 }, stars: [21500, 26250], fall: 3, boss: { every: 3, strike: { any: 2 } },
