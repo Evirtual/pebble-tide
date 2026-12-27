@@ -305,6 +305,14 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     for (const e of qa('#map .life.shoot svg')) { const a = e.getAnimations()[0]; if (!a) continue; a.pause(); const T = a.effect.getTiming(), at = f => { a.currentTime = T.delay + T.duration * (1 + f); const r = rect(e); return [r.left, r.top, +css(e).opacity]; }, p = at(.08), q = at(.13); ok(p[2] === 1 && q[2] === 1, 'it is seen'); ok(q[0] < p[0] - 40 && Math.abs((q[1] - p[1]) / (q[0] - p[0]) + .915) < .03, 'it shoots along its tail'); eq(at(.5)[2], 0, 'and is gone'); }
     for (const e of qa('#map .rocks svg')) { const a = e.getAnimations()[0]; if (!a) continue; a.pause(); a.currentTime = a.effect.getTiming().duration * .27; const m = new W.DOMMatrix(css(e).transform); ok(Math.abs(Math.hypot(m.a, m.b) - 1) < .01 && m.a * m.d - m.b * m.c > .99, 'a rock turns and keeps its shape'); }
   });
+  await t('both gates stand on their hill at every width, with every text, and nothing solid in space is see-through', async () => {
+    for (const done of [0, 20, 40]) { await open(412, 883, st({ best: won(done), through: done > 19 }), false);
+      for (const w of [320, 360, 412, 844, 1280]) for (const [id, z, g] of done > 19 ? [[20, 3, 'gate'], [36, 7, 'gate2']] : [[1, 3, 'gate']]) { frame.style.width = w + 'px'; P().goMap(id); await sleep(60);
+        const zone = $('map').querySelector('.zone[data-z="' + z + '"]'), gate = zone?.querySelector('#' + g + ' svg'), hill = zone?.querySelector('.life[data-a^="hill"] path'); ok(gate && hill, g + ' and its hill are there at ' + w + ' after ' + done);
+        const over = rect(gate).bottom - rect(hill).top; ok(over >= 12 && over <= 60, g + ' stands ' + Math.round(over) + ' px into its hill at ' + w + ' after ' + done); } }
+    frame.style.width = '412px'; P().goMap(21); await sleep(60);
+    for (const e of qa('#map .life')) if (/^(satellite|ufo|boulders|ferry|station|buoy)$/.test(e.dataset.a)) for (const x of [e, e.querySelector('svg')]) eq(css(x).opacity, '1', e.dataset.a + ' is solid');
+  });
   await t('space is no heavier than the sea: nothing as big as the screen fades or turns, and the sky of a level is off behind the map', async () => {
     const big = () => W.document.getAnimations().filter(a => { const e = a.effect.target; if (!e || !e.getClientRects().length || e.ownerSVGElement) return false; const r = rect(e); return r.width * r.height > W.innerWidth * W.innerHeight / 4; }).map(a => a.animationName);
     await open(412, 883, st({ best: won(24), through: true }), false); for (const id of [21, 26, 31, 36]) { P().goMap(id); await sleep(60); ok(W.document.getAnimations().length > 20, 'things do move'); eq(big().join(), '', 'on the map at ' + id); } eq($('sky').getClientRects().length, 0, 'the sky of a level is off');
