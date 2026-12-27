@@ -95,7 +95,12 @@ const FLOOR = [
   { cap: '#ffc24a', lip: '#f0722a', body: '#8f2a1e', back: '#a83a22', l: nest('arc', 6, -50, 100, 108), r: nest('arc', 6, -50, 100, 108) },   // the burning ground of the star
 ];
 const bank = (n, i, f, stuff) => `${stuff}<path d="M-1300 64C-1000 30 -800 80 -500 56C-350 44 -250 64 -140 58C-60 54 -20 40 40 44C90 47 150 70 154 98Q152 122 136 142C118 164 128 188 118 212C108 236 104 258 88 286C74 312 66 340 46 366C30 388 12 404 0 420H-1300Z" fill="url(#fb${n})"/><path d="M-1300 64C-1000 30 -800 80 -500 56C-350 44 -250 64 -140 58C-60 54 -20 40 40 44C90 47 150 70 154 98C136 116 116 102 90 100C40 98 20 112 -40 114C-200 118 -600 104 -1300 116Z" fill="${f.lip}"/><path d="M-1300 64C-1000 30 -800 80 -500 56C-350 44 -250 64 -140 58C-60 54 -20 40 40 44C90 47 150 70 154 98C124 84 104 78 84 78C40 76 -20 92 -100 90C-300 84 -700 102 -1300 88Z" fill="${f.cap}"/><path d="M-1300 146C-900 170 -400 138 72 146M-1300 206C-800 186 -300 216 60 198M-1300 254C-700 276 -300 240 30 254" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="7" stroke-linecap="round"/>${f.sand ? [146, 151, 140].map((x, q) => `<circle class="grain" style="animation-delay:${-(q * 1.1 + i * .6)}s" cx="${x}" cy="106" r="${2.4 - q * .5}" fill="#ecca88"/>`).join('') : ''}${f.on || ''}`;
+// A crossing can have a drawing of its own instead (400 wide, the edge at about 60 to 170 down, open in the middle for the way, and running on past both sides)
+const CROSS = {};
+const mirror = g => `<g transform="translate(400 0) scale(-1 1)" style="transform-box:view-box">${g}</g>`;
+const down = (id, y1, y2, c) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${y1}" x2="0" y2="${y2}">${c.map((v, i) => `<stop offset="${i / (c.length - 1)}" stop-color="${v}"/>`).join('')}</linearGradient>`;
 const join = n => {
+  if (CROSS[n]) return own(s('0 0 400 420', CROSS[n]()));
   const f = FLOOR[n], mir = 'transform="translate(400 0) scale(-1 1)" style="transform-box:view-box"', far = 'M-1300 34C-700 6 -300 40 -100 28C20 20 100 26 142 44Q184 66 180 96C178 122 170 142 166 170C162 200 164 226 150 258C136 290 124 330 100 364C76 398 40 420 0 440H-1300Z';
   const grad = (id, c, o, y) => `<linearGradient id="${id}${n}" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="${y}"><stop offset="0" stop-color="${c}" stop-opacity="${o}"/><stop offset=".4" stop-color="${c}" stop-opacity="${o * .72}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`;
   return own(s('0 0 400 420', `<defs>${grad('fb', f.body, 1, 410)}${grad('fa', f.back, n > 3 ? .96 : .6, 430)}</defs><path d="${far}" fill="url(#fa${n})"/><g ${mir}><path d="${far}" fill="url(#fa${n})"/></g>${bank(n, 0, f, f.l)}<g ${mir}>${bank(n, 1, f, f.r)}</g>`));
@@ -130,7 +135,7 @@ const sky = n => band(n) + [...CLOUDS[n], ['stars', 'fill', 50, 0, 560]].map(([a
 const life = n => LIFE[n].map(([a, how, x, y, w, t, d]) => `<div class="life ${how}" data-a="${a}" style="${how.startsWith('swim') ? x ? `--x:${x}%;` : '' : `left:${x}%;`}top:${y}%;width:${w}px;--w:${w}px;--t:${t}s;--d:${d}s;--n:${t * 30}">${ART[a]}</div>`).join('')
   + range(n < 4 ? 9 : 0).map(i => `<i class="bub" style="left:${(i * 41 + n * 13) % 96 + 2}%;--s:${5 + i * 7 % 9}px;--t:${7 + i % 4 * 2}s;--d:${-i * 1.9}s"></i>`).join('');
 
-const lifeAll = n => (n > 3 ? sky(n - 4) : '') + (FLOOR[n] ? `<div class="life join">${join(n)}</div>` : '') + life(n);
+const lifeAll = n => (n > 3 ? sky(n - 4) : '') + (FLOOR[n] ? `<div class="life join${CROSS[n] ? ' cross' : ''}">${join(n)}</div>` : '') + life(n);
 // Where each level lies: [% across, px down]. Different in every water; the boss waits in the middle at the end.
 const NODES = [
   [[50, 62], [24, 172], [70, 244], [37, 366], [80, 448], [50, 590]],

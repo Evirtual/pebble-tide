@@ -22,7 +22,7 @@
 .life.swim{left:100%;transform:none;opacity:.8;animation:swim var(--t) linear var(--d) infinite}@keyframes swim{to{transform:translateX(calc(-1 * (100vw + var(--w) + 20px)))}}
 .life.swim.r{left:auto;right:100%;animation-name:swimr}.life.swim.r svg{transform:scaleX(-1)}@keyframes swimr{to{transform:translateX(calc(100vw + var(--w) + 20px))}}
 .life.floor{transform:translate(-50%,-100%)}.life.stand{transform:translate(-50%,-100%);margin-top:-84px}.life.beams{-webkit-mask:linear-gradient(transparent,#000 25%,#000 45%,transparent 96%);mask:linear-gradient(transparent,#000 25%,#000 45%,transparent 96%)}
-.life.join{left:50%;top:100%;width:min(100vw,var(--appw));margin-top:-104px}
+.life.join{left:50%;top:100%;width:min(100vw,var(--appw));margin-top:-104px}.life.cross{width:min(100vw,500px);margin-top:calc(-40px - .155*min(100vw,500px))}
 .grain{animation:grain 3.3s ease-in infinite}@keyframes grain{0%{transform:none;opacity:0}12%{opacity:.9}100%{transform:translate(5px,190px);opacity:0}}
 .life.shine{height:12.49%;overflow:hidden}   /* the sun sinks behind the sea: its picture ends at the water line, 25.49% down (DEPTH) */
 .life .haze{position:absolute;left:0;top:0;animation:haze var(--t) ease-in-out infinite alternate}@keyframes haze{from{opacity:.35}}
