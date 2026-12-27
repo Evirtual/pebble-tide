@@ -97,7 +97,7 @@
 
 /* ---------- the card before a level ---------- */
 #card .card{padding-top:0}
-#card{--b1:#22657f;--b2:#0d3a55}#card .card{background:var(--faint0) left -26px bottom 92px/118px no-repeat,var(--faint1) right -26px bottom 92px/118px no-repeat,linear-gradient(color-mix(in srgb,var(--mid) 40%,var(--b1)),var(--b2))}
+#card{--b1:#22657f;--b2:#0d3a55}#card .card{background:linear-gradient(color-mix(in srgb,var(--mid) 40%,var(--b1)),var(--b2))}
 .signs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.sign{display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 11px;border-radius:14px;background:#00000030;color:var(--ink);font-weight:600;white-space:nowrap}.sign svg{width:20px;height:20px;fill:none;stroke:var(--gold);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.both .signs{margin-bottom:12px}
 #cScene{position:relative;height:148px;margin:0 -22px 20px;border-radius:27px 27px 0 0;overflow:hidden;display:grid;place-items:center;background:linear-gradient(var(--top),color-mix(in srgb,var(--glow) 55%,var(--mid)) 58%,var(--mid))}
 #cScene .preview{position:relative;height:104px;margin-bottom:14px;max-width:60%;filter:drop-shadow(0 6px 8px #0006)}

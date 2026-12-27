@@ -560,6 +560,17 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     await open(375, 812, st({ best: Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }])), through: true })); await openIt(); eq($('nowHead').textContent, 'Play again', 'all done'); await click($('mt-stats')); ok($('statList').textContent.includes(`${ALL()} of ${ALL()}`) && $('statList').textContent.includes(`${ALL() * 3} of ${ALL() * 3}`), 'everything');
   });
   await t('stats count, and Reset asks first', async () => { await open(412, 883, st({ best: won(3), tries: 7, wins: 4 })); await click($('menuBtn')); await click($('mt-stats')); ok($('statList').textContent.includes(`3 of ${ALL()}`) && $('statList').textContent.includes(`6 of ${ALL() * 3}`), 'stats'); await click($('reset')); eq(Object.keys(P().S.best).length, 3, 'still there'); await click($('resetYes')); eq(Object.keys(P().S.best).length, 0, 'gone'); eq(qa('.lvl:not(.lock)').length, 1, 'map'); });
+  await t('no card has a picture behind its words, upright and sideways: one colour that runs into another, in every place', async () => {
+    for (const [w, h] of [[412, 919], [280, 653], [883, 412]]) {
+      await open(w, h, st({ best: won(40), through: true })); const seen = new Set();
+      const plain = m => { ok($('card').open, m + ': the card is open'); eq((css(q('#card .card')).backgroundImage.match(/[a-z-]+(?=\()/g) || []).filter(f => !/^(rgba?|color)$/.test(f)).join(), 'linear-gradient', m + ' at ' + w + ': its ground');
+        for (const e of [$('card'), ...qa('#card *')].filter(e => !e.closest('#cScene'))) for (const p of [null, '::before', '::after']) { const c = W.getComputedStyle(e, p); ok(!/url\(/.test(c.backgroundImage + c.maskImage + c.borderImageSource + c.content), m + ' at ' + w + ': a picture behind ' + (e.id || e.className || e.tagName)); }
+        for (const e of qa('#card img, #card svg').filter(e => !e.closest('#cScene'))) ok(e.closest('.stars, .gline, .sign'), m + ': only the stars, goals and signs have pictures'); };
+      for (const lv of P().LEVELS) { P().askLevel(lv.id); plain(lv.name); seen.add($('card').dataset.area); P().lost(lv, P().E.goals(lv).map(g => ({ ...g, left: g.n }))); plain(lv.name + ', out of moves'); $('card').close(); }
+      eq(seen.size, 8, 'places'); P().begin(26, 3); const m = best(); await P().tryMove(m.a, m.b); P().goMap(26); P().askLevel(26); eq($('cYes').textContent, 'Carry on', 'a level under way'); plain('under way'); P().askLevel(27); plain('another one under way'); $('card').close();
+      await open(w, h); await click(q('.lvl.lock')); plain('not open yet'); $('card').close();
+    }
+  });
   await t('sea, space and back without a reload: every picture and word is the one a fresh start shows', async () => {
     const save = () => st({ best: won(40), through: true }), bits = root => [root, ...root.querySelectorAll('*')].filter(e => !e.closest('[hidden]')).flatMap(e => [e.tagName === 'IMG' && e.src + ' | ' + e.alt, e.getAttribute('aria-label'), e.title, e.tagName === 'svg' && e.innerHTML.replace(/(id="|url\(#)(\w+?)_\d+/g, "$1$2")/* drawings count their own names on */, [...e.childNodes].filter(c => c.nodeType === 3).map(c => c.data.trim()).join(' ')].filter(Boolean).map(s => (e.id || e.parentNode.id || e.className?.baseVal || e.className || e.tagName) + ': ' + s));
     // everything a level shows: board, panel, helpers, what Nook says, Play and Rules of the menu, both cards, the result and the map
