@@ -18,20 +18,31 @@ const frame = document.getElementById('stage'), out = document.getElementById('o
 let W, errors = [];
 const $ = id => W.document.getElementById(id), q = s => W.document.querySelector(s), qa = s => [...W.document.querySelectorAll(s)];
 const near = (a, b, m) => ok(Math.abs(a - b) < 1.5, `${m}: ${a}, expected ${b}`);
-const ok = (c, m) => { if (!c) throw new Error(m); }, eq = (a, b, m) => ok(a === b, `${m}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`);
+let last = 'none';   // the check that was made last: a test that never ends is told by it
+const ok = (c, m) => { last = m; if (!c) throw new Error(m); }, eq = (a, b, m) => ok(a === b, `${m}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`);
 const P = () => W.__pt, game = () => P().S.game, rect = e => e.getBoundingClientRect(), css = e => W.getComputedStyle(e);
+// No wait is without an end: what does not come within its time is a failure that says what it was
+const soon = (p, what, s = 20) => { let n; return Promise.race([p, new Promise((_, no) => { n = setTimeout(() => no(new Error(`waited ${s} s in vain: ${what}`)), s * 1000); })]).finally(() => clearTimeout(n)); };
+const load = (url, what) => soon(new Promise(r => { frame.onload = r; frame.src = url; }), what + ' to load');
+// The game takes its steps in the history back a moment after a card or a level is closed. The page is not left before that is done: going back
+// and loading at the same time are two journeys of one frame, and a browser may drop either
+async function settled() {
+  const step = () => W.history.state?.step || 0, shown = id => $(id) && !$(id).hidden, want = () => shown('cel') ? 1 : +shown('play') + !!q('dialog[open]');
+  await sleep(0); for (let i = 0; i < 120 && W?.__pt && step() !== want(); i++) await sleep(10);
+}
 async function open(w, h, saved = null, fast = true) {
+  if (W?.document && W.__pt) await settled();
   frame.style.width = w + 'px'; frame.style.height = h + 'px'; frame.style.transform = `scale(${Math.min(1, 320 / w, 460 / h)})`;
-  if (frame.src) await new Promise(r => { frame.onload = r; frame.src = 'about:blank'; });
+  if (frame.src) await load('about:blank', 'the empty page');
   saved === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, typeof saved === 'string' ? saved : JSON.stringify(saved));
-  await new Promise(r => { frame.onload = r; frame.src = `../index.html?test&t=${Date.now()}`; });
+  await load(`../index.html?test&t=${Date.now()}`, 'the game');
   W = frame.contentWindow; errors = []; W.addEventListener('error', e => errors.push(e.message)); W.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
-  await W.document.fonts.ready; P().fast = fast; await sleep(30);
+  await soon(W.document.fonts.ready, 'the fonts'); P().fast = fast; await sleep(30);
 }
 const click = async e => { ok(e, 'nothing to click'); ok(!e.disabled && rect(e).width > 0, 'can be clicked: ' + (e.id || e.className)); e.click(); await sleep(15); };
 const idle = async () => { for (let i = 0; i < 400 && P().busy && $('cel').hidden && !$('card').open; i++) await sleep(10); };
 // the level is on the screen and every piece has dropped into its place, however late the computer draws
-const landed = async () => { for (let i = 0; i < 400 && P().screen !== 'play'; i++) await sleep(10); await Promise.all(qa('#board .pc').flatMap(e => e.getAnimations()).map(a => a.finished.catch(() => {}))); };
+const landed = async () => { for (let i = 0; i < 400 && P().screen !== 'play'; i++) await sleep(10); await soon(Promise.all(qa('#board .pc').flatMap(e => e.getAnimations()).map(a => a.finished.catch(() => {}))), 'the pieces to land'); };
 const at = i => { const b = rect($('board')), g = game(), c = b.width / g.W; return [b.left + (i % g.W + .5) * c, b.top + (Math.floor(i / g.W) + .5) * c, c]; };
 const ptr = (t, x, y) => $('board').dispatchEvent(new W.PointerEvent(t, { bubbles: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0 }));
 async function slide(a, b) { const [x, y] = at(a), [X, Y] = at(b); ptr('pointerdown', x, y); ptr('pointermove', x + (X - x) * .6, y + (Y - y) * .6); ptr('pointerup', x + (X - x) * .6, y + (Y - y) * .6); await idle(); }
@@ -46,10 +57,15 @@ function same(m) {   // the screen shows exactly what the game holds
 }
 const results = [];
 const only = new URLSearchParams(location.search).get('only');   // ?only=layout runs the tests with that in their name
+// GitHub gives the whole page ten minutes and shows nothing of a run that is not over by then. So a test may take three minutes and all of them
+// nine and a half; past that the run ends by itself, says where it stood, and everything not reached counts as failed
+const LIMIT = 180, WHOLE = 570, begun = performance.now(), secs = t0 => (performance.now() - t0) / 1000; let stuck = '';
 async function t(name, fn) {
   if (only && !name.includes(only)) return;
-  const row = out.insertRow();
-  try { await fn(); if (errors.length) throw new Error('page error: ' + errors.join(' | ')); row.innerHTML = `<td class="pass">pass</td><td>${name}</td><td></td>`; results.push(true); }
+  const row = out.insertRow(), t0 = performance.now(), took = () => `<td>${secs(t0).toFixed(1)} s</td>`;
+  if (stuck) { row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>not run, because of: ${stuck}</td>`; results.push(false); return; }
+  try { last = 'none'; let n; const max = Math.max(1, Math.min(LIMIT, WHOLE - secs(begun)));
+    await Promise.race([fn(), new Promise((_, no) => { n = setTimeout(() => { stuck = name; no(new Error(`not over after ${Math.round(max)} s (${Math.round(secs(begun))} s for the whole page). The last check was: ${last}`)); }, max * 1000); })]).finally(() => clearTimeout(n)); if (errors.length) throw new Error('page error: ' + errors.join(' | ')); row.innerHTML = `<td class="pass">pass</td><td>${name}</td>${took()}`; results.push(true); }
   catch (e) { row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>${String(e.message).replace(/</g, '&lt;')}</td>`; results.push(false); }
 }
 // no text ends with one short word alone on its last line
@@ -359,7 +375,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     const over = q('#board .over img'), [, , c] = at(0); ok(rect(over).width > c * .9, 'frost goes round its whole piece');
     eq(P().byId(21).goal.k[4] && A.KINDS[1].slice(0, 5).map(k => k.many).join(), 'comets,moons,gems,planets,rockets', 'what the goals call them');
     // sizes and outlines, measured on the pictures themselves
-    const mask = async k => { const im = new W.Image(); im.src = A.piece({ k, s: 0 }); await im.decode(); const v = W.document.createElement('canvas'); v.width = v.height = 100; const x = v.getContext('2d'); x.drawImage(im, 0, 0, 100, 100); const d = x.getImageData(0, 0, 100, 100).data; return Array.from({ length: 10000 }, (_, i) => d[i * 4 + 3] > 150); };
+    const mask = async k => { const im = new W.Image(); im.src = A.piece({ k, s: 0 }); await soon(im.decode(), 'picture of piece ' + k); const v = W.document.createElement('canvas'); v.width = v.height = 100; const x = v.getContext('2d'); x.drawImage(im, 0, 0, 100, 100); const d = x.getImageData(0, 0, 100, 100).data; return Array.from({ length: 10000 }, (_, i) => d[i * 4 + 3] > 150); };
     const M = []; for (let k = 0; k < 6; k++) M.push(await mask(k));
     M.forEach((m, k) => { const X = [], Y = []; m.forEach((on, i) => on && (X.push(i % 100), Y.push(Math.floor(i / 100)))); const w = Math.max(...X) - Math.min(...X) + 1, h = Math.max(...Y) - Math.min(...Y) + 1; ok(w <= 90 && h <= 86 && Math.max(w, h) >= 76, `piece ${k} is as large as a piece of the sea (${w} x ${h})`); });
     for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) { let both = 0, any = 0; M[a].forEach((on, i) => { both += on && M[b][i]; any += on || M[b][i]; }); if (b < 5) ok(both / any < .82, `${a} and ${b} differ in outline (${(both / any).toFixed(2)})`); }
@@ -399,7 +415,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       const live = $('mapIn').getAnimations({ subtree: true }).map(a => a.effect.target); ok(live.length > 5, world + ': things move'); ok(live.every(e => e.classList.contains('mv')), world + ': all that moves is marked');
       const see = new W.MutationObserver(l => l.forEach(x => wrote.push(x.attributeName))); see.observe(W.document.documentElement, { attributes: true });
       for (let y = 0, end = m.scrollHeight - m.clientHeight; y <= end; y += 200) { m.scrollTop = y; await sleep(20); }
-      await new Promise(r => { m.addEventListener('scroll', r, { once: true }); m.scrollTop = 0; });   // looked at in the same moment, however long this computer took to draw the map
+      await soon(new Promise(r => { m.addEventListener('scroll', r, { once: true }); m.scrollTop = 0; }), 'the map to scroll');   // looked at in the same moment, however long this computer took to draw the map
       eq(wrote.join(), '', world + ': nothing written on the page itself'); see.disconnect();
       const run = qa('#mapIn svg *').filter(e => css(e).animationName !== 'none' && css(e).animationPlayState.includes('running')); ok(m.matches('.scrolling'), 'scrolling'); eq(run.length, 0, world + ': parts still moving while it scrolls');
       await sleep(400); ok(!m.matches('.scrolling') && qa('#mapIn svg *').some(e => css(e).animationName !== 'none' && css(e).animationPlayState.includes('running')), world + ': they move again');
@@ -681,7 +697,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     for (const id of [5, 10, 15, 20, 25, 104]) { P().goMap(id); P().celebrate(P().byId(id), 88888, 2, null); if ([5, 10, 15, 20, 25].includes(id)) eq($('celNext').textContent, 'Next', 'button before the fight'); for (const e of ['celStars', 'celTitle', 'celPlace', 'celScore', 'celSub', 'celMap', 'celNext']) inside($(e), 'done, ' + e); ok($('celTitle').scrollWidth <= $('celTitle').clientWidth + 1, 'done, title fits'); soft(() => lone($('cel'), 'done')); const nx = $('celNext'), ln = W.document.createRange(); ln.selectNodeContents(nx); ok((w < 320 || ln.getClientRects().length === 1) && nx.scrollWidth <= nx.clientWidth + 1, `button "${nx.textContent}" fits on one line`); ok(!/boss/i.test($('cel').textContent), 'done says "boss"'); }
     if (bad.size) throw new Error([...bad].slice(0, 14).join('; ') + (bad.size > 14 ? `; and ${bad.size - 14} more` : ''));
   });
-  await new Promise(r => { frame.onload = r; frame.src = 'about:blank'; }); restore();
+  await load('about:blank', 'the empty page').catch(e => { results.push(false); out.insertRow().innerHTML = `<td class="fail">FAIL</td><td>leaving the game</td><td>${e.message}</td>`; }); restore();
   const pass = results.filter(Boolean).length, sum = document.getElementById('sum');
   sum.textContent = `${pass} / ${results.length} passed`; sum.className = pass === results.length ? 'pass' : 'fail'; document.title = sum.textContent;
 })();
