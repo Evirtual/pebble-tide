@@ -266,12 +266,26 @@ const GOAL = {
   k: g => [Art.piece({ k: g.k, s: 0 }), `Clear ${num(g.n)} ${K[g.k].many}`],
 };
 const starRow = n => [1, 2, 3].map(q => `<img class="${q <= n ? 'on' : ''}" src="${Art.star(q <= n)}" alt="">`).join('');
+// The two small signs under the goals: how many moves there are, and the best score so far
+const SIGN = { moves: '<path d="M4 8.500H18M14 4L18.500 8.500L14 13M20 15.500H6M10 11L5.500 15.500L10 20"/>', best: '<path d="M7 4H17V10A5 5 0 0 1 7 10ZM7 6H3.500Q3.500 11 7.500 11M17 6H20.500Q20.500 11 16.500 11M12 15V19M8 20H16"/>' };
+const sign = (k, words) => `<span class="sign"><svg viewBox="0 0 24 24" aria-hidden="true">${SIGN[k]}</svg>${words}</span>`;
+// A faint picture for each place, at either side behind the words of its card, the right one mirrored
+const FAINT = [
+  '<circle cx="50" cy="44" r="20"/><path d="M50 12V4M22 44H12M88 44H78M28 22L22 16M72 22L78 16M8 72Q22 62 36 72T64 72T92 72M20 88Q32 80 44 88T68 88T80 86"/>',
+  '<path d="M50 14L60 38Q62 42 67 42L90 44L72 60Q69 63 70 67L76 90L54 77Q50 75 46 77L24 90L30 67Q31 63 28 60L10 44L33 42Q38 42 40 38Z"/><path d="M50 40V44M40 56H44M58 56H62M50 64V67"/>',
+  '<circle cx="50" cy="16" r="8"/><path d="M50 24V88M34 36H66M14 58Q18 86 50 88Q82 86 86 58M8 66L14 56L24 63M92 66L86 56L76 63"/>',
+  '<path d="M50 94V44M50 74Q22 70 22 40M50 62Q78 58 78 28M22 54Q8 50 8 34M50 44Q46 28 52 10M78 42Q92 40 92 24M34 66Q36 50 34 40"/>',
+  '<path d="M62 10A42 42 0 1 0 90 66A34 34 0 0 1 62 10Z"/><circle cx="34" cy="50" r="6"/><circle cx="50" cy="74" r="5"/><path d="M80 16V30M73 23H87"/>',
+  '<path d="M50 6Q70 26 68 66H32Q30 26 50 6ZM32 48L16 72L32 68M68 48L84 72L68 68M42 74L50 94L58 74"/><circle cx="50" cy="36" r="8"/>',
+  '<circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="26"/><path d="M50 4V12M50 88V96M4 50H12M88 50H96M18 18L23 23M77 77L82 82M82 18L77 23M23 77L18 82M50 36Q64 38 62 52Q58 62 48 58"/>',
+  '<path d="M34 44L40 58L55 60L44 70L47 85L34 77L21 85L24 70L13 60L28 58ZM48 46L88 8M58 56L92 26M40 36L66 10"/>',
+].map(d => ['', ' transform="matrix(-1 0 0 1 100 0)"'].map(m => `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-opacity=".11" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"><g' + m + '>' + d + '</g></svg>')}")`));
 let cardYes = null, cardNo = null;
-function card({ kick, head, scene, at: place, stars = -1, goals = '', note = '', yes, no, onYes, onNo }) {
-  $('card').dataset.area = place; $('cScene').innerHTML = Ocean.scene(place, scene);
+function card({ kick, head, scene, at: place, stars = -1, goals = '', signs = '', note = '', yes, no, onYes, onNo }) {
+  $('card').dataset.area = place; FAINT[place].forEach((u, n) => $('card').style.setProperty('--faint' + n, u)); $('cScene').innerHTML = Ocean.scene(place, scene);
   $('cKick').textContent = kick; $('cTitle').textContent = head;
   $('cStars').hidden = stars < 0; $('cStars').innerHTML = stars < 0 ? '' : starRow(stars);
-  $('cGoals').innerHTML = goals; $('cGoals').hidden = !goals; $('cNote').textContent = note; $('cNote').hidden = !note;
+  $('cGoals').innerHTML = goals; $('cGoals').hidden = !goals; $('cNote').innerHTML = signs; $('cNote').append(note); $('cNote').classList.toggle('both', !!(signs && note)); $('cNote').hidden = !note && !signs;
   $('cYes').textContent = yes; $('cNo').textContent = no || ''; $('cNo').hidden = !no; $('cYes').parentNode.classList.toggle('one', !no);
   cardYes = onYes; cardNo = onNo || null;
   if (!$('card').open) $('card').showModal();
@@ -286,7 +300,8 @@ function askLevel(id) {
   const lv = byId(id), best = S.best[id], g = S.game, mine = g && g.lv === id && g.used > 0;
   card({ kick: lv.boss ? AREAS[lv.area].name : lv.label, head: lv.name, stars: best ? best.stars : 0, goals: goalLines(lv),
     scene: lv.boss ? Ocean.boss(lv.area) : Ocean.preview(lv), at: lv.area,
-    note: mine ? `You are part way through, with ${plural(g.moves, 'move')} left.` : `${lv.moves} moves.${best ? ` Your best is ${num(best.score)}.` : ''}${g && g.used > 0 ? ` This ends your unfinished game on ${called(byId(g.lv))}.` : ''}`,
+    signs: `<span class="signs">${sign('moves', mine ? `${plural(g.moves, 'move')} left` : `${lv.moves} moves`)}${best ? sign('best', `Best ${num(best.score)}`) : ''}</span>`,
+    note: mine ? 'You are part way through this level.' : g && g.used > 0 ? `This ends your unfinished game on ${called(byId(g.lv))}.` : '',
     yes: mine ? 'Carry on' : lv.boss ? 'Battle' : 'Play', no: mine ? 'Start again' : 'Close',
     onYes: () => mine ? enter() : begin(id), onNo: mine ? () => begin(id) : null });
 }

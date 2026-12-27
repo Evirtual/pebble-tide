@@ -6,6 +6,8 @@
 @media (max-width:330px){.top{grid-template-columns:78px 1fr 78px;gap:4px;padding-left:8px;padding-right:8px}.side{gap:4px}.icon{width:37px}#card .card{padding-left:16px;padding-right:16px}#cScene{margin-left:-16px;margin-right:-16px}.gline{font-size:15px;gap:9px}.gline img{width:32px;height:32px}
 .gold,.soft{font-size:14px}#crew{grid-template-columns:74px auto 74px;gap:8px}}
 
+@media (max-width:350px){.signs{gap:6px}.sign{gap:6px;padding:6px 10px 6px 8px;font-size:14px}.sign svg{width:18px;height:18px}}
+
 /* short: a small phone with the browser's own bars around the game */
 @media (max-height:620px){
 .top{padding-bottom:6px}
@@ -30,7 +32,7 @@
 #play{position:absolute;inset:0;display:grid;grid-template:"head stage" calc(48px + var(--safe-top)) "hud stage" auto "boss stage" auto "talk stage" minmax(0,1fr)/minmax(0,1fr) var(--half);padding-top:0}
 #hud{grid-area:hud;grid-template-columns:1fr 1.8fr 1.15fr;padding-left:6px;padding-right:6px}#hud .col>b{font-size:21px}#hud .col:nth-child(3)>b{font-size:14px;line-height:1.75}.goal{font-size:15px}#boss{grid-area:boss}#stage{grid-area:stage;justify-items:end;padding:var(--safe-top) 0 2px 12px}#talk{grid-area:talk;justify-content:center;gap:min(12px,2vh)}#crew{width:100%;justify-content:center;grid-template-columns:minmax(0,86px) auto minmax(0,86px);gap:min(10px,1.2vw)}
 #card{width:min(94vw,620px,100vw - 2*var(--safe-side) - 16px)}#card .card{display:grid;grid-template-columns:38% minmax(0,1fr);column-gap:20px;align-content:center;padding:14px 20px 14px 0}#card .card>*{grid-column:2}
-#card #cScene{grid-column:1;grid-row:1/9;height:auto;margin:-14px 0;border-radius:27px 0 0 27px}#cScene .preview{height:min(120px,30vh)}#cScene .bossart{width:min(170px,34vw)}#cScene .who{width:120px}}
+#card#card .card{background:linear-gradient(color-mix(in srgb,var(--mid) 40%,var(--b1)),var(--b2))}#card #cScene{grid-column:1;grid-row:1/9;height:auto;margin:-14px 0;border-radius:27px 0 0 27px}#cScene .preview{height:min(120px,30vh)}#cScene .bossart{width:min(170px,34vw)}#cScene .who{width:120px}}
 @media (orientation:landscape) and (max-height:620px) and (max-width:760px){#app#app.inlevel .top{grid-template-columns:78px minmax(0,1fr) 37px;gap:6px}#app#app.inlevel .icon{width:37px}#app#app.inlevel .side{gap:4px}#rulesBtn{display:none}#hud{grid-template-columns:1fr 1.5fr 1.15fr}}   /* the rules are in the menu too */
 @media (orientation:landscape) and (max-height:400px){#card .stars{margin-top:6px}#card .stars img{width:29px;height:29px}#cGoals{gap:4px;margin-top:8px}.gline{font-size:15px}.gline img{width:27px;height:27px}#cNote{margin-top:7px}#card .row2{margin-top:9px}#card .row2 button{min-height:44px}
 #bossPic{width:50px}.bchip b{height:25px}#say{min-height:34px;font-size:13px}}

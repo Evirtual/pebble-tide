@@ -76,7 +76,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     fits(q('.lvl.now'), 'the open level');
   });
   await t('the level card names the goals and the moves; Play starts the level', async () => {
-    await click(q('.lvl.now')); eq($('cTitle').textContent, 'First Splash', 'name'); ok(/2,000/.test($('cGoals').textContent) && /12 moves/.test($('cNote').textContent), 'goal and moves');
+    await click(q('.lvl.now')); eq($('cTitle').textContent, 'First Splash', 'name'); ok(/2,000/.test($('cGoals').textContent) && /12 moves/.test($('cNote').textContent), 'goal and moves'); eq($('cNote').querySelectorAll('.sign').length, 1, 'no best score before the first win');
     await click($('cYes')); eq(P().screen, 'play', 'screen'); same('start'); eq(P().S.tries, 1, 'tries');
   });
   await t('sliding a piece makes a line; the screen matches the game after every move', async () => { for (let i = 0; i < 4 && !game().over; i++) { const m = best(), used = game().used; await slide(m.a, m.b); if (!game()) return; eq(game().used, used + 1, 'one move'); same('move ' + i); } });

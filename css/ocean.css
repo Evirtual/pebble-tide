@@ -95,6 +95,8 @@
 
 /* ---------- the card before a level ---------- */
 #card .card{padding-top:0}
+#card{--b1:#22657f;--b2:#0d3a55}#card .card{background:var(--faint0) left -26px bottom 92px/118px no-repeat,var(--faint1) right -26px bottom 92px/118px no-repeat,linear-gradient(color-mix(in srgb,var(--mid) 40%,var(--b1)),var(--b2))}
+.signs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.sign{display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 11px;border-radius:14px;background:#00000030;color:var(--ink);font-weight:600;white-space:nowrap}.sign svg{width:20px;height:20px;fill:none;stroke:var(--gold);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.both .signs{margin-bottom:12px}
 #cScene{position:relative;height:148px;margin:0 -22px 20px;border-radius:27px 27px 0 0;overflow:hidden;display:grid;place-items:center;background:linear-gradient(var(--top),color-mix(in srgb,var(--glow) 55%,var(--mid)) 58%,var(--mid))}
 #cScene .preview{position:relative;height:104px;margin-bottom:14px;max-width:60%;filter:drop-shadow(0 6px 8px #0006)}
 #cScene .bossart{position:relative;width:166px;margin-top:6px;animation:bossbob 1.6s ease-in-out infinite alternate}
@@ -106,7 +108,7 @@
 #card[open] .gline img{animation:float 1.2s ease-in-out infinite alternate}
 #cScene .bub{animation-name:bubs;bottom:-14px}@keyframes bubs{0%{transform:none;opacity:0}20%{opacity:.8}100%{transform:translate(8px,-170px);opacity:0}}
 #cYes{animation:none}#card[open] #cYes{animation:invite 1.6s ease-in-out 1s infinite}@keyframes invite{0%,70%,100%{transform:none}85%{transform:scale(1.04)}}
-@media (max-height:700px){#cScene{height:106px;margin-bottom:14px}#cScene .preview{height:76px;margin-bottom:10px}#cScene .bossart{width:128px}#cScene .who{width:100px}#boss{margin-top:8px}#hp{height:12px;margin-top:3px}.bchip b{height:34px;margin-top:2px;font-size:22px}.bchip img{width:32px;height:32px}#bossPic{width:88px}
+@media (max-height:700px){#cScene{height:106px;margin-bottom:14px}#cGoals{margin-top:17px}#cNote{margin-top:14px}.sign{padding-top:5px;padding-bottom:5px}.both .signs{margin-bottom:9px}#card .row2{margin-top:20px}#cScene .preview{height:76px;margin-bottom:10px}#cScene .bossart{width:128px}#cScene .who{width:100px}#boss{margin-top:8px}#hp{height:12px;margin-top:3px}.bchip b{height:34px;margin-top:2px;font-size:22px}.bchip img{width:32px;height:32px}#bossPic{width:88px}
 .pow i{width:46px;height:46px}.pow svg{width:27px;height:27px}.pow b{height:46px;font-size:18px}.pow{gap:3px}#crew{gap:10px}}
 .rp{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 4px var(--pc)}.rp svg{width:26px;height:26px}
 /* reduced motion and the tests: nothing here may move. Things that cross the water stand still where they can be seen */
@@ -141,7 +143,7 @@
 .door{z-index:1;pointer-events:none}.door i{position:absolute;inset:-5%}.door img{display:block;width:100%;height:100%}
 .door b{position:absolute;inset:-22%;border-radius:50%;background:radial-gradient(circle,#aefbe600 44%,#aefbe6cc 60%,#aefbe600 71%);animation:doorlit .55s ease-in-out infinite alternate}.door b.gold{background:radial-gradient(circle,#ffe08a00 46%,#ffe08acc 62%,#ffe08a00 71%)}@keyframes doorlit{from{opacity:.45;transform:scale(.94)}to{opacity:1;transform:scale(1.06)}}
 .pit{z-index:1}.pit i{position:absolute;inset:-7%}.pit img{display:block;width:100%;height:100%;animation:whirl0 9s steps(144) infinite}
-#card:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .card{background:linear-gradient(#4b3a8e,#1d1450)}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .drawer{background:linear-gradient(#43347f,#170f42 calc(100% - 140px),var(--nav))}@media (min-width:601px){:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .drawer{background:linear-gradient(#43347f,#170f42)}}
+#card:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]){--b1:#4b3a8e;--b2:#1d1450}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .drawer{background:linear-gradient(#43347f,#170f42 calc(100% - 140px),var(--nav))}@media (min-width:601px){:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .drawer{background:linear-gradient(#43347f,#170f42)}}
 :is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .pow i::before{background:#2a1a5e}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .cell{background:#0c052a55}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .cell.alt{background:#0c052a75}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .over{padding:1.5px}   /* frost goes all the way round its piece */
 :is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .lvl.lock .stone{background:radial-gradient(circle at 36% 26%,#8478b8,#574a8c 60%,#43376f)}
 #cScene .sky{position:absolute;inset:0;width:100%;height:100%}#cScene .ground{position:absolute;left:0;bottom:-1px;width:100%;height:32px}
