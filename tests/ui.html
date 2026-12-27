@@ -14,15 +14,17 @@ table{border-collapse:collapse;width:100%;max-width:980px}td{padding:4px 8px;bor
 const KEY = 'pebbleTide3', backup = localStorage.getItem(KEY);
 const restore = () => backup == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, backup);
 addEventListener('pagehide', restore);
-const frame = document.getElementById('stage'), out = document.getElementById('out'), sleep = ms => new Promise(r => setTimeout(r, ms));
-let W, errors = [];
+let frame = document.getElementById('stage'), W = null, errors = [], round = 0; const out = document.getElementById('out');
+// A test that was given up may still be waiting somewhere. Its sleeps never end, and its frame is gone, so it can't reach into the next test
+const sleep = ms => { const mine = round; return new Promise(r => setTimeout(() => mine === round && r(), ms)); };
+function fresh() { round++; const f = document.createElement('iframe'); f.id = 'stage'; f.title = 'app under test'; frame.onload = null; frame.replaceWith(f); frame = f; W = null; }
 const $ = id => W.document.getElementById(id), q = s => W.document.querySelector(s), qa = s => [...W.document.querySelectorAll(s)];
 const near = (a, b, m) => ok(Math.abs(a - b) < 1.5, `${m}: ${a}, expected ${b}`);
-let last = 'none';   // the check that was made last: a test that never ends is told by it
-const ok = (c, m) => { last = m; if (!c) throw new Error(m); }, eq = (a, b, m) => ok(a === b, `${m}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`);
+let last = 'none', until = Infinity;   // the check that was made last: a test that never ends is told by it. And the moment this test has to be over, looked at in every check, because no timer runs while a test calculates
+const late = m => Object.assign(new Error(m), { late: true }), ok = (c, m) => { if (performance.now() > until) throw late('too slow, not over in its time. The last check was: ' + last); last = m; if (!c) throw new Error(m); }, eq = (a, b, m) => ok(a === b, `${m}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`);
 const P = () => W.__pt, game = () => P().S.game, rect = e => e.getBoundingClientRect(), css = e => W.getComputedStyle(e);
 // No wait is without an end: what does not come within its time is a failure that says what it was
-const soon = (p, what, s = 20) => { let n; return Promise.race([p, new Promise((_, no) => { n = setTimeout(() => no(new Error(`waited ${s} s in vain: ${what}`)), s * 1000); })]).finally(() => clearTimeout(n)); };
+const soon = (p, what, s = 20) => { let n; return Promise.race([p, new Promise((_, no) => { n = setTimeout(() => no(late(`waited ${s} s in vain: ${what}`)), s * 1000); })]).finally(() => clearTimeout(n)); };
 const load = (url, what) => soon(new Promise(r => { frame.onload = r; frame.src = url; }), what + ' to load');
 // The game takes its steps in the history back a moment after a card or a level is closed. The page is not left before that is done: going back
 // and loading at the same time are two journeys of one frame, and a browser may drop either
@@ -30,10 +32,15 @@ async function settled() {
   const step = () => W.history.state?.step || 0, shown = id => $(id) && !$(id).hidden, want = () => shown('cel') ? 1 : +shown('play') + !!q('dialog[open]');
   await sleep(0); for (let i = 0; i < 120 && W?.__pt && step() !== want(); i++) await sleep(10);
 }
+// The game at n times its pace: its waits and its movements alike, so the order of everything stays. For tests that watch what happens, not how long it takes
+function quick(n) {
+  const wait = W.setTimeout, move = W.Element.prototype.animate; W.setTimeout = (f, ms = 0, ...a) => wait.call(W, f, ms / n, ...a);
+  W.Element.prototype.animate = function (k, o) { const t = typeof o === 'number' ? { duration: o } : { ...o }; for (const p of ['duration', 'delay', 'endDelay']) if (typeof t[p] === 'number') t[p] /= n; return move.call(this, k, t); };
+}
 async function open(w, h, saved = null, fast = true) {
   if (W?.document && W.__pt) await settled();
   frame.style.width = w + 'px'; frame.style.height = h + 'px'; frame.style.transform = `scale(${Math.min(1, 320 / w, 460 / h)})`;
-  if (frame.src) await load('about:blank', 'the empty page');
+  if (frame.getAttribute('src')) await load('about:blank', 'the empty page');
   saved === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, typeof saved === 'string' ? saved : JSON.stringify(saved));
   await load(`../index.html?test&t=${Date.now()}`, 'the game');
   W = frame.contentWindow; errors = []; W.addEventListener('error', e => errors.push(e.message)); W.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
@@ -57,16 +64,19 @@ function same(m) {   // the screen shows exactly what the game holds
 }
 const results = [];
 const only = new URLSearchParams(location.search).get('only');   // ?only=layout runs the tests with that in their name
-// GitHub gives the whole page ten minutes and shows nothing of a run that is not over by then. So a test may take three minutes and all of them
-// nine and a half; past that the run ends by itself, says where it stood, and everything not reached counts as failed
-const LIMIT = 180, WHOLE = 570, begun = performance.now(), secs = t0 => (performance.now() - t0) / 1000; let stuck = '';
-async function t(name, fn) {
+// GitHub gives the whole page ten minutes and shows nothing of a run that is not over by then. So every test has a limit; past it the test has
+// failed, by name, and the next one starts in a new frame. After nine and a half minutes the run ends by itself, and what was not reached has failed too
+const LIMIT = 90, WHOLE = 570, begun = performance.now(), secs = t0 => (performance.now() - t0) / 1000;
+async function t(name, fn, limit = LIMIT) {
   if (only && !name.includes(only)) return;
-  const row = out.insertRow(), t0 = performance.now(), took = () => `<td>${secs(t0).toFixed(1)} s</td>`;
-  if (stuck) { row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>not run, because of: ${stuck}</td>`; results.push(false); return; }
-  try { last = 'none'; let n; const max = Math.max(1, Math.min(LIMIT, WHOLE - secs(begun)));
-    await Promise.race([fn(), new Promise((_, no) => { n = setTimeout(() => { stuck = name; no(new Error(`not over after ${Math.round(max)} s (${Math.round(secs(begun))} s for the whole page). The last check was: ${last}`)); }, max * 1000); })]).finally(() => clearTimeout(n)); if (errors.length) throw new Error('page error: ' + errors.join(' | ')); row.innerHTML = `<td class="pass">pass</td><td>${name}</td>${took()}`; results.push(true); }
-  catch (e) { row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>${String(e.message).replace(/</g, '&lt;')}</td>`; results.push(false); }
+  const row = out.insertRow(), t0 = performance.now(), left = WHOLE - secs(begun), max = Math.min(limit, left), end = (good, why = '') => { row.innerHTML = `<td class="${good ? 'pass' : 'fail'}">${good ? 'pass' : 'FAIL'}</td><td>${name}</td><td>${why.replace(/</g, '&lt;')} ${secs(t0).toFixed(1)} s</td>`; results.push(good); };
+  if (left < 1) return end(false, `not run: the page has used up its ${WHOLE} s`);
+  let n; last = 'none'; until = t0 + max * 1000;
+  try {
+    await Promise.race([fn(), new Promise((_, no) => { n = setTimeout(() => no(late(`not over after ${Math.round(max)} s. The last check was: ${last}`)), max * 1000 + 50); })]);
+    if (errors.length) throw new Error('page error: ' + errors.join(' | ')); if (secs(t0) > max) throw late(`over only after its limit of ${Math.round(max)} s`); end(true);
+  } catch (e) { end(false, String(e?.message ?? e)); if (e?.late) fresh(); }
+  finally { clearTimeout(n); until = Infinity; }
 }
 // no text ends with one short word alone on its last line
 function lone(root, label) {
@@ -154,7 +164,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     const pair = (a, b) => { const g = game(), i = g.W * 2 + 2; for (const [q, s] of [[i, a], [i + 1, b]]) { g.c[q].p.s = s; if (s === 'p') g.c[q].p.k = -1; } g.boss.wait = 3; P().sync(); P().hud(); return i; };
     const bar = () => { P().hud(); return +new W.DOMMatrix($('hp').firstChild.style.transform).a; };
     for (const [id, a, b, hit] of [[101, 'h', 'v', 24], [101, 'o', 'o', 48], [106, 'p', 'p', 160]]) {
-      await open(412, 883, st({ best: won(20), through: true }), false); P().begin(id, 5); await landed(); const i = pair(a, b), N = P().byId(id).goal.boss, was = W.Element.prototype.animate; let big = 0, shook = 0, left = 0, said = '';
+      await open(412, 883, st({ best: won(20), through: true }), false); quick(3); P().begin(id, 5); await landed(); const i = pair(a, b), N = P().byId(id).goal.boss, was = W.Element.prototype.animate; let big = 0, shook = 0, left = 0, said = '';
       W.Element.prototype.animate = function (f, h) { if (this.id === 'blow') { big = Math.max(...f.map(q => +(/scale\(([\d.]+)/.exec(q.transform || '') || [0, 0])[1])); said = $('say').textContent; } if (this.id === 'stage') shook = Math.max(...f.map(q => Math.abs(parseFloat(/translate\((-?[\d.]+)/.exec(q.transform)[1])))); return was.call(this, f, h); };
       const saw = new W.MutationObserver(() => { if (!left && $('blow').textContent) setTimeout(() => { left = P().shown.got.boss; }); }); saw.observe($('blow'), { childList: true });
       await P().tryMove(i, i + 1); const n = -Number($('blow').textContent.replace('\u2212', '-')); ok(n >= hit, `${a}${b}: ${n} is at least ${hit}`); eq(left, n, 'the health lost what the number says'); ok(said.includes(String(n)), 'the words say it too'); ok(still ? !big && !shook : big && shook, 'it shakes, but not with reduced motion'); sizes.push(big); wide.push(shook); W.Element.prototype.animate = was;
@@ -209,16 +219,16 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
   // each of these once made the end of a level stutter on a phone
   await t('the busiest ending stays light: only movements the phone does without laying the page out, the board measured now and then, nothing going on behind the celebration', async () => {
     for (const id of [17, 24, 104, 30, 106, 34, 107, 40, 108]) {
-      await open(412, 915, st({ best: won(20) }), false); P().S.through = true; P().begin(id, 7); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; if (calm) return;
+      await open(412, 915, st({ best: won(20) }), false); P().S.through = true; quick(3); P().begin(id, 7); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; if (calm) return;
       for (let i = 0; i < 100 && P().ready < 20; i++) await sleep(50); ok(P().ready >= 20, 'the pieces are drawn ahead: ' + P().ready);
       const g = game(), m = best(); for (const q of P().E.goals(P().byId(id))) q.t === 'k' ? g.got.k[q.k] = q.n : g.got[q.t] = q.n; g.moves = 9; g.charge.gold = 50; g.charge.swim = 70; P().sync(); P().hud();
-      const b = $('board'), real = b.getBoundingClientRect, kinds = new Set(); let measured = 0, going = true, looks = 0, plain = 0, all = 0; b.getBoundingClientRect = () => { measured++; return real.call(b); };
-      const look = (async () => { while (going) { looks++; if ($('cel').hidden) { for (const a of W.document.getAnimations()) for (const k of a.effect.getKeyframes()) for (const p in k) if (!['offset', 'computedOffset', 'easing', 'composite'].includes(p)) kinds.add(p); for (const e of qa('#board .pc img')) { all++; if (e.src.startsWith('blob:')) plain++; } } await sleep(60); } })();
+      const b = $('board'), real = b.getBoundingClientRect, kinds = new Set(), read = new WeakSet(), first = new Set(qa('#board .pc')), came = new Map(); let measured = 0, going = true, looks = 0; b.getBoundingClientRect = () => { measured++; return real.call(b); };
+      const look = (async () => { while (going) { looks++; if ($('cel').hidden) { for (const a of W.document.getAnimations()) if (!read.has(a) && read.add(a)) /* what a movement changes is read once */ for (const k of a.effect.getKeyframes()) for (const p in k) if (!['offset', 'computedOffset', 'easing', 'composite'].includes(p) && !(p === 'backgroundColor' && a.effect.target === W.document.body)/* the page behind takes the colour of the result, once */) kinds.add(p); for (const e of qa('#board .pc')) if (!first.has(e)) came.set(e, e.firstChild.src.startsWith('blob:')); } await sleep(20); } })();
       await P().tryMove(m.a, m.b); going = false; await look; const odd = [...kinds].filter(k => !['transform', 'opacity', 'scale', 'filter', 'animationTimingFunction'].includes(k));
-      ok(looks > 20 && kinds.has('transform'), id + ': watched'); eq(odd.join(), '', id + ': what moves in a way that lays the page out'); ok(measured < 60, id + ': the board was measured ' + measured + ' times'); ok(plain > all / 3, `${id}: ${plain} of ${all} pieces are ready-made pictures`);
+      ok(looks > 20 && kinds.has('transform'), id + ': watched'); eq(odd.join(), '', id + ': what moves in a way that lays the page out'); ok(measured < 60, id + ': the board was measured ' + measured + ' times'); const plain = [...came.values()].filter(Boolean).length; ok(came.size > 20 && plain > came.size * .9, `${id}: ${plain} of ${came.size} new pieces are ready-made pictures`);
       ok(!$('cel').hidden, id + ': won'); await sleep(100); eq(W.document.getAnimations().filter(a => !$('cel').contains(a.effect.target)).length, 0, id + ': nothing moves behind the celebration'); eq($('app').getClientRects().length, 0, id + ': the level is put away'); eq(css(q('.rays')).maskImage + W.getComputedStyle(q('.rays'), '::before').maskImage, 'nonenone', id + ': no mask over the turning rays');
       await click($('celMap')); ok($('app').getClientRects().length && rect($('map')).height > 300 && qa('.lvl').length, id + ': the map is back'); }
-  });
+  }, 150);   // nine whole endings
   await t('the first explosion does not stick: its drawing is prepared behind the level card, too faint to see, and cleared away; the score bar keeps its layer', async () => {
     await open(412, 915, st({ best: won(20) }), false); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; P().goMap(17); P().askLevel(17); eq(!!$('warm'), false, 'not while the card opens');
     let e = null; for (let i = 0; i < 40 && !(e = $('warm')); i++) await sleep(25);
@@ -478,12 +488,12 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
   await t('both wings of a gull beat together, with the clock running by itself', async () => {
     for (const [w, h] of [[412, 883], [883, 412]]) {
       await open(w, h, null, false); $('map').scrollTop = 0; await sleep(150); eq(qa('#map .far').filter(e => !e.matches('.life,.lvl')).length, 0, 'far is only for what can be out of sight');
-      for (const e of qa('.life.fly')) {
+      const birds = qa('.life.fly'); ok(birds.length, 'there are gulls'); await Promise.all(birds.map(async e => {
         const v = [...e.querySelectorAll('.wing')], d = () => v.map(q => new W.DOMMatrix(css(q).transform).d), lo = [9, 9], hi = [-9, -9]; let apart = 0, n = 0;
         eq(v.map(q => css(q).animationPlayState).join(), 'running,running', 'both wings move'); v.forEach(q => q.getAnimations().forEach(a => { a.playbackRate = 5; }));   // quicker, but never set to a time: that would move a wing that stands still
         for (const t = performance.now(); performance.now() - t < 1700;) { const q = d(); q.forEach((x, i) => { lo[i] = Math.min(lo[i], x); hi[i] = Math.max(hi[i], x); }); n++; apart = Math.max(apart, Math.abs(q[0] - q[1])); await new Promise(W.requestAnimationFrame); }
         ok(n > 20, 'enough moments seen: ' + n); for (const i of [0, 1]) ok(hi[i] > .9 && lo[i] < -.5, (i ? 'near' : 'rear') + ' wing goes up and down: ' + lo[i].toFixed(2) + ' to ' + hi[i].toFixed(2)); ok(apart < .3, 'they go together, at most ' + apart.toFixed(2) + ' apart');
-      }
+      }));
     }
   });
   await t('at the top of the map the sky runs up through the header, and the title stays readable all the way down', async () => {
@@ -599,7 +609,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     }
   });
   await t('sea, space and back without a reload: every picture and word is the one a fresh start shows', async () => {
-    const save = () => st({ best: won(40), through: true }), bits = root => [root, ...root.querySelectorAll('*')].filter(e => !e.closest('[hidden]')).flatMap(e => [e.tagName === 'IMG' && e.src + ' | ' + e.alt, e.getAttribute('aria-label'), e.title, e.tagName === 'svg' && e.innerHTML.replace(/(id="|url\(#)(\w+?)_\d+/g, "$1$2")/* drawings count their own names on */, [...e.childNodes].filter(c => c.nodeType === 3).map(c => c.data.trim()).join(' ')].filter(Boolean).map(s => (e.id || e.parentNode.id || e.className?.baseVal || e.className || e.tagName) + ': ' + s));
+    const save = () => st({ best: won(40), through: true }), seen = (e, l = []) => { if (!e.hasAttribute('hidden')) { l.push(e); for (const c of e.children) seen(c, l); } return l; }, bits = root => (root.closest('[hidden]') ? [] : seen(root)).flatMap(e => [e.tagName === 'IMG' && e.src + ' | ' + e.alt, e.getAttribute('aria-label'), e.title, e.tagName === 'svg' && e.innerHTML.replace(/(id="|url\(#)(\w+?)_\d+/g, "$1$2")/* drawings count their own names on */, [...e.childNodes].filter(c => c.nodeType === 3).map(c => c.data.trim()).join(' ')].filter(Boolean).map(s => (e.id || e.parentNode.id || e.className?.baseVal || e.className || e.tagName) + ': ' + s));
     // everything a level shows: board, panel, helpers, what Nook says, Play and Rules of the menu, both cards, the result and the map
     const all = async (id, seed) => {
       const o = {}, lv = P().byId(id), add = (n, e) => { o[n] = bits(e); };
