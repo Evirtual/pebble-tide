@@ -24,6 +24,7 @@
 .life.floor{transform:translate(-50%,-100%)}.life.stand{transform:translate(-50%,-100%);margin-top:-84px}.life.beams{-webkit-mask:linear-gradient(transparent,#000 25%,#000 45%,transparent 96%);mask:linear-gradient(transparent,#000 25%,#000 45%,transparent 96%)}
 .life.join{left:50%;top:100%;width:min(100vw,var(--appw));margin-top:-104px}
 .grain{animation:grain 3.3s ease-in infinite}@keyframes grain{0%{transform:none;opacity:0}12%{opacity:.9}100%{transform:translate(5px,190px);opacity:0}}
+.life.shine{height:12.49%;overflow:hidden}   /* the sun sinks behind the sea: its picture ends at the water line, 25.49% down (DEPTH) */
 .life .haze{position:absolute;left:0;top:0;animation:haze var(--t) ease-in-out infinite alternate}@keyframes haze{from{opacity:.35}}
 /* in space: a slow glide on a slant; a comet that comes down along the line of its own tail, then a pause; a shooting star, two or three seconds of light in ten; a sway for what keeps its place.
    Only whole small pictures move or fade, which the graphics chip does alone; in the pauses nothing is drawn */
@@ -39,7 +40,10 @@
 /* on the horizon: the hull rocks behind a strip of water that stays level */
 .life.afloat{transform:translate(-50%,-83%)}.life.afloat::after{content:"";position:absolute;left:-14%;right:-14%;top:83%;height:15px;border-top:2px solid #e4fbff;background:linear-gradient(#46a9b8,#45a7b6);-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
 .life.drift{opacity:.8}.life.drift svg{animation:driftj var(--t) ease-in-out var(--d) infinite alternate}@keyframes driftj{from{transform:translate(-8px,26px) rotate(-5deg)}to{transform:translate(10px,-30px) rotate(6deg)}}
-.life.fly{opacity:1}.life.fly svg{animation:fly 3.4s ease-in-out var(--d) infinite}@keyframes fly{0%,46%,100%{transform:none}7%,23%,39%{transform:translateY(3px) scaleY(.35)}15%,31%{transform:translateY(-3px) scaleY(1.25)}70%{transform:translateY(5px)}}   /* three beats, then a glide */
+/* a gull: three slow beats that lift it, then it glides on still wings and sinks a little. A wing is flattened towards its shoulder and folded over to the other side; with motion off it glides */
+.life.fly{opacity:.92;--b:6.4s}.life.fly+.life.fly{--b:7.8s}.bird{animation:lift var(--b) ease-in-out var(--d) infinite}.bird>div{position:relative}.life.swim.r .bird>div{transform:scaleX(-1)}
+.life.fly .bird svg{transform:none}.life.fly .bird .wing{--k:0deg;position:absolute;left:0;top:0;transform-origin:46% 55%;transform:scaleY(.8) skewX(calc(var(--k) - 10deg));animation:beat var(--b) ease-in-out var(--d) infinite}.life.fly .bird .far{--k:30deg}   /* the far wing leans forward, or the near one would hide it */
+@keyframes beat{0%,52%,100%{transform:scaleY(.8) skewX(calc(var(--k) - 10deg))}5%,21%,37%{transform:scaleY(1) skewX(var(--k))}13%,29%,45%{transform:scaleY(-.62) skewX(calc(var(--k)*-.4 + 8deg))}76%{transform:scaleY(.68) skewX(calc(var(--k) - 12deg))}}@keyframes lift{0%,100%{transform:translateY(4px)}48%{transform:translateY(-4px)}}
 .life.rock svg{animation:rock var(--t) ease-in-out var(--d) infinite alternate}@keyframes rock{from{transform:translateY(2px) rotate(-5deg)}to{transform:translateY(-4px) rotate(5deg)}}
 .life g,.life path,.life circle,.bossart g{transform-box:fill-box}
 .blade{transform-origin:50% 100%;animation:blade 3.4s ease-in-out infinite alternate}@keyframes blade{from{transform:skewX(-9deg)}to{transform:skewX(9deg)}}

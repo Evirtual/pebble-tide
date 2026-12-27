@@ -286,13 +286,13 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       ok(n > 100, 'looked at ' + n); }
   });
   await t('what crosses the map points the way it goes, starts and ends out of sight, and in space nothing bobs or swells', async () => {
-    const nose = { gull: 0, school: -1, blues: -1, turtle: -1, whale: -1, comet: -1, ferry: 1, ufo: 0, satellite: 0, boulders: 0 };   // drawn facing left, right, or the same on both sides
+    const nose = { gull: -1, school: -1, blues: -1, turtle: -1, whale: -1, comet: -1, ferry: 1, ufo: 0, satellite: 0, boulders: 0 };   // drawn facing left, right, or the same on both sides
     for (const from of [1, 21]) {
       await open(412, 883, st({ best: won(20), through: true }), false); P().goMap(from); await sleep(60); let n = 0;
       for (const e of qa('#map .life.swim')) {
         const a = e.getAnimations()[0], T = a?.effect.getTiming(), name = e.dataset.a; if (!a && W.matchMedia('(prefers-reduced-motion: reduce)').matches) continue; ok(a, name + ' moves'); a.pause();
         const at = f => { a.currentTime = T.delay + T.duration * (1 + f); return rect(e); }, A = at(0), M = at(.1), N = at(.2), B = at(.9999), dx = N.left - M.left, w = W.innerWidth + 1, out = r => r.right <= 1 || r.left >= w - 2;
-        ok(name in nose, 'which way does this face: ' + name); const mirrored = new W.DOMMatrix(css(e.querySelector('svg')).transform).a < 0, face = nose[name] * (mirrored ? -1 : 1);
+        ok(name in nose, 'which way does this face: ' + name); const mirrored = new W.DOMMatrix(css(e.querySelector('.bird > div, svg')).transform).a < 0, face = nose[name] * (mirrored ? -1 : 1);
         ok(!face || face === Math.sign(dx), name + ' goes backwards'); ok(out(A) && out(B), name + ' appears or ends in sight'); if (name === 'comet') ok(Math.abs((N.top - M.top) / dx + .2) < .03, 'a comet goes along its tail'); n++;
       }
       for (const z of qa('.zone')) for (const e of z.querySelectorAll('.life.swim:not(.comet,.glide)')) for (const st of z.querySelectorAll('.lvl .st')) { const y = e.offsetTop, r = rect(st), top = r.top - rect(z).top; ok(y + e.offsetHeight <= top || y >= top + r.height, e.dataset.a + ' swims behind the stars of ' + st.parentElement.dataset.id); }
@@ -373,6 +373,9 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     const x = () => qa('.life.fly').map(e => rect(e).left), a = x(); eq(a.length, 2, 'gulls'); await sleep(300); const b = x();
     ok(Math.abs(b[0] - a[0]) > 1 && Math.abs(b[1] - a[1]) > 1, 'both move'); ok((b[0] - a[0]) * (b[1] - a[1]) < 0 || Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) > 200, 'opposite ways');
     ok(W.CSS.supports('left:var(--x)') && qa('.life.fly').every(e => /%/.test(e.style.getPropertyValue('--x'))), 'each has a place to rest');
+    for (const e of qa('.life.fly')) { const w = [...e.querySelectorAll('.wing')], r = rect(e); eq(w.length, 2, 'two wings'); ok(r.width >= 34, 'large enough to be a bird');
+      for (const o of e.closest('.zone').querySelectorAll('h2, .zone > p, .lvl .stone')) { const q = rect(o); if (q.height) ok(r.top - 5 >= q.bottom || r.bottom + 5 <= q.top, 'a gull flies through ' + o.textContent); }
+      for (const v of w) { const a = v.getAnimations()[0]; if (!a) continue; a.pause(); const T = a.effect.getTiming(), at = f => { a.currentTime = T.delay + T.duration * (9 + f); return new W.DOMMatrix(css(v).transform).d; }; ok(at(.05) > .9 && at(.13) < -.5, 'the wing beats up and down'); ok(Math.abs(at(.6) - at(.9)) < .2 && at(.6) > .5, 'then it glides'); } }
   });
   await t('the menu fills an upright phone, and is a panel in the middle on wider screens', async () => {
     for (const [w, h] of [[280, 653], [412, 883], [600, 960]]) { await open(w, h); await click($('menuBtn')); const r = q('.drawer').getBoundingClientRect(); eq([r.left, r.top, r.width, r.height].map(Math.round).join(), [0, 0, w, h].join(), w + ' wide'); eq(css(q('.drawer')).borderRadius, '0px', w + ' corners'); await click($('menuClose')); ok(!$('menu').open, w + ' the X closes it'); }
