@@ -142,7 +142,7 @@ function dress(w) {   // the pieces, the words and Nook's clothes of a world
 }
 function drawSky() { $('sky').innerHTML = world ? Ocean.own(Ocean.art.nebula) + Ocean.art.stars : ''; $('sky').querySelectorAll('svg').forEach(s => s.setAttribute('preserveAspectRatio', 'xMidYMid slice')); }
 function look(a) { document.body.classList.remove('done'); dress(AREAS[a].world); document.documentElement.dataset.area = a; tintTop(''); bar(topColour()); }
-function tintTop(c) { const b = document.body, t = document.querySelector('.top'); b.classList.toggle('tinted', !!c); if (c) { b.style.setProperty('--scroll', c); t.style.setProperty('--top', c); } else { b.style.removeProperty('--scroll'); t.style.removeProperty('--top'); } }
+function tintTop(c, low = c) { const b = document.body, t = document.querySelector('.top'); b.classList.toggle('tinted', !!c); if (c) { b.style.setProperty('--scroll', c); t.style.setProperty('--top', c); t.style.setProperty('--low', low); } else { b.style.removeProperty('--scroll'); t.style.removeProperty('--top'); t.style.removeProperty('--low'); } }
 function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitText($('tTitle'), 9); }
 function fitText(e, min) { e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && f > min) e.style.fontSize = (f -= .5) + 'px'; }
 
@@ -211,12 +211,13 @@ async function travel() {
   if (!w.hidden) { bar('#1a0b4e'); await w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450 }).finished; w.hidden = true; w.getAnimations().forEach(a => a.cancel()); if (screen === 'map' && $('cel').hidden) tint(); }
 }
 // a world is one picture behind all its places, and the bar at the top takes its colour from where you are in it
-let depth = [];
+let depth = [], head = 0;   // head: how high the bar at the top is
 function paintSea() {
   const zs = [...document.querySelectorAll('.zone')]; if (!zs.length || !zs[0].offsetHeight) return;
-  $('app').style.setProperty('--hd', document.querySelector('.top').offsetHeight + 'px');
+  head = document.querySelector('.top').offsetHeight; $('app').style.setProperty('--hd', head + 'px');
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-  depth = Ocean.DEPTH[world].map(([z, q, c, t]) => [z || q ? zs[z].offsetTop + zs[z].offsetHeight * q : 0, c, rgb(t)]);
+  depth = Ocean.DEPTH[world].map(([z, q, c, t]) => [q === 'head' ? head : z || q ? zs[z].offsetTop + zs[z].offsetHeight * q : 0, c, rgb(t)]);
+  if (depth[2][0] < head + 45) depth[2][0] = head + 45;   // a high bar, under a camera hole: the next colour keeps its distance
   document.body.classList.toggle('covered', $('mapIn').offsetHeight >= $('map').clientHeight);   // space is short: on a very tall window the page shows below it
   $('mapIn').style.background = `linear-gradient(${depth.map(([y, c]) => `${c} ${y.toFixed(1)}px`).join(',')})`;
 }
@@ -250,7 +251,8 @@ function tint() {   // scrolling down the map goes from the sunset into the deep
   // some 200 ms on a phone. Nothing on the map needs it, the water is painted by paintSea and the header coloured below
   const under = document.querySelector('.top').getBoundingClientRect().bottom;   // a sign fades away whole, it is never cut by the header
   [...document.querySelectorAll('.zone h2,.zone h2+p,.zone .zst')].map(e => [e, String(+Math.max(0, Math.min(1, (e.getBoundingClientRect().top - under - 4) / 26)).toFixed(2))]).forEach(([e, o]) => { if (e.style.opacity !== o) e.style.opacity = o; });   // all measured first, then only what changed is written
-  if (depth.length) { const c = barAt($('map').scrollTop + 20); tintTop(c); if ($('cel').hidden && !document.querySelector('dialog[open]')) bar(c); }
+  if (depth.length) { const y = Math.max(0, $('map').scrollTop), c = barAt(y); tintTop(c, barAt(y + head));   // its upper and its lower edge each take the colour of the sky at their own height
+    if ($('cel').hidden && !document.querySelector('dialog[open]')) bar(c); }
 }
 $('map').addEventListener('scroll', tint, { passive: true });
 

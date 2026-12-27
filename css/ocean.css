@@ -2,7 +2,7 @@
 /* It fills the whole window, under the bar at the top too. The water behind it is one picture, painted by paintSea in app.js */
 #map{position:absolute;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw}
 #mapIn{padding:var(--hd,64px) 0 0}
-.top{position:relative}.top::before{content:"";position:absolute;z-index:-1;top:0;bottom:-28px;left:50%;width:100vw;margin-left:-50vw;pointer-events:none;background:linear-gradient(var(--top) calc(100% - 28px),color-mix(in srgb,var(--top) 55%,transparent) calc(100% - 14px),transparent)}   /* solid behind the title, so nothing on the map shows through it */
+.top{position:relative}.top::before{content:"";position:absolute;z-index:-1;top:0;bottom:-28px;left:50%;width:100vw;margin-left:-50vw;pointer-events:none;background:linear-gradient(var(--top),var(--low,var(--top)) calc(100% - 28px),color-mix(in srgb,var(--low,var(--top)) 55%,transparent) calc(100% - 14px),transparent)}   /* solid behind the title, so nothing on the map shows through it */
 #app#app.inlevel .top::before{content:none}   /* only the map scrolls under the header; in a level the shade would cover the top of the panel */
 .zone{padding:34px 0 0;overflow-x:clip;isolation:isolate}.zone+.zone{padding-top:96px}   /* the banks at the end of a water hang down into the next, which is painted over them */
 .zone h2,.zone>p,.trail{position:relative;z-index:2}
@@ -40,10 +40,10 @@
 /* on the horizon: the hull rocks behind a strip of water that stays level */
 .life.afloat{transform:translate(-50%,-83%)}.life.afloat::after{content:"";position:absolute;left:-14%;right:-14%;top:83%;height:15px;border-top:2px solid #e4fbff;background:linear-gradient(#46a9b8,#45a7b6);-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
 .life.drift{opacity:.8}.life.drift svg{animation:driftj var(--t) ease-in-out var(--d) infinite alternate}@keyframes driftj{from{transform:translate(-8px,26px) rotate(-5deg)}to{transform:translate(10px,-30px) rotate(6deg)}}
-/* a gull: three slow beats that lift it, then it glides on still wings and sinks a little. A wing is flattened towards its shoulder and folded over to the other side; with motion off it glides */
+/* a gull: three slow beats that lift it, then it glides on wings held out and a little up, and sinks a little. It is quick where the wings lie flat, there it looks least like a bird. A wing is flattened towards its shoulder and folded over to the other side; with motion off it glides */
 .life.fly{opacity:.92;--b:6.4s}.life.fly+.life.fly{--b:7.8s}.bird{animation:lift var(--b) ease-in-out var(--d) infinite}.bird>div{position:relative}.life.swim.r .bird>div{transform:scaleX(-1)}
-.life.fly .bird svg{transform:none}.life.fly .bird .wing{--k:0deg;position:absolute;left:0;top:0;transform-origin:46% 55%;transform:scaleY(.8) skewX(calc(var(--k) - 10deg));animation:beat var(--b) ease-in-out var(--d) infinite}.life.fly .bird .far{--k:30deg}   /* the far wing leans forward, or the near one would hide it */
-@keyframes beat{0%,52%,100%{transform:scaleY(.8) skewX(calc(var(--k) - 10deg))}5%,21%,37%{transform:scaleY(1) skewX(var(--k))}13%,29%,45%{transform:scaleY(-.62) skewX(calc(var(--k)*-.4 + 8deg))}76%{transform:scaleY(.68) skewX(calc(var(--k) - 12deg))}}@keyframes lift{0%,100%{transform:translateY(4px)}48%{transform:translateY(-4px)}}
+.life.fly .bird svg{transform:none}.life.fly .bird .wing{--k:12deg;--q:0deg;position:absolute;left:0;top:0;transform-origin:46% 55%;transform:scale(1.2,1.05) skewX(calc(var(--k) + 4deg));animation:beat var(--b) ease-in-out var(--d) infinite}.life.fly .bird .far{--k:44deg;--q:46deg}   /* the far wing leans forward, or the near one would hide it */
+@keyframes beat{0%,54%,100%{transform:scale(1.2,1.05) skewX(calc(var(--k) + 4deg))}4%,17%,21%,34%,38%{transform:scale(1.2,1.2) skewX(var(--k))}8.5%,12.5%,25.5%,29.5%,42.5%,46.5%{transform:scale(1.2,-.92) skewX(var(--q))}76%{transform:scale(1.2,.92) skewX(calc(var(--k) + 8deg))}}@keyframes lift{0%,100%{transform:translateY(4px)}48%{transform:translateY(-4px)}}
 .life.rock svg{animation:rock var(--t) ease-in-out var(--d) infinite alternate}@keyframes rock{from{transform:translateY(2px) rotate(-5deg)}to{transform:translateY(-4px) rotate(5deg)}}
 .life g,.life path,.life circle,.bossart g{transform-box:fill-box}
 .blade{transform-origin:50% 100%;animation:blade 3.4s ease-in-out infinite alternate}@keyframes blade{from{transform:skewX(-9deg)}to{transform:skewX(9deg)}}
