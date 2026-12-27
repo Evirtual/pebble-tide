@@ -98,12 +98,16 @@
 @media (prefers-reduced-motion:reduce){.life.swim{left:16%}.life.swim.r{right:16%}.life.fly,.life.fly.r{left:var(--x);right:auto;transform:translateX(-50%)}.bub{opacity:.4;bottom:30%}}
 
 /* ---------- the gate, and space behind it ---------- */
-#gate,#gate2{position:relative;z-index:2;display:block;width:190px;margin:0 auto}#gate svg,#gate2 svg{display:block;width:100%;overflow:visible}#gate.open{filter:drop-shadow(0 0 22px #a877ee)}
+#gate,#gate2{position:relative;z-index:2;display:block;width:190px;margin:0 auto}#gate svg,#gate2 svg{display:block;width:100%;overflow:visible}#gate.open svg+svg,#gate.open i+svg{position:absolute;left:0;top:0}#gate.open i{position:absolute;left:41.9%;top:46.4%;width:16.2%;aspect-ratio:1;border-radius:50%;background:#fff}
+/* the light around the open gate is a still picture behind it. As a filter it was worked out anew for every frame of the swirl, a third of all the graphics work on a phone */
+#gate.open::before{content:"";position:absolute;z-index:-1;inset:-18% -14% -14%;background:radial-gradient(closest-side at 50% 52%,#a877eed0 56%,#a877ee88 68%,#a877ee40 80%,#a877ee14 91%,#a877ee00)}
 .zone>#gate:first-child{width:112px;margin:0 auto 20px}
-.whirl{transform-box:view-box;transform-origin:50% 55.7%;animation:whirl 7s linear infinite}@keyframes whirl{to{transform:rotate(360deg)}}
+.whirl{transform-origin:50% 55.7%;animation:whirl 7s linear infinite}@keyframes whirl{to{transform:rotate(360deg)}}
 #warp{position:fixed;inset:0;z-index:25;overflow:hidden;background:#1a0b4e}/* the swirl is only as large as it must be to fill the screen while it turns: 142 of the long side, 112 on a long narrow screen */
 #warp i{--w:142vmax;position:absolute;left:50%;top:50%;width:var(--w);height:var(--w);margin:calc(var(--w)/-2);background:radial-gradient(circle,#fff 0 4.24vmax,#c78bff 12.73vmax,transparent 59.4vmax),repeating-conic-gradient(#7a4df0 0 9deg,#1a0b4e 22deg 36deg,#7a4df0 45deg);-webkit-mask:linear-gradient(transparent calc(50% - 36vmax),#000 calc(50% - 8vmax));mask:linear-gradient(transparent calc(50% - 36vmax),#000 calc(50% - 8vmax));animation:whirl0 1.6s linear infinite}@media (max-aspect-ratio:1/2),(min-aspect-ratio:2/1){#warp i{--w:112vmax}}@keyframes whirl0{to{transform:rotate(360deg)}}
 #sky{position:absolute;inset:0;overflow:hidden}#sky svg{position:absolute;inset:0;width:100%;height:100%}#sky svg:first-child{height:60%;opacity:.7;overflow:visible}
+/* lamps on the things in space switch on and off, as beacons do. Fading, they had their whole picture drawn again for every frame */
+.life .glow{animation:lamp 2.6s step-end infinite}@keyframes lamp{0%{opacity:1}30%{opacity:.35}}
 .life.turned svg{transform:scaleX(-1) rotate(24deg)}
 /* a launch pad: the pad with its lights stands still, the shuttle on it is a picture of its own that comes and goes */
 .pad{z-index:1}.pad i{position:absolute;inset:-3%}.pad img{position:absolute;inset:0;display:block;width:100%;height:100%}.pad .ship{inset:9%;width:82%;height:82%}
