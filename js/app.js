@@ -159,8 +159,8 @@ const seen = new IntersectionObserver(l => l.forEach(e => e.target.classList.tog
 // While the map scrolls, the moving parts inside its pictures hold still, so the phone only has to slide the page
 let scrollT = 0; $('map').addEventListener('scroll', () => { $('map').classList.add('scrolling'); clearTimeout(scrollT); scrollT = setTimeout(() => { $('map').classList.remove('scrolling'); tint(); }, 250); }, { passive: true });
 const near = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('far', !e.isIntersecting)), { rootMargin: '120px 0px' });
-function drawMap() {
-  const here = LEVELS.filter(l => AREAS[l.area].world === world), now = current(), stand = worldOf(now) === world ? now : here.at(-1).id, box = $('mapIn'); seen.disconnect(); near.disconnect(); box.replaceChildren();
+function drawMap(came) {   // came: where Nook has just arrived through the gate; otherwise he stands at the level that is next
+  const here = LEVELS.filter(l => AREAS[l.area].world === world), now = current(), stand = came || (worldOf(now) === world ? now : here.at(-1).id), box = $('mapIn'); seen.disconnect(); near.disconnect(); box.replaceChildren();
   AREAS.forEach((a, n) => {
     if (a.world !== world) return;
     const lv = LEVELS.filter(l => l.area === n), got = lv.reduce((t, l) => t + (S.best[l.id]?.stars || 0), 0);
@@ -194,14 +194,16 @@ function drawMap() {
 function gateButton() {
   const b = document.createElement('button'); b.id = 'gate'; b.className = 'open'; b.innerHTML = Ocean.gate();
   b.setAttribute('aria-label', world ? 'Gate back to the sea' : 'Gate to space');
-  b.onclick = () => { SND.tap(); travel(); };
+  b.onclick = () => { if (away) return; SND.tap(); travel(); };
   return b;
 }
 // Through the gate: it pulls Nook in, its light fills the window, and the other world's map is behind it
 let away = false;
+let landed = -1e9;   // when he came through: the second half of a quick double tap is not a tap on what lies there now
+$('map').addEventListener('click', e => { if (performance.now() - landed < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
 async function travel() {
   if (away || screen !== 'map') return; away = true;
-  const to = world ? 104 : worldOf(current()) ? current() : LEVELS.find(l => AREAS[l.area].world).id, g = $('gate'), mine = epoch, w = $('warp');
+  const to = world ? 104 : LEVELS.find(l => AREAS[l.area].world).id, g = $('gate'), mine = epoch, w = $('warp');
   S.through = true; SND.gate();
   if (!calm()) {
     const m = $('map'), r0 = g.getBoundingClientRect(); m.scrollBy({ top: r0.top + r0.height / 2 - innerHeight * .5, behavior: 'smooth' }); await sleep(420);
@@ -210,7 +212,7 @@ async function travel() {
     if (mine === epoch) { w.hidden = false; bar('#1a0b4e'); await w.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${x}px ${y}px)` }], { duration: 520, easing: 'ease-in', fill: 'forwards' }).finished; await sleep(260); }
   }
   away = false; if (mine !== epoch) { w.hidden = true; return; }
-  goMap(to);
+  goMap(to, true); landed = performance.now();
   if (!w.hidden) { bar('#1a0b4e'); await w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450 }).finished; w.hidden = true; w.getAnimations().forEach(a => a.cancel()); if (screen === 'map' && $('cel').hidden) tint(); }
 }
 // a world is one picture behind all its places, and the bar at the top takes its colour from where you are in it
@@ -281,15 +283,19 @@ function walkOn(id) {
   const m = $('map'), y = m.scrollTop, mine = epoch, off = d.getBoundingClientRect().bottom + 40 - innerHeight; if (off > 0) setTimeout(() => { if (mine === epoch && Math.abs(m.scrollTop - y) < 2) m.scrollBy({ top: off + m.clientHeight * .3, behavior: 'smooth' }); }, 1000);
   return d.animate(pts.map((p, i) => ({ transform: `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`, offset: at[i] / far })), { duration: 1300, delay: 900, easing: 'ease-in-out', fill: 'backwards' }).finished.catch(() => {});
 }
-function goMap(at) {
+function goMap(at, came = false) {   // came: through the gate, so the map stands where that way ends and not where the player is up to
   at ||= worldOf(current()) && !S.through ? 104 : current();   // the first time to space goes through the gate
   epoch++; screen = 'map'; busy = false; $('app').classList.remove('inlevel'); $('play').classList.remove('moving'); $('sky').classList.remove('still'); stopNudge();
   if (S.game?.over) S.game = null;   // left while a finished level was still playing out: its result is saved already, there is nothing to carry on
   $('play').hidden = true; $('map').hidden = false; $('sky').hidden = true; $('backBtn').hidden = $('rulesBtn').hidden = true;
   look(area(at)); title('PEBBLE TIDE');   // the stars are counted place by place on the map, and in all under Stats
-  drawMap(); paintSea();
+  drawMap(came && at); paintSea();
   const b = document.querySelector(`.lvl[data-id="${at}"]`);
   if (b) $('map').scrollTop += b.getBoundingClientRect().top - $('map').getBoundingClientRect().top - $('map').clientHeight * .42;
+  if (came) {   // in space the gate, the name and the first level, from the top; in the sea its last opponent and the gate. On a low screen the end of the way counts most
+    const m = $('map'), top = m.getBoundingClientRect().top, low = (world ? b.querySelector('.stone') : $('gate')).getBoundingClientRect().bottom - top + Math.min(124, innerHeight * .2) * .7 - m.clientHeight;   // clear of the shade at the bottom
+    if (world) m.scrollTop = Math.max(0, Math.min(low + m.scrollTop, document.querySelector('.zone h2').getBoundingClientRect().top - top + m.scrollTop - head - 34)); else if (low > 0) m.scrollTop += low;
+  }
   const n = won; won = -1; opening = null;
   if (n >= 0 && openAfter(n)) {
     const e = document.querySelector(`.zone[data-z="${n}"] .trail`);
