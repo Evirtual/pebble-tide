@@ -188,17 +188,17 @@
 .puller{transform-origin:50% 96%;transition:transform .28s ease-out}.puller img{transform-origin:50% 96%;animation:sway 2.3s ease-in-out infinite alternate}.puller.cr img{animation-duration:1.7s;animation-delay:-.9s}@keyframes sway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
 [data-pull="n"] .nk{transform:translateX(-3%) rotate(-11deg)}[data-pull="n"] .cr{transform:translateX(-5%) rotate(-13deg)}[data-pull="c"] .cr{transform:rotate(12deg)}[data-pull="c"] .nk{transform:translateX(4%) rotate(8deg)}
 .dust{opacity:0;transition:opacity .2s}[data-pull="n"] .dust{opacity:1}
-.prize{opacity:0;transform:scale(.7);transform-origin:50% 100%;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}[data-pull="w"] .prize{opacity:1;transform:none}[data-pull="w"] .ropes{opacity:0}[data-pull="w"] .cr{transform:translate(-2%,8%) rotate(-24deg) scale(.94)}[data-pull="w"] .nk{transform:translateX(-4%)}
-/* a storey that is not laid yet is only its dashed place */
-.sto,.crown{opacity:0}.sto.on,.crown.on{opacity:1}.crown{transform:scale(1,.2);transform-origin:50% 100%;transition:transform .4s .3s cubic-bezier(.3,1.7,.5,1),opacity .1s .3s}.crown.on{transform:none}
-.sea{transform-origin:55% 97%;transition:transform .6s cubic-bezier(.4,.1,.3,1),opacity .4s}.sea.off{opacity:0}.sea img{transform-origin:55% 97%;animation:swell 2.1s ease-in-out infinite alternate}@keyframes swell{from{transform:translateX(-2%)}to{transform:translateX(3%) scale(1.02,1.05)}}
-.needs{border-radius:50%;background:#123a55;box-shadow:0 0 0 2.5px #fff}.needs img{transform:scale(.78)}.needs.ok{box-shadow:0 0 0 2.5px #8ff0b8}
-.needs.aim{box-shadow:0 0 0 2.5px #ff9a86,0 0 9px 3px #ff6a5a90}
-.needs.call{animation:call .5s ease-in-out 2}@keyframes call{50%{transform:scale(1.35)}}
+.prize{opacity:0;transform:scale(.7);transform-origin:50% 100%;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}[data-pull="w"] .prize{opacity:1;transform:none}[data-pull="w"] .ropes{opacity:0}[data-pull="w"] .cr{transform:translate(0,4%)}[data-pull="w"] .nk{transform:translateX(-4%)}
+/* the castle: a part that does not stand yet is only its dashed place, and the next one of each kind is bright and shows the line that builds it */
+.scene.build{transform:scale(var(--low,1));transform-origin:50% 92%}
+.plot img{opacity:0}.plot .p-due,.plot.nx .p-next,.plot.nx .p-by,.plot.on .p-is{opacity:1}.plot.no img,.plot.nx .p-due,.plot.on .p-due{opacity:0}.plot .p-is{transform-origin:50% 100%}.scene .plot .p-by{left:-8%;top:-22%;width:100%;height:92%}
+.plot.call .p-next{animation:call .5s ease-in-out 2}@keyframes call{50%{transform:scale(1.12)}}
+#recipe{grid-area:1/1/2/4;z-index:3;display:flex;justify-content:space-between;align-items:center;height:26px;padding:0 2px}#recipe[hidden]{display:none}#recipe span{display:flex;align-items:center;gap:4px}#recipe img{height:20px;width:auto}#recipe img.wide{height:13px}#recipe b{font:400 17px/1 Bungee;min-width:13px;text-align:left}#recipe .ok{color:#8ff0b8}#boss[data-on="build"] .bchip{display:none}
+#goals.alone .goal img{width:auto}#goals.alone .goal span:empty{display:none}
+/* the crab has lost: it sits on the sand and lets out a breath now and then */
+.puff{opacity:0}[data-pull="w"] .puff{animation:puff 2.7s .5s ease-out infinite both}@keyframes puff{0%{opacity:0;transform:translate(30%,20%) scale(.3)}25%{opacity:.9}60%,100%{opacity:0;transform:translate(-45%,-70%) scale(1.1)}}
 #play.moving .scene img,#play[hidden] .scene img{animation-play-state:paused}
-#boss[data-on="tug"] #hp i,#boss[data-on="build"] #hp i{background:linear-gradient(#ffe9a0,#e8a93c);transform:scaleX(var(--full,0))}
-#boss[data-on="build"] #hp{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:none;box-shadow:none;border-radius:0}#boss[data-on="build"] #hp i{position:static;border-radius:8px}#boss[data-on="build"] #hp i{background:linear-gradient(90deg,#ffd257 calc(var(--full,0)*100%),#0006 0);box-shadow:inset 0 0 0 1px #ffffff40;transform:none}
-#goals.three{gap:clamp(3px,1.6vw,10px)}#goals.three .goal{gap:3px}
+#boss:not([data-on="boss"]) #hp i{background:linear-gradient(#ffe9a0,#e8a93c);transform:scaleX(var(--full,0))}
 #board>.nothing{z-index:6;pointer-events:none}.nothing img{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 3px #0009)}
 
 /* ---------- the stops on the map: every stone is a circle, the ones without a number are larger and carry a picture ---------- */

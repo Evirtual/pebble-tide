@@ -291,7 +291,7 @@ test('a nova counts once when it is set off, not again when it bursts the second
 });
 
 // the tug of war and the castle, both played beside the board
-const walk = (id, seed, pick, see) => { const lv = byId(id), st = E.start(lv, seed); let n = 0; while (!st.over) { const l = E.moves(st), was = structuredClone(st), m = pick(l, n++), r = E.swap(st, lv, m.a, m.b); assert.ok(r.ok); see?.(was, st, r); } return st; };
+const walk = (id, seed, pick, see) => { const lv = byId(id), st = E.start(lv, seed); let n = 0; while (!st.over) { const l = E.moves(st), was = structuredClone(st), m = pick(l, n++), r = E.swap(st, lv, m.a, m.b); r.m = m; assert.ok(r.ok); see?.(was, st, r); } return st; };
 const any = seed => (l, n) => l[(seed * 7 + n * 13) % l.length], clears = r => r.steps.filter(s => s.t === 'clear'), kinds = s => { const n = [0, 0, 0, 0, 0, 0]; s.gone.forEach(g => { if (g.k >= 0) n[g.k]++; }); return n; };
 test('tug of war: every clearing pulls by its size, and the crab pulls back on time, never past the start', () => {
   const lv = byId(202); let back = 0, short = 0, sizes = new Set(), won = 0;
@@ -303,41 +303,39 @@ test('tug of war: every clearing pulls by its size, and the crab pulls back on t
   });
   assert.ok(back > 100 && short > 5 && won > 5 && sizes.size === 3 + sizes.has(0), [back, short, won, [...sizes]].join());
 });
-test('the castle: your own line lays one storey on the tower of its kind, what falls into place none; the wave takes from the tower it was heading for', () => {
-  const lv = byId(10), Q = lv.build; let laid = 0, two = 0, idle = 0, fell = 0, took = 0, none = 0;
-  for (let seed = 1; seed <= 120; seed++) walk(10, seed, seed % 2 ? any(seed) : l => l.sort((a, b) => b.v - a.v)[0], (was, st, r) => {
-    const up = [...was.build.up], all = clears(r); assert.ok(all.slice(1).every(s => !s.lay));
-    const n = kinds(all[0]), lay = Q.kinds.flatMap((k, i) => n[k] >= 3 && up[i] < Q.storeys ? [i] : []); assert.deepEqual(all[0].lay, lay); lay.forEach(i => up[i]++); laid += lay.length; two += lay.length > 1; idle += !lay.length;
-    fell += all.slice(1).some(s => Q.kinds.some((k, i) => kinds(s)[k] >= 3 && up[i] < Q.storeys));
-    const w = r.steps.filter(s => s.t === 'wave'), due = !st.over && was.build.wait === 1; assert.equal(w.length, +due);
-    if (due) { const i = was.build.aim, s = w[0]; assert.equal(s.i, i, 'the one it was seen heading for'); const by = up[i] >= Q.storeys ? 0 : Math.min(up[i], Q.back); assert.equal(s.by, by); up[i] -= by; by ? took++ : none++; const open = up.filter(v => v < Q.storeys); assert.equal(up[st.build.aim], Math.max(...open), 'next the tallest one that is not finished'); assert.equal(st.build.wait, Q.every); }
-    else if (!st.over) { assert.equal(st.build.aim, was.build.aim, 'it does not change its mind'); assert.equal(st.build.wait, was.build.wait - 1); }
-    assert.deepEqual(st.build.up, up); assert.equal(st.over, up.every(v => v >= Q.storeys) ? 'won' : st.moves ? '' : 'lost'); assert.ok(full(st));
+// what one clearing is worth, told from the pieces alone: 0 wall, 1 tower, 2 gate, 3 flag
+const shapeOf = (s, pair) => { if (pair) return [2]; const own = s.made.filter(m => m.from).map(m => 'po'.includes(m.s) ? 2 : 1); if (s.gone.some(g => g.s && g.s !== 'O') || s.fx.some(f => f.f && f.f !== 'rip') || s.made.some(m => m.s === 'O')) own.push(3); return own.length ? own : [0]; };
+test('the castle: the shape of your own line says which part is built, a full part turns into the next smaller one, and what falls into place builds nothing', () => {
+  const lv = byId(10), of = lv.build; const built = [0, 0, 0, 0], instead = new Set(); let two = 0, idle = 0, fell = 0, won = 0;
+  for (let seed = 1; seed <= 160; seed++) walk(10, seed, seed % 2 ? any(seed) : l => l.sort((a, b) => b.v - a.v)[0], (was, st, r) => {
+    const has = [...was.build.has], all = clears(r), first = all.find(s => s.gone.length + s.made.length); assert.ok(all.every(s => s === first || !s.lay));
+    const m = r.m, pair = !!(was.c[m.a].p.s && was.c[m.b].p.s), want = shapeOf(first, pair).flatMap(k => { const by = k; if (k === 3 && !(has[3] < of[3] && has[3] < has[1])) k = 0; if (k !== 3) while (k >= 0 && has[k] >= of[k]) k--; if (k < 0) return []; if (k !== by) instead.add(by + '>' + k); built[k]++; return [{ p: k, n: has[k]++, by }]; });
+    assert.deepEqual(first.lay, want); two += want.length > 1; idle += !want.length; fell += all.length > 1; assert.deepEqual(st.build.has, has, 'and nothing is ever taken away'); assert.ok(has[3] <= has[1], 'no flag without a tower');
+    assert.equal(st.over, has.every((n, i) => n === of[i]) ? 'won' : st.moves ? '' : 'lost'); won += st.over === 'won'; assert.ok(full(st)); assert.equal(st.c.filter(c => c.sand || c.rock || c.net).length, 0, 'nothing but pieces on the board');
   });
-  assert.ok(laid > 500 && two > 3 && idle > 100 && fell > 50 && took > 100 && none > 20, [laid, two, idle, fell, took, none].join());
+  assert.ok(built.every(n => n > 40) && two > 30 && idle > 30 && fell > 200 && won > 40 && instead.has('2>1') && instead.has('3>0') && instead.has('1>0'), JSON.stringify([built, two, idle, fell, won, [...instead]]));
 });
-test('beside the board: the last move ends it without the crab or the wave, and what is left is what the card says', () => {
+test('beside the board: the last move ends it without the crab, and what is left is what the card says', () => {
   for (const id of [202, 10]) {
-    const lv = byId(id), st = E.start(lv, 3); st.moves = 1; if (st.tug) { st.tug.wait = 1; st.tug.at = 6; } else { st.build.wait = 1; st.build.up = [1, 1, 1]; }
-    const m = E.moves(st)[0], r = E.swap(st, lv, m.a, m.b); assert.equal(st.over, 'lost'); assert.ok(!r.steps.some(s => ['back', 'wave'].includes(s.t))); assert.deepEqual(E.left(st, lv).map(g => g.left), st.tug ? [lv.tug.steps - st.tug.at] : st.build.up.map(n => lv.build.storeys - n)); assert.equal(E.met(st, lv), false);
+    const lv = byId(id), st = E.start(lv, 3); st.moves = 1; if (st.tug) { st.tug.wait = 1; st.tug.at = 6; } else st.build.has = [2, 1, 0, 0];
+    const m = E.moves(st)[0], r = E.swap(st, lv, m.a, m.b); assert.equal(st.over, 'lost'); assert.ok(!r.steps.some(s => s.t === 'back')); const [g] = E.left(st, lv); assert.equal(g.left, st.tug ? lv.tug.steps - st.tug.at : 13 - st.build.has.reduce((a, n) => a + n, 0)); if (st.build) assert.deepEqual(g.parts, lv.build.map((n, i) => n - st.build.has[i])); assert.equal(E.met(st, lv), false);
   }
 });
 test('beside the board: the powers spend no move and no time, and Rip current pulls and builds like a line of your own', () => {
-  let built = 0, can = 0, pulled = 0;
+  let built = 0, pulled = 0;
   for (let seed = 1; seed <= 60; seed++) for (const id of [202, 10]) for (const p of ['swim', 'gold']) {
-    const lv = byId(id), st = E.start(lv, seed); st.charge[p] = E.POWER[p].need; const was = structuredClone(st), r = E.usePower(st, lv, p), q = st.tug || st.build, o = was.tug || was.build; assert.ok(r.ok); assert.equal(st.moves, was.moves); assert.equal(q.wait, o.wait); assert.ok(!r.steps.some(s => ['back', 'wave'].includes(s.t)));
+    const lv = byId(id), st = E.start(lv, seed); st.charge[p] = E.POWER[p].need; const was = structuredClone(st), r = E.usePower(st, lv, p), q = st.tug || st.build, o = was.tug || was.build; assert.ok(r.ok); assert.equal(st.moves, was.moves); assert.equal(q.wait, o.wait); assert.ok(!r.steps.some(s => s.t === 'back'));
     if (p === 'swim') { assert.deepEqual(q, o, 'bubbles do nothing until they are set off'); continue; }
     if (st.tug) { assert.ok(st.tug.at >= 3); pulled++; continue; }
-    const rows = [...Array(was.H).keys()].map(y => { const n = [0, 0, 0, 0, 0, 0]; for (let x = 0; x < was.W; x++) { const c = was.c[y * was.W + x]; if (c.p?.k >= 0) n[c.p.k]++; } return lv.build.kinds.some(k => n[k] >= 3); });
-    if (rows.some(Boolean)) { can++; assert.ok(st.build.up.some(n => n), 'it takes a row that builds when there is one'); } built += st.build.up.some(n => n);
+    assert.ok(st.build.has[0] === 1, 'a row is a piece of wall'); built++;
   }
-  assert.ok(can > 40 && built >= can && pulled === 60, [can, built, pulled].join());
+  assert.ok(built === 60 && pulled === 60, [built, pulled].join());
 });
 test('beside the board: the hint shows a move that builds when there is one, and the longest pull in the tug of war', () => {
   let n = 0;
   for (let seed = 1; seed <= 60; seed++) walk(10, seed, any(seed), was => {
-    const lv = byId(10), builds = q => { const s = structuredClone(was); [s.c[q.a].p, s.c[q.b].p] = [s.c[q.b].p, s.c[q.a].p]; const k = kinds({ gone: [...new Set(E.groups(s).flatMap(g => [...g.cells]))].map(i => ({ k: s.c[i].p.k })) }); return lv.build.kinds.some((d, i) => k[d] >= 3 && was.build.up[i] < lv.build.storeys); };
-    const l = E.moves(was).sort((a, b) => b.v - a.v), two = was.c[l[0].a].p.s && was.c[l[0].b].p.s || [was.c[l[0].a].p.s, was.c[l[0].b].p.s].includes('p'); if (!two && l.some(builds)) { n++; assert.ok(builds(l[0]), 'seed ' + seed); }
+    const lv = byId(10), worth = q => { const s = structuredClone(was), x = E.swap(s, lv, q.a, q.b).steps.find(s => s.lay); return x ? x.lay.length : 0; };
+    const l = E.moves(was).sort((a, b) => b.v - a.v); if (l.some(worth)) { n++; assert.ok(worth(l[0]), 'seed ' + seed); }
   });
   assert.ok(n > 300, n);
 });

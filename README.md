@@ -94,12 +94,13 @@ These two use the stage of the battles. The board has nothing on it but pieces.
 
 - Tug of War (id 202, `tug` in `js/levels.js`): three pieces pull the chest one step, four two, five or more three (`PULL` in `js/engine.js`), also when
   they fall into place. 24 steps win. Every 2 moves the crab pulls it 3 steps back, never past the start. 14 moves.
-- Castle Walls (id 10, `build`): three towers of four storeys, each from its own kind of piece. The first clearing of a move or a power lays one storey on
-  every tower it has three or more pieces for; what falls into place builds nothing. Every 3 moves the wave takes one storey from the tower it was
-  heading for (the tallest unfinished one when it was announced). A finished tower holds. 18 moves.
+- Castle Walls (id 10, `build`): 6 pieces of wall, 3 towers, a gate and 3 flags. The shape of what the player's own move clears builds: three in a row a
+  piece of wall, four in a row or a box a tower, five in a row, a crossing or two specials swapped the gate, a special that goes off a flag (on a tower
+  without one). A part that is full makes the next smaller one instead. What falls into place builds nothing, and nothing is taken away. 14 moves.
 
 Over 300 games each: in the tug of war the careful bot wins 99%, one that looks at six moves only 99%, random moves 33%, in about 6 moves. In the castle
-98%, 87% and 1%, in about 12 moves. `moves`, `steps`, `every`, `back` and `storeys` are the numbers to change; the stars follow from the scores.
+94%, 82% and 5%, in about 11 moves; one that only takes the biggest line wins 75%. `moves`, `steps`, `every`, `back` and the four numbers of `build` are the ones to change; the stars follow from the
+scores.
 
 The number on a stone is its place on the way, all stones counted. The mini, the medium stop and the guardians show a picture instead of theirs.
 The ids in `js/levels.js` are older than these numbers, and the saves use the ids.

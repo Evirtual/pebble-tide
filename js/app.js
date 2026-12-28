@@ -41,7 +41,7 @@ const starOf = (g, lv) => { const s = g.star, ok = s && g.c[s.at] && !g.c[s.at].
 // the chest and the towers, as saved; what cannot be right becomes what it is at the start
 const whole = (n, lo, hi, or) => Number.isInteger(n) && n >= lo && n <= hi ? n : or;
 const tugOf = (g, lv) => lv.tug && { at: whole(g.tug?.at, 0, lv.tug.steps - 1, 0), wait: whole(g.tug?.wait, 1, lv.tug.every, lv.tug.every), far: lv.tug.steps };
-const buildOf = (g, lv) => { const q = lv.build, up = q && q.kinds.map((_, i) => whole(g.build?.up?.[i], 0, q.storeys, 0)); return q && { up: up.every(n => n >= q.storeys) ? up.map(() => 0) : up, aim: whole(g.build?.aim, 0, up.length - 1, 0), wait: whole(g.build?.wait, 1, q.every, q.every), kinds: q.kinds, high: q.storeys }; };
+const buildOf = (g, lv) => { const of = lv.build, has = of && of.map((n, i) => whole(g.build?.has?.[i], 0, n, 0)); if (!of) return; has[3] = Math.min(has[3], has[1]); return { has: has.every((n, i) => n >= of[i]) ? of.map(() => 0) : has, of: [...of] }; };
 function validGame(g) {
   const lv = g && byId(g.lv);
   if (lv && g.got && !lv.boss !== !g.boss) return null;
@@ -134,7 +134,6 @@ const SND = {
   back: () => voice('back', t => { tone(t, 300, .4, { type: 'triangle', to: 110, vol: .12 }); for (const d of [0, .09, .2]) tone(t + d, 1250, .04, { type: 'square', vol: .025 }); wash(t + .05, .35, { from: 1000, to: 320, vol: .09, q: 2 }); }),
   storey: r => voice('storey', t => { tone(t, 120 + 24 * r, .13, { type: 'triangle', to: 78 + 18 * r, vol: .2 }); wash(t, .1, { from: 1500, to: 480, vol: .13 }); tone(t + .07, 523 + 110 * r, .16, { vol: .05 }); }),
   tower: () => voice('tower', t => [523, 659, 784, 1047].forEach((f, i) => tone(t + .06 + i * .08, f, i > 2 ? .5 : .2, { type: 'triangle', vol: .09 }))),
-  wave: () => voice('wave', t => { wash(t, .8, { from: 260, to: 2200, vol: .2 }); tone(t + .1, 130, .5, { to: 62, vol: .1 }); }),
   idle: () => voice('idle', t => { tone(t, 392, .12, { vol: .05, to: 370 }); tone(t + .11, 330, .16, { vol: .05, to: 311 }); }),
   win: () => voice('win', t => { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(t + i * .12, f, i === 6 ? .9 : .24, { type: 'triangle', vol: .11 })); [262, 330, 392].forEach(f => tone(t + .72, f, 1, { vol: .06 })); wash(t + .6, 1.2, { from: 300, to: 2600, vol: .1 }); }),
   star: n => voice('star', t => { tone(t, 880 * [1, 1.25, 1.5][n], .4, { type: 'triangle', vol: .1 }); tone(t, 1760 * [1, 1.25, 1.5][n], .3, { vol: .05 }); }),
@@ -187,7 +186,7 @@ function drawMap(came) {   // came: where Nook has just arrived through the gate
       const way = l.boss && world && best && l === here.at(-1);   // the last one in space has become the way on
       b.className = 'lvl' + (l.boss ? ' boss' : l.mini ? ' mini' : l.medium ? ' mid' : '') + (best ? ' won' : '') + (way ? ' hole' : '') + (ok ? '' : ' lock') + (l.id === now && ok && !best ? ' now' : ''); b.dataset.id = l.id;
       b.style.left = x + '%'; b.style.top = way ? Ocean.HOLE + 'px' : y - SIZE(l)[0] + 'px';
-      b.innerHTML = `<span class="stone"${l.boss && best && !way ? ' data-mood="sleep"' : ''}>${way ? Ocean.hole() : l.boss ? Ocean.boss(n) : l.tug ? `<img src="${Beside.chest(!!best)}" alt="">` : l.build ? `<img src="${Beside.castle()}" alt="">` : l.no}</span><span class="st">${best ? [1, 2, 3].map(q => `<img src="${Art.star(q <= best.stars)}" alt="">`).join('') : ''}</span>`;
+      b.innerHTML = `<span class="stone"${l.boss && best && !way ? ' data-mood="sleep"' : ''}>${way ? Ocean.hole() : l.boss ? Ocean.boss(n) : l.tug || l.build ? `<img src="${stake(l)}" alt="">` : l.no}</span><span class="st">${best ? [1, 2, 3].map(q => `<img src="${Art.star(q <= best.stars)}" alt="">`).join('') : ''}</span>`;
       b.setAttribute('aria-label', `${full(l)}${best ? `, ${plural(best.stars, 'star')}` : ok ? '' : ', not open yet'}${way ? '. The way to the next world. Nothing is behind it yet' : ''}`);
       b.onclick = () => { SND.tap(); ok ? askLevel(l.id) : lockedNote(l.id); };
       if (way) { const e = el('life round', Ocean.art.bent); e.dataset.a = 'bent'; e.style.cssText = `left:50%;top:${Ocean.HOLE}px;width:600px`; tr.prepend(e); }
@@ -336,16 +335,22 @@ $('map').addEventListener('scroll', tint, { passive: true });
 
 // ---------- cards ----------
 const HEART = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50 90C14 64 6 46 8 32C12 10 38 8 50 28C62 8 88 10 92 32C94 46 86 64 50 90Z" fill="#e8425c" stroke="#ffd0c8" stroke-width="5"/><ellipse cx="30" cy="32" rx="9" ry="6" fill="#fff" opacity=".7" transform="rotate(-35 30 32)"/></svg>');
-const TOWER = { 0: 'shell', 1: 'star', 3: 'snail' };   // what the towers of a castle are called
+const stake = lv => (lv.tug ? Beside.chest : Beside.castle)(!!S.best[lv.id]);   // what a mini or medium stop is about, as it is now: the chest shut or open, the castle begun or finished
+const PARTS = ['a piece of wall', 'a tower', 'the gate', 'a flag'], MANY = ['pieces of wall', 'towers', 'gates', 'flags'], both = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0];
+// what was still to do, in words anyone understands, without the steps nobody has counted
+const short = {
+  tug: g => `The chest was ${g.left <= g.n * .25 ? 'nearly there' : g.left <= g.n * .5 ? 'more than halfway to Nook' : 'still closer to the crab'}`,
+  build: g => `The castle still needs ${both(g.parts.flatMap((n, p) => n ? [n > 1 ? `${n} ${MANY[p]}` : PARTS[p]] : []))}`,
+};
 const GOAL = {
-  tug: g => [Beside.chest(), `Pull the chest to Nook: ${plural(g.n, 'step')}`],
-  build: g => [Art.piece({ k: g.k, s: 0 }), `The ${TOWER[g.k]} tower: ${plural(g.n, 'storey')}`],
+  tug: (g, lv) => [stake(lv), 'Pull the chest to Nook'],
+  build: (g, lv) => [Beside.keep(!!S.best[lv.id]), 'Build the castle'],
   score: g => [Art.score(), `Score ${num(g.n)} points`], sand: g => [Art.sand(1), T.sand(g.n)],
   rock: g => [Art.rock(1), T.rock(g.n)], bottle: g => [Art.piece({ b: 1 }), `Bring ${plural(g.n, 'bottle')} ashore`],
   nova: g => [Art.nova(), `Set off ${plural(g.n, 'nova')}`],
   door: g => [Art.doorway(), `Swap through a door ${['', 'once', 'twice'][g.n] || num(g.n) + ' times'}`],
   lift: g => [Art.lift(), `Launch ${plural(g.n, 'shuttle')}`],
-  boss: (g, lv) => [HEART, `Take ${num(g.n)} health from ${lv.name}`],
+  boss: (g, lv) => [HEART, `Beat ${lv.name}`],
   k: g => [Art.piece({ k: g.k, s: 0 }), `Clear ${num(g.n)} ${K[g.k].many}`],
 };
 const starRow = n => [1, 2, 3].map(q => `<img class="${q <= n ? 'on' : ''}" src="${Art.star(q <= n)}" alt="">`).join('');
@@ -370,12 +375,13 @@ $('card').addEventListener('cancel', e => { e.preventDefault(); shut(() => cardA
 const goalLines = (lv, list = E.goals(lv)) => list.map(g => { const [src, t] = GOAL[g.t](g, lv); return `<div class="gline"><img src="${src}" alt=""><span>${t}</span></div>`; }).join('');
 // Before the level: what to do, and what works against it
 const line = (src, t) => `<div class="gline"><img src="${src}" alt=""><span>${t}</span></div>`;
-const plan = lv => lv.tug ? goalLines(lv) + line(Beside.crab('smug'), `Every ${lv.tug.every} moves the crab pulls it back`)
-  : lv.build ? line(Beside.castle(), `Three towers of ${plural(lv.build.storeys, 'storey')}`) + line(Art.piece({ k: lv.build.kinds[0], s: 0 }), 'Your line lays one storey') + line(Beside.wave(), `Every ${lv.build.every} moves a wave hits`) : goalLines(lv);
+const plan = lv => goalLines(lv) + (lv.tug ? line(Beside.crab('smug'), 'The crab pulls back') : lv.build ? line(Art.piece({ k: 2, s: 'h' }), 'Each shape builds its own part') : '');
+// a guardian that is beaten sleeps on the map, and so it does on its card
+const portrait = lv => lv.boss ? `<div${S.best[lv.id] ? ' data-mood="sleep"' : ''} style="display:contents">${Ocean.boss(lv.area)}</div>` : lv.tug || lv.build ? `<img class="preview" src="${stake(lv)}" alt="">` : Ocean.preview(lv);
 function askLevel(id) {
   const lv = byId(id), best = S.best[id], g = S.game, mine = g && g.lv === id && g.used > 0;
   card({ kick: lv.label || AREAS[lv.area].name, head: lv.name, stars: best ? best.stars : 0, goals: plan(lv),
-    scene: lv.boss ? Ocean.boss(lv.area) : lv.tug || lv.build ? `<img class="preview" src="${lv.tug ? Beside.chest() : Beside.castle()}" alt="">` : Ocean.preview(lv), at: lv.area,
+    scene: portrait(lv), at: lv.area,
     signs: `<span class="signs">${sign('moves', mine ? `${plural(g.moves, 'move')} left` : `${lv.moves} moves`)}${best ? sign('best', `Best ${num(best.score)}`) : ''}</span>`,
     note: !mine && g && g.used > 0 ? `This ends your unfinished game on ${called(byId(g.lv))}.` : '',
     yes: mine ? 'Carry on' : lv.boss ? 'Battle' : 'Play', no: mine ? 'Start again' : 'Close',
@@ -405,15 +411,17 @@ function enter() {
 }
 // One stage for all that is played against someone: the same places for the picture, the two signs and the bar, whoever is on it
 function setStage(lv) {
-  const own = lv.boss ? ['Weak spot', 'Strikes in'] : lv.tug ? ['Pulls most', 'Pulls in'] : lv.build ? ['Wave hits', 'Wave in'] : null, b = $('boss'), pic = $('bossPic');
+  const own = lv.boss ? ['Weak spot', 'Strikes in'] : lv.tug ? ['Pulls most', 'Pulls in'] : lv.build ? ['', ''] : null, b = $('boss'), pic = $('bossPic');
   side = null; b.hidden = !own; b.dataset.on = lv.boss ? 'boss' : lv.tug ? 'tug' : 'build'; delete pic.dataset.mood; if (!own) return;
-  [$('weakLbl').textContent, $('soonLbl').textContent] = own; $('weak').dataset.k = ''; $('weak').innerHTML = lv.tug ? `<img class="dots" src="${Beside.dots()}" alt="five or more in a row">` : '';
-  $('hp').innerHTML = '<i></i>'.repeat(lv.build ? lv.build.kinds.length : 1);
-  if (lv.boss) pic.innerHTML = Ocean.boss(lv.area); else side = Beside.open(pic, lv, { nook: Art.nook(), pics: (lv.build?.kinds || []).map(k => Art.piece({ k, s: 0 })) });
+  [$('weakLbl').textContent, $('soonLbl').textContent] = own; $('soon').textContent = ''; $('weak').dataset.k = ''; $('weak').innerHTML = lv.tug ? `<img class="dots" src="${Beside.dots()}" alt="five or more in a row">` : '';
+  $('hp').innerHTML = '<i></i>'; const special = lv.build && Art.piece({ k: 2, s: 'h' });
+  $('recipe').hidden = !lv.build; $('recipe').innerHTML = lv.build ? Beside.recipe(special).map((r, p) => `<span role="img" data-p="${p}"><img class="${r.wide ? 'wide' : ''}" src="${r.src}" alt=""><img src="${r.part}" alt=""><b></b></span>`).join('') : '';
+  if (lv.boss) pic.innerHTML = Ocean.boss(lv.area); else side = Beside.open(pic, lv, { nook: Art.nook(), special });
 }
 function fit() {
   spot = null;
   if (screen !== 'play' || !S.game) return;
+  if (LV().build) { const h = $('bossPic').clientHeight; $('bossPic').style.setProperty('--low', Math.min(1, (h - 27) * 130 / 106 / h).toFixed(3)); }   // the row of shapes lies over the top of the stage: on a low one the castle stands a little smaller under it
   const st = $('stage'), cs = getComputedStyle(st), w = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const c = Math.floor(Math.min(w / S.game.W, h / S.game.H, innerHeight >= 1150 || getComputedStyle($('play')).display === 'grid' ? 84 : 64) * 2) / 2;
   $('board').style.cssText = `--c:${c}px;width:${c * S.game.W}px;height:${c * S.game.H}px`;
@@ -517,23 +525,24 @@ function hud(first) {
   set($('vMoves'), String(shown.moves)); $('vMoves').classList.toggle('low', shown.moves <= 3);
   $('vScore').textContent = num(shown.score);
   if (first) {
-    $('goalLbl').textContent = list.length > 1 ? 'Goals' : 'Goal'; $('goals').classList.toggle('many', list.length > 2 && !lv.build); $('goals').classList.toggle('three', !!lv.build);
+    $('goalLbl').textContent = list.length > 1 ? 'Goals' : 'Goal'; $('goals').classList.toggle('many', list.length > 2); $('goals').classList.toggle('alone', !!(lv.tug || lv.build));
     $('goals').innerHTML = list.map(g => `<div class="goal"><img src="${GOAL[g.t](g, lv)[0]}" alt=""><span></span></div>`).join('');
     ['bs1', 'bs2', 'bs3'].forEach(id => { $(id).dataset.on = ''; });
   }
-  [...$('goals').children].forEach((d, i) => { const g = list[i]; d.setAttribute('aria-label', `${GOAL[g.t](g, lv)[1]}: ${g.left ? num(g.left) + ' to go' : 'done'}`); d.classList.toggle('ok', !g.left); set(d.lastChild, g.left ? num(g.left) : '\u2713'); });
+  [...$('goals').children].forEach((d, i) => { const g = list[i]; const plain = !!short[g.t];   // the stage shows how far these are, a number would only ask what it counts
+    d.setAttribute('aria-label', `${GOAL[g.t](g, lv)[1]}: ${g.left ? plain ? 'under way' : num(g.left) + ' to go' : 'done'}`); d.classList.toggle('ok', !g.left); set(d.lastChild, g.left ? plain ? '' : num(g.left) : '\u2713');
+    if (plain) { const src = (lv.tug ? Beside.chest : Beside.castle)(!g.left), im = d.firstChild; if (im.getAttribute('src') !== src) im.src = src; } });
   if (shown.boss) {
     const q = list.find(g => g.t === 'boss'); $('hp').firstChild.style.transform = `scaleX(${q.left / q.n})`; $('hp').setAttribute('aria-label', `${lv.name}’s health: ${num(q.left)} of ${num(q.n)}`);
     const spotNow = `${world} ${shown.boss.weak}`;   // the same number is another piece in the other world
     if ($('weak').dataset.k !== spotNow) { $('weak').dataset.k = spotNow; $('weak').innerHTML = `<img src="${Art.piece({ k: shown.boss.weak, s: 0 })}" alt="${K[shown.boss.weak].many}">`; if (!first) pop($('weak')); }
     set($('soon'), String(shown.boss.wait)); $('soon').parentNode.classList.toggle('soon', shown.boss.wait === 1);
   }
-  if (shown.tug || shown.build) {
-    const q = shown.tug || shown.build, met = list.every(g => !g.left); [...$('hp').children].forEach((e, i) => { e.style.setProperty('--full', 1 - list[i].left / list[i].n); });
-    $('hp').setAttribute('aria-label', shown.tug ? `The chest: ${plural(shown.tug.at, 'step')} of ${lv.tug.steps}` : list.map(g => `${TOWER[g.k]} tower: ${g.n - g.left} of ${g.n} storeys`).join(', '));
-    set($('soon'), met ? '\u2713' : String(q.wait)); $('soon').parentNode.classList.toggle('soon', !met && q.wait === 1);
-    if (shown.build) { const i = met ? -1 : shown.build.aim, key = i < 0 ? 'safe' : i + (shown.build.up[i] >= lv.build.storeys ? 'ok' : ''); $('weakLbl').textContent = i < 0 ? 'All safe' : 'Wave hits';
-      if ($('weak').dataset.k !== key) { $('weak').dataset.k = key; $('weak').innerHTML = i < 0 ? '\u2713' : `<img src="${Art.piece({ k: lv.build.kinds[i], s: 0 })}" alt="the ${TOWER[lv.build.kinds[i]]} tower">${key.endsWith('ok') ? '<em>\u2713</em>' : ''}`; if (!first) pop($('weak')); } }
+  if (side) {
+    const [g] = list; $('hp').firstChild.style.setProperty('--full', 1 - g.left / g.n);
+    $('hp').setAttribute('aria-label', shown.tug ? `The chest: ${Math.round((1 - g.left / g.n) * 100)}% of the way to Nook` : `The castle: ${g.n - g.left} of ${g.n} parts stand`);
+    if (shown.tug) { set($('soon'), g.left ? String(shown.tug.wait) : '\u2713'); $('soon').parentNode.classList.toggle('soon', g.left > 0 && shown.tug.wait === 1); }
+    else Beside.recipe('').forEach((r, p) => { const e = $('recipe').children[p], n = shown.build.of[p] - shown.build.has[p]; e.classList.toggle('ok', !n); e.setAttribute('aria-label', `${r.line}: ${r.name}, ${n ? n + ' to go' : 'done'}`); set(e.lastChild, n ? String(n) : '\u2713'); });
   }
   drawPowers(); if ($('menu').open) drawNow();
   // the bar: goals reached earn the first star, points the other two
@@ -567,9 +576,8 @@ for (const p in E.POWER) $('p-' + p).onclick = () => power(p);
 // ---------- Nook ----------
 // What Nook says when nothing else is to be said. Beside the board that is what comes next, when something does
 function tip() {
-  const lv = LV(), t = S.game.tug, b = S.game.build;
-  if (t && t.wait === 1 && t.at) return `After this move the crab pulls it back ${plural(Math.min(t.at, lv.tug.back), 'step')}.`;
-  if (b && b.wait === 1 && b.up[b.aim]) { const name = TOWER[b.kinds[b.aim]], left = b.high - b.up[b.aim]; return !left ? `The ${name} tower is finished, so the wave breaks on it.` : left === 1 ? `One more ${name} line saves the tower from the wave.` : `After this move the wave takes a storey from the ${name} tower.`; }
+  const lv = LV(), t = S.game.tug;
+  if (t && t.wait === 1 && t.at) return 'After this move the crab pulls back.';
   return lv.tip;
 }
 function say(t, stay) { clearTimeout(talkT); $('say').textContent = t; if (!stay && S.game) talkT = setTimeout(() => { if (screen === 'play' && !busy && S.game) $('say').textContent = tip(); }, 4200); }
@@ -671,7 +679,7 @@ function flyToGoal(e, i, type, k, seen = {}) {   // what a goal asks for flies u
   const X = im.left - app.left + im.width / 2 - c / 2, Y = im.top - app.top + im.height / 2 - c / 2;
   move(f, [{ transform: `translate(${x - c / 2}px,${y - c / 2}px)` }, { transform: `translate(${(x + X) / 2 - c / 2 + (x - X) * .2}px,${(y + Y) / 2}px) scale(1.15)`, offset: .45 }, { transform: `translate(${X}px,${Y}px) scale(.55)`, opacity: .7 }], { duration: 560 + Math.random() * 160, easing: 'ease-in' }).onfinish = () => f.remove();
 }
-// What counts beside the board flies over there, so that anyone sees which line did it: to the rope, or to the place of the next storey. Returns when it lands
+// What counts beside the board flies over there, so that anyone sees which line did it: to the rope, or to the place of the part it builds. Returns when it lands
 function flyOver(list, to) {
   if (calm() || !list.length || !to) return 0;
   const app = $('app').getBoundingClientRect(), r = to.getBoundingClientRect(), X = r.left - app.left + r.width / 2, Y = r.top - app.top + r.height / 2; let last = 0;
@@ -789,7 +797,7 @@ async function play(steps, mine, pace = 1) {
       shown.score += s.pts; s.gone.forEach(g => { if (g.k >= 0) shown.got.k[g.k]++; }); shown.got.sand += s.sand.length; shown.got.rock += s.rocks.filter(q => !q.n).length; shown.got.lift += s.lift || 0; shown.got.nova += s.nova || 0; if (s.fuel) fuel(s.fuel);
       if (shown.boss && s.hit) blow(Math.min(s.dmg, LV().goal.boss - shown.got.boss), s.hit);
       if (shown.boss && s.dmg) { shown.got.boss += s.dmg; if (!s.hit) SND.hurt(); setMood(shown.got.boss >= LV().goal.boss ? 'sleep' : 'hurt', s.hit ? 1000 : 650); if (!calm() && !s.hit) move($('bossPic'), [{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-5deg)', filter: 'brightness(1.9)' }, { transform: 'translateX(6px) rotate(4deg)' }, { transform: 'none' }], { duration: 260 }); }
-      if (s.pull) shown.tug.at += s.pull; s.lay?.forEach(i => { shown.build.up[i]++; });
+      if (s.pull) shown.tug.at += s.pull; s.lay?.forEach(q => { shown.build.has[q.p]++; });
       hud();
       const m = s.gone[Math.floor(s.gone.length / 2)]; if (m) plus(m.i, s.pts);
       const w = T.words[Math.min(s.chain, T.words.length - 1)]; if (w && s.chain > 2) { shout(w); nook('hop'); } else if (s.combo || s.made.length) nook('hop');
@@ -844,17 +852,7 @@ async function play(steps, mine, pace = 1) {
     }
     if (s.t === 'back') {   // the crab pulls; the board is not touched
       await allLanded(); if (mine !== epoch) return false; SND.back(); shown.tug = { ...S.game.tug }; side.set(S.game, 'c'); hud(); nook('hop');
-      say(s.by ? `The crab pulls it back ${plural(s.by, 'step')}.` : 'The crab pulls, but it cannot pull further.'); await rest(620);
-    }
-    if (s.t === 'wave') {   // the wave breaks over the tower it was heading for, takes the top storey with it, and shows where it goes next
-      await allLanded(); if (mine !== epoch) return false; const name = TOWER[LV().build.kinds[s.i]]; SND.wave(); say(s.held ? `The wave breaks on the ${name} tower. A finished tower holds.` : s.by ? `The wave takes a storey from the ${name} tower.` : `The wave finds nothing at the ${name} tower.`);
-      if (!calm()) {
-        const e = side.sea().firstChild; move(e, [{ transform: 'none' }, { transform: 'translate(14%,-6%) scale(1.06)', offset: .3 }, { transform: 'translate(-34%,5%) scale(1.12,.94)', offset: .62 }, { transform: 'translate(-40%,60%) scale(1.15,.4)', opacity: 0, offset: .9 }, { transform: 'translate(-40%,60%) scale(1.15,.4)', opacity: 0 }], { duration: 860, easing: 'ease-in-out' });
-        await rest(400); if (mine !== epoch) return false;
-        for (let r = s.up; r < s.up + s.by; r++) move(side.storey(s.i, r), [{ transform: 'none', opacity: 1 }, { transform: 'translate(-60%,-60%) rotate(-28deg)', opacity: 1, offset: .4 }, { transform: 'translate(-120%,260%) rotate(-110deg)', opacity: 0 }], { duration: 460, easing: 'ease-in' });
-        if (s.by) SND.rock(); await rest(440); if (mine !== epoch) return false;
-      }
-      shown.build = structuredClone(S.game.build); side.set(S.game); hud(); if (!calm()) move(side.sea().firstChild, [{ transform: 'translate(30%,20%) scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'ease-out' }); await rest(300);
+      say(s.by ? 'The crab pulls it back.' : 'The crab pulls, but it cannot pull further.'); await rest(620);
     }
     if (s.t === 'shuffle') {
       say(T.stir); SND.tide();
@@ -866,7 +864,7 @@ async function play(steps, mine, pace = 1) {
 }
 // What a clearing does beside the board: the pieces that count fly over, and when they land the chest moves or the storey is laid. A line of your own
 // that builds nothing is told so at once: a storey that does not come about rises from it and fades, and the towers that wait show what they need
-let landing = 0;   // when the last piece that flies over will have landed: the crab, the wave and the win wait for it
+let landing = 0;   // when the last piece that flies over will have landed: the crab and the win wait for it
 const allLanded = () => fast ? 0 : sleep(Math.max(0, landing - performance.now()));
 function beside(s, mine, pace) {
   if (!side) return 0; const lv = LV(), gone = s.gone.filter(g => g.k >= 0), later = (ms, f) => fast ? f() : setTimeout(() => { if (mine === epoch && S.game && side) f(); }, ms * pace); let land = 0;
@@ -876,17 +874,16 @@ function beside(s, mine, pace) {
     if (at >= lv.tug.steps) say('One last pull!'); else if (s.pull > 2 && s.chain < 2) say('Heave! Five pieces or more pull three steps.');
   }
   if (s.lay?.length) {
-    const up = shown.build.up.map((n, i) => n + s.lay.includes(i)), names = s.lay.map(i => TOWER[lv.build.kinds[i]]), done = s.lay.filter(i => up[i] >= lv.build.storeys);
-    s.lay.forEach(i => { const k = lv.build.kinds[i], list = gone.filter(g => g.k === k).slice(0, 5), to = side.target(i, up[i] - 1); land = Math.max(land, flyOver(list, to)); });
-    later(land, () => { SND.storey(up[s.lay[0]] - 1); side.set({ build: { ...shown.build, up } }); if (done.length) SND.tower(); s.lay.forEach(i => { if (!calm()) move(side.storey(i, up[i] - 1), [{ transform: 'translateY(-150%)', opacity: 0 }, { transform: 'translateY(0) scale(1.12,.8)', opacity: 1, offset: .55 }, { transform: 'scale(.97,1.08)', offset: .8 }, { transform: 'none' }], { duration: 340, easing: 'ease-in' }); }); });
-    say(done.length ? `The ${TOWER[lv.build.kinds[done[0]]]} tower is finished. It holds now.` : s.lay.length > 1 ? `${['', '', 'Two', 'Three'][s.lay.length]} storeys at once!` : `A storey for the ${names[0]} tower.`);
-  } else if (s.lay) {
-    const need = lv.build.kinds.filter((k, i) => shown.build.up[i] < lv.build.storeys), done = lv.build.kinds.find((k, i) => !need.includes(k) && gone.filter(g => g.k === k).length > 2), most = Object.entries(gone.reduce((n, g) => ({ ...n, [g.k]: (n[g.k] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1])[0], list = need.map(k => K[k].many), or = list.length > 1 ? list.slice(0, -1).join(', ') + ' or ' + list.at(-1) : list[0];
-    SND.idle(); say(done !== undefined ? `The ${TOWER[done]} tower is finished. Now it needs ${or}.` : most?.[1] > 2 ? `No tower is made of ${K[most[0]].many}. It takes a line of ${or}.` : `That builds nothing. It takes a line of ${or}.`);
-    lv.build.kinds.forEach((k, i) => { if (need.includes(k)) again(side.needs(i), 'call'); });
+    const has = [...shown.build.has]; s.lay.forEach(q => { has[q.p]++; land = Math.max(land, flyOver(gone.slice(0, 5), side.target(q.p, q.n))); });
+    const whole = s.lay.filter(q => has[q.p] >= lv.build[q.p]), list = s.lay.map(q => PARTS[q.p]);
+    later(land, () => { SND.storey(Math.max(...s.lay.map(q => q.p))); side.set({ build: { ...shown.build, has } }); if (whole.some(q => q.p)) SND.tower(); s.lay.forEach(q => { if (!calm()) move(side.part(q.p, q.n), [{ transform: 'translateY(-120%)', opacity: 0 }, { transform: 'translateY(0) scale(1.08,.86)', opacity: 1, offset: .55 }, { transform: 'scale(.97,1.05)', offset: .8 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'ease-in' }); }); });
+    const [q] = s.lay; say(s.lay.length > 1 ? `${up(both(list))} at once!` : q.p === 2 ? 'The gate is done!' : q.by === 3 && q.p !== 3 ? `Every tower has its flag, so that is ${PARTS[q.p]}.` : q.by !== q.p ? `${q.by === 2 ? 'The gate stands' : 'The towers stand'} already, so that is ${PARTS[q.p]}.` : ['A piece of wall. Longer lines build more.', 'Four together: a tower!', '', 'A special raises a flag!'][q.p]);
+  } else if (s.lay) {   // a line of three when the wall is finished: what is still missing says by itself what it needs
+    const need = ['', 'A tower takes four in a row or a box.', 'The gate takes five in a row or two lines that cross.', 'Set off a special for a flag.'], p = [2, 1, 3].find(n => shown.build.has[n] < Math.min(lv.build[n], n === 3 ? shown.build.has[1] : 9));
+    SND.idle(); say(`The wall is finished. ${need[p] || ''}`.trim()); side.next().forEach(e => again(e, 'call'));
     const m = gone[Math.floor(gone.length / 2)]; if (m && !calm()) { const e = el('nothing', `<img src="${Beside.ghost()}" alt="">`), [x, y] = E.xy(S.game, m.i), here = d => `translate(${x * 100}%,${(y + .45 - d) * 100}%)`; $('board').append(e); move(e, [{ transform: here(0) + ' scale(.6)', opacity: 0 }, { transform: here(.3) + ' scale(1)', opacity: 1, offset: .2 }, { transform: here(.55) + ' scale(1)', opacity: 1, offset: .6 }, { transform: here(.2) + ' scale(1.15,.3)', opacity: 0 }], { duration: 1150, easing: 'ease-out' }).onfinish = () => e.remove(); }
-  } else if (lv.build && !toldFall && !S.game.over) {   // it fell into place by itself: points, no storey. Said once
-    const n = {}; gone.forEach(g => { n[g.k] = (n[g.k] || 0) + 1; }); if (lv.build.kinds.some((k, i) => n[k] > 2 && shown.build.up[i] < lv.build.storeys)) { toldFall = true; say('What falls into line by itself brings points. Your own lines build.'); }
+  } else if (lv.build && !toldFall && !S.game.over && gone.length > 2) {   // it fell into place by itself: points, no part. Said once
+    toldFall = true; say('What falls into line by itself brings points. Your own lines build.');
   }
   if (land) landing = performance.now() + (land + 330) * pace; return land;
 }
@@ -929,7 +926,7 @@ async function tryMove(a, b) {
     if (door) { if (++shown.got.door === 1) say('Through the door! A line at either end counts.'); linkUp(a, b); }
     if (!calm() && door) [[ea, ta, tb], [eb, tb, ta]].forEach(([e, p, q]) => e.animate([{ transform: p + ' scale(1)' }, { transform: p + ' scale(0)', offset: .48 }, { transform: q + ' scale(0)', offset: .52 }, { transform: q + ' scale(1)' }], { duration: 340, easing: 'ease-in-out' }));   // in at one door, out at the other
     else if (!calm()) { const o = { duration: 170, easing: 'ease-in-out' }; ea.animate([{ transform: ta }, { transform: tb }], o); eb.animate([{ transform: tb }, { transform: ta }], o); }
-    shown.moves--; if (mark) ring({ at: mark.at, wait: Math.max(0, mark.wait - 1) }); if (shown.boss) { shown.boss.wait = Math.max(0, shown.boss.wait - 1); if (!moodT) setMood(baseMood()); } for (const q of [shown.tug, shown.build]) if (q) q.wait = Math.max(0, q.wait - 1); side?.set(shown); hud(); await sleep(door ? 340 : 170);
+    shown.moves--; if (mark) ring({ at: mark.at, wait: Math.max(0, mark.wait - 1) }); if (shown.boss) { shown.boss.wait = Math.max(0, shown.boss.wait - 1); if (!moodT) setMood(baseMood()); } if (shown.tug) shown.tug.wait = Math.max(0, shown.tug.wait - 1); side?.set(shown); hud(); await sleep(door ? 340 : 170);
   });
 }
 // After a move or a helper: save, play the steps back, then the win, the loss or the next turn
@@ -960,8 +957,8 @@ async function playOut(st, lv, r, mine, first) {
 }
 function lost(lv, list) {
   nook('sad'); SND.lose();
-  card({ kick: full(lv), head: 'Out of moves', scene: lv.boss ? `<div data-mood="smug" style="display:contents">${Ocean.boss(lv.area)}</div>` : `<div class="who sad">${Ocean.own(Art.nook())}</div>`, at: lv.area, goals: goalLines(lv, list.filter(g => g.left).map(g => ({ ...g, n: g.left }))),
-    note: 'That is what was still to do. Try as often as you like.', yes: 'Try again', no: 'Map', onYes: () => begin(lv.id), onNo: () => goMap(lv.id) });
+  card({ kick: full(lv), head: 'Out of moves', scene: lv.boss ? `<div data-mood="smug" style="display:contents">${Ocean.boss(lv.area)}</div>` : `<div class="who sad">${Ocean.own(Art.nook())}</div>`, at: lv.area, goals: list.filter(g => g.left).map(g => short[g.t] ? line(g.t === 'tug' ? Beside.chest() : Beside.keep(), short[g.t](g)) : goalLines(lv, [{ ...g, n: g.left }])).join(''),
+    note: `${lv.tug || lv.build ? '' : 'That is what was still to do. '}Try as often as you like.`, yes: 'Try again', no: 'Map', onYes: () => begin(lv.id), onNo: () => goMap(lv.id) });
 }
 
 // ---------- level done ----------
@@ -1076,7 +1073,7 @@ $('rPowers').innerHTML = Object.entries(T.power).map(([p, [a, b]]) => `<div clas
 const heart = [HEART, 'Every piece you clear hits it', 'Only pieces on sand do no harm.'], pair = [Art.piece({ k: 0, s: 'o' }), 'Two specials swapped', 'They hit extra hard: their two strengths added up.'], weak = [Art.piece({ k: 0, s: 0 }), 'Its weak spot', 'That kind of piece hurts it three times as much.'], back = [Art.rock(1), 'It strikes back', 'Every few moves. Then its weak spot changes.'];
 $('rBosses').innerHTML = [heart, weak, pair, back].map(r => rule(...r)).join('');
 $('besideCard').hidden = !!world;   // so far only in the sea
-$('rBeside').innerHTML = rule(Beside.chest(), 'Tug of War', 'Three pieces pull the chest one step, four pull two, five or more pull three. Lines that fall into place pull too. Every few moves the crab pulls it back.') + rule(Beside.castle(), 'Castle Walls', 'Each tower is made of one kind of piece. Clear three or more of it with your own line, a special or a power, and it grows by one storey. What falls into place by itself brings points only.') + rule(Beside.wave(), 'The wave', 'It takes a storey from the tower it is heading for. A finished tower holds.');
+$('rBeside').innerHTML = rule(Beside.chest(true), 'Tug of War', 'Every line pulls the chest to Nook, and a longer one pulls harder. Lines that fall into place pull too. Every few moves the crab pulls it back.') + rule(Beside.castle(true), 'Castle Walls', 'Three in a row build a piece of wall, four in a row or a box a tower. Five in a row or two lines that cross build the gate. A special that goes off raises a flag. What falls into place by itself brings points only.');
 $('rStars').innerHTML = rule(Art.star(true), 'The first star', 'Reach every goal.') + rule(Art.star(true), 'The other two', 'Score enough points. The Play tab says how many.') + rule(Art.piece({ k: 4, s: 'h' }), 'Finish early', `Each move you have left turns into a ${T.short.h} at the end, for more points.`);
 }
 drawRules();

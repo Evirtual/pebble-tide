@@ -71,8 +71,8 @@ const LEVELS = [
   { name: 'Sand Dollar', kinds: [0, 1, 2, 3, 4, 5], moves: 18, goal: { sand: 1, k: { 5: 14 } }, stars: [9000, 12250],
     tip: 'Two goals at once: the sand and the sand dollars.',
     map: ['##....##', '#.ssss.#', '.ss..ss.', '.s.SS.s.', '.s.SS.s.', '.ss..ss.', '#.ssss.#', '##....##'] },
-  { name: 'Castle Walls', kinds: [0, 1, 2, 3, 4], moves: 18, goal: {}, medium: 1, build: { kinds: [0, 1, 3], storeys: 4, every: 3, back: 1 }, stars: [9250, 13500],
-    tip: 'Each tower needs its own pieces. Your line lays one storey.',
+  { name: 'Castle Walls', kinds: [0, 1, 2, 3, 4], moves: 14, goal: {}, medium: 1, build: [6, 3, 1, 3], stars: [8750, 13000],
+    tip: 'Each shape you clear builds its own part.',
     map: ['#......#', '........', '........', '........', '........', '#......#'] },
 
   { name: 'Drifting In', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { bottle: 2 }, atOnce: 2, stars: [8500, 13250],
