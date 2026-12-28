@@ -397,11 +397,11 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
         for (let i = 0; i <= 60; i++) { const y = p.getPointAtLength(L * i / 60).matrixTransform(m).y; ok(y >= top && y <= low, w + ': no dot outside place ' + n); } eq(z.querySelectorAll('.way > path').length + z.querySelectorAll('.dots').length, 1, 'and no others'); }
     }
   });
-  await t('the name of a place stands in the middle between the stars of the opponent above and the first level below, whatever the ground does', async () => {
+  await t('the name of a place belongs to the levels below it: closer to them than to the opponent above, by as much at every crossing, whatever the ground does', async () => {
     await open(412, 883);
     for (const w of [280, 320, 412, 768, 1280]) for (const best of [upTo(0), won(40), Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }]))]) for (const at of [1, 21]) {
       await open(w, 883, st({ openTo: 0, best, through: true })); P().goMap(at); await sleep(40); const zs = qa('.zone');
-      for (const [i, z] of zs.slice(1).entries()) { const h = z.querySelector('h2'), over = rect(h).top - rect(zs[i].querySelector('.lvl.boss .st')).bottom, under = rect(z.querySelector('.lvl .stone')).top - rect(z.querySelector('.zst')).bottom, name = w + ': ' + h.textContent; ok(over > 80 && under > 80, name + ' is not squeezed: ' + [over, under].map(Math.round)); ok(Math.abs(over - under) < 30, name + ' in the middle: ' + [over, under].map(Math.round)); near(rect(h).left + rect(h).width / 2, rect(z).left + rect(z).width / 2, name + ' across'); }
+      for (const [i, z] of zs.slice(1).entries()) { const h = z.querySelector('h2'), over = rect(h).top - rect(zs[i].querySelector('.lvl.boss .st')).bottom, under = rect(z.querySelector('.lvl .stone')).top - rect(z.querySelector('.zst')).bottom, name = w + ': ' + h.textContent; ok(under > 60 && under < 100 && over > 105 && over > under * 1.4, name + ' is close to its levels: ' + [over, under].map(Math.round)); near(rect(h).top - rect(z).top, 96, name + ' at one height'); near(rect(h).left + rect(h).width / 2, rect(z).left + rect(z).width / 2, name + ' across'); }
     }
   });
   await t('until its opponent is beaten the ground of a place is whole, and at the end of a world there is no gate; then it is open, and nothing has moved', async () => {
