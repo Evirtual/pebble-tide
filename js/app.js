@@ -191,6 +191,9 @@ function tintTop(c, low = c) { const b = document.body, t = document.querySelect
 function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitText($('tTitle'), 9); }
 function fitText(e, min) { if (!e.clientWidth) return; e.style.fontSize = '';   // no room at all: the page is hidden or half turned, it is fitted when it is back
   let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && f > min) e.style.fontSize = (f -= .5) + 'px'; }
+// The words of a button stay on one line when they fit a little smaller (a phone with large text); if not, they break as they would
+function fitLine(e, min) { e.style.fontSize = ''; e.style.whiteSpace = 'nowrap'; const c = getComputedStyle(e), room = e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), r = document.createRange(); r.selectNodeContents(e); if (!(room > 0)) { e.style.whiteSpace = ''; return; } const drawn = e.getBoundingClientRect().width / e.offsetWidth || 1;   // (the card may still be growing)
+  let f = parseFloat(c.fontSize); while (r.getBoundingClientRect().width / drawn > room + .5) { if ((f -= .5) < min) { e.style.fontSize = e.style.whiteSpace = ''; return; } e.style.fontSize = f + 'px'; } }
 
 // ---------- map: the places of one world under each other, with things that live in them (ocean.js), and the gate to the other ----------
 const seen = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('seen', e.isIntersecting)));
@@ -397,7 +400,7 @@ function card({ kick, head, scene, at: place, stars = -1, goals = '', signs = ''
   cardYes = onYes; cardNo = onNo || null; cardAway = onAway || null;
   if (!$('card').open) $('card').showModal();
   bar(dimmed(topColour())); setTimeout(warm, 450);   // once the card stands still
-  $('cYes').focus({ preventScroll: true });
+  fitLine($('cTitle'), 19); fitLine($('cYes'), 13); fitLine($('cNo'), 13); $('cYes').focus({ preventScroll: true });
 }
 const shut = fn => () => { const f = fn(); $('card').close(); f && f(); };
 $('cYes').onclick = shut(() => cardYes); $('cNo').onclick = shut(() => cardNo);
@@ -553,7 +556,7 @@ const pop = e => again(e, 'pop');
 function hud(first) {
   const lv = LV(), list = E.left(shown, lv), set = (e, v) => { if (e.textContent !== v) { e.textContent = v; if (!first) pop(e); } };
   set($('vMoves'), String(shown.moves)); $('vMoves').classList.toggle('low', shown.moves <= 3);
-  $('vScore').textContent = num(shown.score);
+  const was = $('vScore').textContent.length; $('vScore').textContent = num(shown.score); if (first || $('vScore').textContent.length !== was) fitText($('vScore'), 9);
   if (first) {
     $('goalLbl').textContent = list.length > 1 ? 'Goals' : 'Goal'; $('goals').classList.toggle('many', list.length > 2); $('goals').classList.toggle('alone', beside(lv));
     $('goals').innerHTML = list.map(g => `<div class="goal"><img src="${GOAL[g.t](g, lv)[0]}" alt=""><span></span></div>`).join('');
@@ -1014,7 +1017,7 @@ function celebrate(lv, score, stars, before) {
   $('celPlace').textContent = lv.boss ? `You beat ${lv.name}` : full(lv);
   $('celSub').textContent = saveFailed ? 'This device is not letting the game save this.' : !before ? (stars < 3 ? `${num(lv.stars[stars - 1])} points earn ${stars === 1 ? 'a second' : 'the third'} star` : 'All three stars at the first go') : score > before.score ? `New best, was ${num(before.score)}` : `Your best is ${num(before.score)}`;
   const next = after(lv.id), last = !next; $('celNext').textContent = last ? 'Play again' : worldOf(next.id) !== world ? 'To the gate' : !next.label ? 'Next' : 'Next level';
-  box.hidden = false; document.body.classList.add('done'); box.classList.remove('in'); void box.offsetWidth; box.classList.add('in'); bar('#000000'); SND.win();
+  box.hidden = false; fitText($('celTitle'), 20); fitLine($('celNext'), 13); document.body.classList.add('done'); box.classList.remove('in'); void box.offsetWidth; box.classList.add('in'); bar('#000000'); SND.win();
   [...Array(stars).keys()].forEach(n => setTimeout(() => mine === epoch && SND.star(n), calm() ? 0 : 650 + n * 350));
   const t0 = performance.now(), dur = calm() ? 0 : 1300;
   const count = () => { if (mine !== epoch) return; const q = dur ? Math.min(1, (performance.now() - t0) / dur) : 1; $('celScore').textContent = num(score * (1 - (1 - q) ** 3)); if (q < 1) requestAnimationFrame(count); }; count();

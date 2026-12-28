@@ -49,6 +49,20 @@ async function open(w, h, saved = null, fast = true) {
   W = frame.contentWindow; errors = []; W.addEventListener('error', e => errors.push(e.message)); W.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
   await soon(W.document.fonts.ready, 'the fonts'); P().fast = fast; await sleep(30);
 }
+// A phone's text size setting multiplies every font size and every line height in px, but no box. Opens the game like that
+async function openText(k, w, h, saved) {
+  await open(w, h, saved); if (k === 1) return;
+  const go = rules => { for (const r of rules) {
+    const s = r.style; if (s) {
+      const raw = !s.getPropertyValue('font-size') && s.getPropertyValue('font').match(/^(\d+ )(.+)\/(\S+) (\D.*)$/);   // a font with a var() in it is kept as it was written
+      if (raw) s.setProperty('font', `${raw[1]}calc((${raw[2]}) * ${k})/${/px/.test(raw[3]) ? `calc(${raw[3]} * ${k})` : raw[3]} ${raw[4]}`);
+      else for (const p of ['font-size', 'line-height']) { const v = s.getPropertyValue(p); if (/px|v[wh]|var\(/.test(v)) s.setProperty(p, `calc((${v}) * ${k})`, s.getPropertyPriority(p)); }
+    }
+    if (r.cssRules) go(r.cssRules);
+  } };
+  for (const s of W.document.styleSheets) { let r; try { r = s.cssRules; } catch { continue; } go(r); }   // (not the font service's own sheet)
+  ok(Math.abs(parseFloat(css(W.document.body).fontSize) - 16 * k) < .1, 'the text is at ' + k); W.dispatchEvent(new W.Event('resize')); await sleep(60);
+}
 const click = async e => { ok(e, 'nothing to click'); ok(!e.disabled && rect(e).width > 0, 'can be clicked: ' + (e.id || e.className)); e.click(); await sleep(15); };
 // isPointInFill takes only an SVGPoint in the Chromium that GitHub runs (131); newer ones take any point
 const svgPoint = ({ x, y }) => Object.assign(W.document.createElementNS('http://www.w3.org/2000/svg', 'svg').createSVGPoint(), { x, y });
@@ -1070,14 +1084,44 @@ async function tests() {
     }
     if (bad.size) throw new Error([...bad].slice(0, 14).join('; ') + (bad.size > 14 ? `; and ${bad.size - 14} more` : ''));
   });
+  // Where the middle of the capitals and digits of a line of text is on the screen
+  const middle = el => {
+    const n = [...el.childNodes].find(c => c.nodeType === 3 && c.data.trim()), d = W.document, cs = css(el), g = d.createElement('canvas').getContext('2d'); g.font = `${cs.fontWeight} 200px ${cs.fontFamily}`;
+    const cap = g.measureText('H').actualBoundingBoxAscent / 200 * parseFloat(cs.fontSize), line = d.createElement('span'), foot = d.createElement('i'); line.style.cssText = 'all:unset'; foot.style.cssText = 'all:unset;display:inline-block;width:0;height:0';
+    n.replaceWith(line); line.append(foot, n); const base = rect(foot).bottom; line.replaceWith(n); return base - cap / 2;   // an empty inline block stands on the baseline
+  };
+  for (const [w, h] of [[280, 653], [360, 740], [412, 883], [844, 390], [1366, 768]]) await t(`labels at ${w} x ${h}: the text is in the middle, also with the phone's text at 85% or 130%`, async () => {
+    const bad = new Set(), half = r => (r.top + r.bottom) / 2, one = el => { const r = W.document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size === 1; };
+    for (const k of [.85, 1, 1.3]) {
+      let n = 0; await openText(k, w, h, st({ openTo: 0, minis: 1, through: true, best: Object.fromEntries(root0.LEVELS.map(l => [l.id, { score: 9, stars: 3 }])) }));
+      // fonts may be rounded to whole pixels of this page, a phone has two or three times as many
+      const near = (m, el, to, most = 1.45) => { if (!el || ![...el.childNodes].some(c => c.nodeType === 3 && c.data.trim()) || !rect(el).height || !one(el)) return; n++; const o = middle(el) - (typeof to === 'number' ? to : half(rect(to || el))); if (!(Math.abs(o) <= most)) bad.add(`${k * 100}% ${m} "${el.textContent.trim()}" ${o.toFixed(1)}`); };
+      P().goMap(3); await sleep(40); qa('.lvl .stone').forEach(e => [...e.childNodes].some(c => c.nodeType === 3 && c.data.trim()) && near('stone', e)); qa('.zone h2').forEach(e => near('place', e)); qa('.zone .zst').forEach(e => near('stars', e)); ok(n > 18, "stones measured: " + n);
+      for (const id of [1, 5, 10, 20, 207, 208, 101]) {
+        const lv = P().byId(id); P().begin(id, 5); await sleep(40); const row = middle($('vMoves')); near(lv.name + ', score beside moves', $('vScore'), row);
+        if (!$('goals').classList.contains('many')) for (const g of qa('#goals .goal')) { if (g.querySelector('img')) ok(Math.abs(half(rect(g.querySelector('img'))) - row) < 1.6, `${k * 100}% ${lv.name}: the goal's picture is ${(half(rect(g.querySelector('img'))) - row).toFixed(1)} from the moves`); near(lv.name + ', goal', g.querySelector('span'), row); }
+        for (const e of qa('.bchip')) { near(lv.name + ', sign', e.querySelector('small')); near(lv.name + ', number', e.querySelector('b')); const s = e.querySelector('small'), b = e.querySelector('b'); if (s.textContent && /\d/.test(b.textContent)) near(lv.name + ', number beside its words', b, middle(s)); }
+        for (const e of qa('.pow')) near('power', e.querySelector('span'));
+        P().askLevel(id); near('card', $('cYes')); near('card', $('cNo')); for (const e of qa('#card .sign')) near('sign on the card', e, e.querySelector('svg')); for (const e of qa('#card .gline')) near('goal on the card', e.querySelector('span'), e.querySelector('img')); $('card').close();
+      }
+      for (const x of ['play', 'stats', 'rules']) {
+        await click($('menuBtn')); await click($('mt-' + x)); near('menu', $('menuTitle'), $('menuClose')); qa('.tab').forEach(e => near('tab', e)); qa('#menu button.gold,#menu button.soft').forEach(e => near('menu button', e)); qa('#menu .goalrow').forEach(e => near('goal in the menu', e.querySelector('span'), e.querySelector('img')));
+        if (x === 'rules') for (const e of qa('.steps li')) { const p = W.getComputedStyle(e, '::before'); n++; ok(p.display === 'grid' && p.alignContent === 'center' && parseFloat(p.lineHeight) < parseFloat(p.fontSize) * 1.05, 'the number of a step is centred by its circle, not by a line height'); }
+        await click($('menuClose'));
+      }
+      ok(n > 65, 'only ' + n + ' labels were measured');
+    }
+    ok(!bad.size, bad.size + ' off: ' + [...bad].slice(0, 14).join('; '));
+  });
   const kindOf = lv => [lv.map[0].length, lv.map.length, P().E.goals(lv).length, !!lv.boss, !!lv.tug, !!lv.build, lv.side?.scene].join();
-  for (const [n, [w, h, bars, free]] of [...SIZES, ...BARS].entries()) await t(`layout at ${w} x ${h}${bars ? `, bars of ${bars.join(', ')}` : ''}: nothing cut off, overlapping or lopsided, no word left alone`, async () => {
-    const mid = w / 2, bad = new Set(), ok = (c, m) => { if (!c) bad.add(m); }, soft = fn => { try { fn(); } catch (e) { bad.add(e.message); } };
+  const TEXT = [[412, 883, .85], [412, 883, 1.3], [360, 740, .85], [360, 740, 1.3], [280, 653, 1.3], [844, 390, .85], [844, 390, 1.3]].map(([w, h, k]) => [w, h, , , k]);   // with another text size on the phone
+  for (const [n, [w, h, bars, free, text = 1]] of [...SIZES, ...BARS, ...TEXT].entries()) await t(`layout at ${w} x ${h}${text === 1 ? '' : `, text at ${text * 100}%`}${bars ? `, bars of ${bars.join(', ')}` : ''}: nothing cut off, overlapping or lopsided, no word left alone`, async () => {
+    const mid = w / 2, bad = new Set(), ok = (c, m) => { if (!c) bad.add(m); }, tiny = text > 1 && w < 320, soft = fn => { try { fn(); } catch (e) { if (!(tiny && /alone at the end/.test(e.message))) bad.add(e.message); } };   // tiny: the narrowest screen with large text, where a word may stand alone and the places are a little smaller
     const [bT, bR, , bL] = bars || [0, 0, 0, 0], [T, B] = free || (h <= 480 ? [6, 6] : [12, 12]);   // nothing to read or press may lie under a bar or in the gap beside it
     const clear = r => r.left >= bL - .5 && r.right <= w - bR + .5 && r.top >= T - .5 && r.bottom <= h - B + .5;
     const inside = (e, m) => { const r = rect(e); ok(clear(r), `${m} is off the screen (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`); };
     const popup = m => { const c = q('#card .card'); inside(c, m); inside($('cYes'), m + ' button'); ok(c.scrollHeight <= c.clientHeight + 1, `${m} scrolls: ${c.scrollHeight} in ${c.clientHeight}`); soft(() => lone($('card'), m)); $('card').close(); };
-    await open(w, h, st({ best: { ...won(20), 104: { score: 1, stars: 1 } } }));
+    await openText(text, w, h, st({ best: { ...won(20), 104: { score: 1, stars: 1 } } }));
     if (bars) { ['top', 'right', 'bottom', 'left'].forEach((s, i) => W.document.documentElement.style.setProperty('--safe-area-inset-' + s, bars[i] + 'px')); P().goMap(20); await sleep(40); }
     eq(Math.round(rect($('menuBtn')).top - Math.max(0, (rect(q('.top')).height - T - parseFloat(css(q('.top')).paddingBottom) - rect($('menuBtn')).height) / 2)), T, 'the header starts right under the gap');
     for (const id of [1, 9, 103, 20, 40, 108]) for (const other of [false, true]) {   // with a game under way, on this level or on another one
@@ -1098,8 +1142,8 @@ async function tests() {
       ok(rect($('soundBtn')).bottom <= b.top + 1 || rect($('soundBtn')).right <= b.left, N + 'board clear of the buttons'); ok(rect($('menuBtn')).bottom <= hud.top + 1, N + 'panel clear of the buttons');
       if (!side) for (const [a, r] of [['hud', hud], ['board', b], ['Nook', k]]) ok(Math.abs(r.left + r.right - 2 * mid) < 2.5, N + a + ' centred');
       else ok(Math.abs(hud.left - (w - b.right)) <= 1 && Math.abs(k.left + k.right - hud.left - hud.right) < 2.5, `${N}the two halves balance (${Math.round(hud.left)} left, ${Math.round(w - b.right)} right)`);
-      if (B) soft(() => lone($('boss'), lv.name)); ok(b.width / game().W >= 32, `${N}places are big enough to touch (${(b.width / game().W).toFixed(1)})`);
-      ok($('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, N + 'title fits'); qa('#goals .goal').forEach(g => ok(rect(g).left >= rect($('goals')).left - 1 && rect(g).right <= rect($('goals')).right + 1, N + 'goals fit')); $('vScore').textContent = '88,888'; ok($('vScore').scrollWidth <= $('vScore').clientWidth + 1, N + 'score fits'); soft(() => lone($('play'), lv.name));
+      if (B) soft(() => lone($('boss'), lv.name)); ok(b.width / game().W >= (tiny ? 27 : 32), `${N}places are big enough to touch (${(b.width / game().W).toFixed(1)})`);
+      ok($('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, N + 'title fits'); qa('#goals .goal').forEach(g => ok(rect(g).left >= rect($('goals')).left - 1 && rect(g).right <= rect($('goals')).right + 1, N + 'goals fit')); P().shown.score = 88888; P().hud(); eq($('vScore').textContent, '88,888', N + 'score'); ok($('vScore').scrollWidth <= $('vScore').clientWidth + 1, N + 'score fits'); soft(() => lone($('play'), lv.name));
     }
     ok(W.document.documentElement.scrollWidth <= w && W.document.documentElement.scrollHeight <= h, 'the page does not scroll');
     for (const x of ['play', 'stats', 'rules']) { await click($('menuBtn')); await click($('mt-' + x)); const tb = $('tab-' + x); ok(tb.scrollWidth <= tb.clientWidth, `menu ${x} fits across: ${tb.scrollWidth} in ${tb.clientWidth}`); inside($('menuClose'), 'menu close'); ok(tb.clientHeight > 120, 'menu has room: ' + tb.clientHeight); soft(() => lone(tb, 'menu ' + x)); await click($('menuClose')); }
