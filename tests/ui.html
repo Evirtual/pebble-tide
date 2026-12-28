@@ -386,6 +386,18 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       near(rect(m).bottom, 883, 'down to the edge of the screen'); near(rect($('mapIn')).bottom, 883, 'where the map ends');
     }
   });
+  await t('the gate in space is a free ring with loose stones round it, the gate in the sea stands on its hill; both are as easy to tap as ever', async () => {
+    await open(412, 883); const all = () => Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }]));
+    for (const calm of [true, false]) for (const [w, h] of [[280, 653], [412, 883], [1280, 800], [640, 360]]) {
+      await open(w, h, st({ openTo: 0, best: all(), through: true }), calm); const tag = w + ' x ' + h + ': '; P().goMap(21); await sleep(40); $('map').scrollTop = 0; await sleep(40);
+      const g = rect($('gate')), stones = [...$('gate').querySelectorAll('svg:not(.gateart):not(.whirl):not(.loose) > g')].map(rect), loose = [...$('gate').querySelectorAll('.loose > g')].map(rect), name = rect(q('.zone h2')), mid = g.left + g.width / 2, cy = (Math.min(...stones.map(r => r.top)) + Math.max(...stones.map(r => r.bottom))) / 2;
+      near(g.width, 112, tag + 'as wide as before'); near(g.height, 98, tag + 'and as high'); eq(stones.length, 16, tag + 'stones'); eq(loose.length, 6, tag + 'loose stones');
+      const far = stones.map(r => Math.hypot(r.left + r.width / 2 - mid, r.top + r.height / 2 - cy)); ok(Math.max(...far) - Math.min(...far) < 3, tag + 'a round ring, all the way: ' + far.map(Math.round)); ok(/^(none|normal)$/.test(css($('gate'), '::after').content), tag + 'no ground under it');
+      [...stones, ...loose].forEach(r => { ok(r.bottom < name.top - 4, tag + 'clear of the name'); ok(r.left > 2 && r.right < w - 2, tag + 'nothing cut off'); });
+      const moving = $('gate').getAnimations({ subtree: true }).map(a => a.animationName).sort().join(); eq(moving, calm || W.matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : 'afloat,glowy,loose,whirl', tag + 'what moves');
+      P().goMap(104); await sleep(40); eq($('gate').querySelectorAll('svg:last-child > g').length, 11, tag + 'the arch in the sea'); ok(!q('#gate .float') && q('[data-a="hill"]'), tag + 'on its hill'); near(rect($('gate')).width, 190, tag + 'and its size');
+    }
+  });
   // everything up to the opponent of place n, who is next
   const upTo = n => ({ ...won((n + 1) * 5), ...Object.fromEntries(Array.from({ length: n }, (_, i) => [101 + i, { score: 1, stars: 1 }])) }), beat = async id => { P().fast = true; P().begin(id, 4); game().got.boss = P().byId(id).goal.boss - 1; P().sync(); const m = best(); await P().tryMove(m.a, m.b); P().fast = false; };
   await t('the dots of a place go from its first level to its opponent, and between two places there are none, before a victory and after', async () => {

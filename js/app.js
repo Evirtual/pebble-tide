@@ -192,7 +192,7 @@ function drawMap(came) {   // came: where Nook has just arrived through the gate
   box.getAnimations({ subtree: true }).forEach(a => a.effect.target.classList.add('mv'));
 }
 function gateButton() {
-  const b = document.createElement('button'); b.id = 'gate'; b.className = 'open'; b.innerHTML = Ocean.gate();
+  const b = document.createElement('button'); b.id = 'gate'; b.className = 'open'; b.innerHTML = world ? `<span class="float">${Ocean.gate(true)}</span>` : Ocean.gate();
   b.setAttribute('aria-label', world ? 'Gate back to the sea' : 'Gate to space');
   b.onclick = () => { if (away) return; SND.tap(); travel(); };
   return b;

@@ -126,9 +126,9 @@
 #gate{position:relative;z-index:2;display:block;width:190px;margin:0 auto}#gate svg{display:block;width:100%;overflow:visible}#gate.open svg+svg,#gate.open i+svg{position:absolute;left:0;top:0}#gate.open i{position:absolute;left:41.9%;top:46.4%;width:16.2%;aspect-ratio:1;border-radius:50%;background:#fff;animation-timing-function:steps(78)}
 /* the light around the open gate is a still picture behind it. As a filter it was worked out anew for every frame of the swirl, a third of all the graphics work on a phone */
 #gate.open::before{content:"";position:absolute;z-index:-1;inset:-32% -24% -26%;background:radial-gradient(closest-side at 50% 52%,#a877eec8 48%,#a877ee86 57%,#a877ee48 67%,#a877ee20 78%,#a877ee0a 89%,#a877ee00)}
-/* the gate at the top of space stands on a rock that floats with it; the one in the sea stands on a hill (ART.hill) */
-.zone>#gate:first-child::after{content:"";position:absolute;z-index:-1;left:-3%;top:90%;width:106%;height:25px;clip-path:polygon(5% 0,95% 0,100% 20%,86% 58%,66% 72%,52% 100%,38% 74%,15% 60%,0 22%);background:linear-gradient(#7084ab,#39436f)}
-.zone>#gate:first-child{width:112px;margin:0 auto 20px}
+/* the gate at the top of space is a free ring: it and its loose stones drift by two or three pixels. The one in the sea stands on a hill (ART.hill) */
+.zone>#gate:first-child{width:112px;margin:0 auto 26px}.float{position:relative;display:block;animation:afloat 5s steps(12) infinite alternate}.loose{transform-origin:50% 55.7%;animation:loose 9s steps(24) infinite alternate}
+@keyframes afloat{from{transform:translateY(-1.5px)}to{transform:translateY(1.5px)}}@keyframes loose{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 .whirl{transform-origin:50% 55.7%;animation:whirl 7s steps(210) infinite}@keyframes whirl{to{transform:rotate(360deg)}}
 /* Lord Gulp as the way on: --w is as wide as his ring. The button is as large as his glowing edge, and his stars are under it */
 .lvl.boss.hole{--w:min(350px,96vw);width:calc(var(--w)*.7);height:auto;margin:calc(var(--w)*-.35) 0 0 calc(var(--w)*-.35)}.lvl.boss.hole .stone{width:calc(var(--w)*.7);height:calc(var(--w)*.7);border-radius:50%;background:none;box-shadow:none}
