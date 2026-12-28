@@ -200,12 +200,13 @@ const NODES = [
   [[34, 62], [72, 150], [40, 252], [22, 352], [70, 446], [50, 590]],
 ];
 const TRAIL_H = 720;
-// the dotted way wanders: every stretch bends its own way, always the same on every visit
+// the dotted way wanders: every stretch bends its own way, always the same on every visit. The last one goes on into the next place, nearly
+// straight, through the opening of the crossing and down to the name of that place
 function trail(n) {
-  const pts = [[50, -22], ...NODES[n], [50, TRAIL_H + (FLOOR[n] ? 0 : -20)]], r = i => { const v = Math.sin((n * 31 + i) * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+  const pts = [[50, -22], ...NODES[n], [50, TRAIL_H + (FLOOR[n] ? 80 : -20)]], r = i => { const v = Math.sin((n * 31 + i) * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
   let d = `M${pts[0]}`; const keep = v => Math.max(6, Math.min(94, v));
   for (let i = 1; i < pts.length; i++) {
-    const [a, b] = pts[i - 1], [x, y] = pts[i], bend = (r(i) - .5) * 58, h = y - b;
+    const [a, b] = pts[i - 1], [x, y] = pts[i], bend = (r(i) - .5) * (FLOOR[n] && i === pts.length - 1 ? 20 : 58), h = y - b;
     d += `C${keep(a + bend).toFixed(1)} ${(b + h * (.3 + r(i + 40) * .3)).toFixed(1)} ${keep(x - bend * .8).toFixed(1)} ${(y - h * (.3 + r(i + 80) * .3)).toFixed(1)} ${x} ${y}`;
   }
   return d;

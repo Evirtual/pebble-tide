@@ -375,6 +375,12 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       near(rect(m).bottom, 883, 'down to the edge of the screen'); near(rect($('mapIn')).bottom, 883, 'where the map ends');
     }
   });
+  await t('the dots go on from every opponent through the crossing, and stop just above the name of the next place', async () => {
+    for (const w of [280, 412, 768, 1280]) for (const at of [1, 21]) {
+      await open(w, 883, st({ best: won(40), through: true })); P().goMap(at); await sleep(60); const zs = qa('.zone');
+      for (const [i, z] of zs.slice(0, -1).entries()) { const p = z.querySelector('.way > path'), m = p.getScreenCTM(), e = p.getPointAtLength(p.getTotalLength()).matrixTransform(m), h = rect(zs[i + 1].querySelector('h2')), gap = h.top - e.y; ok(gap > 7 && gap < 30, w + ': they end ' + gap.toFixed(1) + ' above ' + zs[i + 1].querySelector('h2').textContent); near(e.x, h.left + h.width / 2, 'in the middle'); }
+    }
+  });
   await t('what crosses the map points the way it goes, starts and ends out of sight, and in space nothing bobs or swells', async () => {
     const nose = { gull: -1, school: -1, blues: -1, turtle: -1, whale: -1, comet: -1, ferry: 1, sail: 1, ufo: 0, satellite: 0, ice: 0, cinders: 0, shards: 0 };   // drawn facing left, right, or the same on both sides
     for (const from of [1, 21]) {
