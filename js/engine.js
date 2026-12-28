@@ -107,13 +107,13 @@ const earns = (s, pair) => {   // the parts one clearing is worth
 };
 // step.lay: what the first clearing of a move or a power builds: the towers that grow, or the parts and which one of its kind each is
 function lay(st, lv, steps, pair) {
-  if (st.side) { steps.filter(q => q.t === 'clear' && q.gone.length + q.made.length).forEach((q, i) => { const did = Side[lv.side.rule].line(st.side, lv.side, told(st, q.gone, q.made.filter(m => m.from).length, !i, !i && pair)); q.side = did; q.first = !i; q.stands = structuredClone(st.side); }); return; }   // what it did, and how it stands then
+  if (st.side) { steps.filter(q => q.t === 'clear' && q.gone.length + q.made.length).forEach((q, i) => { const did = Side[lv.side.rule].line(st.side, lv.side, told(st, q.gone, q.made.filter(m => m.from).length, !i, !i && pair, q.made.filter(m => m.from && (m.s === 'p' || m.s === 'o')).length)); q.side = did; q.first = !i; q.stands = structuredClone(st.side); }); return; }   // what it did, and how it stands then
   const b = st.parts, s = (b || st.build) && steps.find(q => q.t === 'clear' && q.gone.length + q.made.length); if (!s) return;
   if (st.build) { const n = count(s.gone.map(g => g.k)); s.lay = st.build.kinds.flatMap((k, i) => Array(Math.min(n[k] > 3 ? 2 : n[k] > 2 ? 1 : 0, st.build.high - st.build.up[i])).fill(i)); s.lay.forEach(i => { st.build.up[i]++; }); return; }
   s.lay = earns(s, pair).flatMap(k => { const p = room(b, k); return p < 0 ? [] : [{ p, n: b.has[p]++, by: k }]; });
 }
 // one clearing as the rules beside the board see it
-const told = (st, gone, made, own, pair) => ({ n: count(gone.map(g => g.k)), all: gone.filter(g => g.k >= 0).length, made, own, pair: !!pair, gone, W: st.W });
+const told = (st, gone, made, own, pair, big = 0) => ({ big, n: count(gone.map(g => g.k)), all: gone.filter(g => g.k >= 0).length, made, own, pair: !!pair, gone, W: st.W });
 function setback(st, lv, steps) {   // after a move that did not end the level
   if (st.tug && --st.tug.wait <= 0) {
     const by = Math.min(st.tug.at, lv.tug.back); st.tug.at -= by; st.tug.wait = lv.tug.every; steps.push({ t: 'back', by, at: st.tug.at });
@@ -130,9 +130,9 @@ function help(st, a, b) {
   const p = st.c[a].p, q = st.c[b].p, castle = st.parts, gain = k => [5, 9, 13, 9][k] ?? 0;
   if (castle && special(p) && special(q)) return gain(room(castle, GATE));
   if (st.side) {   // the same rule, tried on a copy
-    const ask = st.ask, R = Side[ask.rule], s = structuredClone(st.side), had = R.have(s), two = special(p) && special(q); let gone = [], made = 0;
-    if (!two) { flip(st, a, b); const l = groups(st); gone = [...new Set(l.flatMap(g => [...g.cells]))].map(i => ({ i, k: st.c[i].p.k, s: st.c[i].p.s })); made = l.filter(g => makes(g)).length; flip(st, a, b); }
-    const did = R.line(s, ask, told(st, gone, made, true, two)); return (R.have(s) - had) / R.need(ask) * 120 + did.length;
+    const ask = st.ask, R = Side[ask.rule], s = structuredClone(st.side), had = R.have(s), two = special(p) && special(q); let gone = [], made = 0, big = 0;
+    if (!two) { flip(st, a, b); const l = groups(st); gone = [...new Set(l.flatMap(g => [...g.cells]))].map(i => ({ i, k: st.c[i].p.k, s: st.c[i].p.s })); const m = l.map(makes).filter(Boolean); made = m.length; big = m.filter(x => x.s === 'p' || x.s === 'o').length; flip(st, a, b); }
+    const did = R.line(s, ask, told(st, gone, made, true, two, big)); return (R.have(s) - had) / R.need(ask) * 120 + did.length;
   }
   if (!st.tug && !castle && !st.build || combo(p, q)) return 0;
   flip(st, a, b); const l = groups(st), all = [...new Set(l.flatMap(g => [...g.cells]))].map(i => st.c[i].p), kind = l.map(g => makes(g)); flip(st, a, b);

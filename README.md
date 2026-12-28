@@ -129,6 +129,9 @@ picture moves for what). A new one needs an entry in each and a level with `side
 - Sun Sail (207): 66 steps to the gate, 12 moves. Every piece of the player's own line is one step, the piece on the sail three. Every second move the sun
   takes ten back and shows another piece.
 - Two Tanks (35): 12 on each side, 11 moves, by the rule of Load the Raft.
+- Star Picture (208): 10 stars, 14 moves, by the rule of the Seahorse Cage.
+- Last Beacon (40): 5 blocks, 5 rooms and the light, 15 moves. Three lay a block, four a room, five or a corner bring the light; what is finished brings the
+  next smaller one instead. After every third move the Black Hole takes the lowest floor of the nearest unfinished tower; a finished one holds.
 
 | | careful | casual | random | biggest line |
 | --- | --- | --- | --- | --- |
@@ -144,6 +147,8 @@ picture moves for what). A new one needs an entry in each and a level with `side
 | Warm Station | 95% | 82% | 14% | 67% |
 | Sun Sail | 90% | 77% | 8% | 76% |
 | Two Tanks | 92% | 83% | 14% | 64% |
+| Star Picture | 91% | 76% | 9% | 65% |
+| Last Beacon | 99% | 79% | 2% | 62% |
 
 `moves` and the numbers of `tug`, `build` and `side` are the ones to change; the stars follow from the scores.
 

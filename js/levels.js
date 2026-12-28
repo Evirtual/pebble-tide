@@ -1,4 +1,4 @@
-// Two worlds: the sea (twenty levels in four areas) and space (twenty levels in four places), a boss at the end of every area. All laid out by hand for this game.
+// Two worlds: the sea (four areas) and space (four places). Every one of the eight has seven stops: four levels, a mini, a medium stop and a boss at the end. All laid out by hand for this game.
 // Pieces: 0 shell, 1 sea star, 2 sea glass, 3 snail, 4 fish, 5 sand dollar.
 // The places also get a mini and a medium stop before their boss (the medium one takes the place of the old fifth level). They are played beside the board
 // (side: see side.js; tug, build: see engine.js) and, like a boss, go by their name and picture: they count as levels, but their number is never shown.
@@ -171,9 +171,9 @@ const LEVELS = [
   { name: 'Night Launch', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { lift: 6, k: { 1: 34 } }, stars: [15000, 19250], fall: 3,
     tip: 'A nova next to a shuttle fills most of its tank.',
     map: ['#......#', '........', '........', '........', '.P....P.', '........', '##....##'] },
-  { name: 'The Long Way Out', kinds: [0, 1, 2, 3, 4], moves: 17, goal: { door: 2, lift: 2, k: { 0: 30 } }, stars: [15250, 21250], fall: 4,
-    tip: 'Doors, a launch pad, a whirl and falling stars. You know them all.',
-    map: ['##....##', '........', '.D....D.', '...oo...', '........', '.P....P.', '........', '#......#'] },
+  { name: 'Last Beacon', kinds: [0, 1, 2, 3, 4], moves: 15, goal: {}, medium: 1, side: { rule: 'beacon', scene: 'beacon', of: [5, 5, 1], every: 3 }, stars: [9250, 12750],
+    tip: 'Three lay a block, four a room, five or a corner bring the light.',
+    map: ['#......#', '........', '........', '........', '........', '#......#'] },
 ];
 LEVELS.forEach((l, i) => { l.id = i + 1; l.area = Math.floor(i / 5); });
 BOSSES.forEach((l, i) => { l.id = 101 + i; l.area = i; LEVELS.splice(5 + i * 6, 0, l); });   // a boss goes by its name alone; own ids, so scores saved before there were bosses stay right
@@ -200,6 +200,9 @@ const MINIS = [
   { id: 207, area: 6, name: 'Sun Sail', kinds: [0, 1, 2, 3, 4], moves: 12, goal: {}, side: { rule: 'sail', scene: 'sail', n: 66, every: 2, back: 10, kinds: [0, 1, 2, 3, 4] }, stars: [5750, 8500],
     tip: 'The piece on the sail pushes three times as hard.',
     map: ['##....##', '........', '........', '........', '........', '##....##'] },
+  { id: 208, area: 7, name: 'Star Picture', kinds: [0, 1, 2, 3, 4], moves: 14, goal: {}, side: { rule: 'bars', scene: 'stars', n: 10 }, stars: [8250, 11000],
+    tip: 'Only four or more light a star.',
+    map: ['...##...', '........', '........', '........', '........', '#......#'] },
 ];
 MINIS.forEach(l => { l.mini = 1; LEVELS.splice(LEVELS.findIndex(q => q.id === l.area * 5 + 5), 0, l); });
 // The number a player sees is the stone's place on the way, all stones counted. The ids stay as they were, because the saves know the levels by them

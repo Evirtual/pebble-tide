@@ -254,7 +254,7 @@ const NODES = [
   [[62, 60], [27, 152], [66, 244], [30, 334], [72, 440], [29, 558], [50, 730]],
   [[66, 64], [31, 150], [68, 244], [26, 332], [70, 438], [33, 560], [50, 730]],
   [[36, 62], [74, 150], [40, 242], [73, 334], [28, 438], [68, 556], [50, 730]],
-  [[34, 62], [72, 150], [40, 252], [22, 352], [70, 446], [50, 590]],
+  [[32, 62], [70, 152], [33, 246], [72, 338], [28, 440], [66, 554], [50, 720]],
 ];
 const TRAIL_H = 720, tall = n => NODES[n].length > 6 ? 850 : TRAIL_H;   // a place with seven stops is longer
 // the dotted way wanders: every stretch bends its own way, always the same on every visit. It begins at the first level of a place and ends at its
@@ -366,7 +366,7 @@ const COL2 = { '.': '#ffffff8c', o: '#0d0524', P: '#ff9a4c', D: '#7af0d0', E: '#
 const preview = lv => { const COLS = lv.area > 3 ? COL2 : COL, W = lv.map[0].length, H = lv.map.length; return s(`0 0 ${W * 10} ${H * 10}`, lv.map.map((r, y) => [...r].map((c, x) => COLS[c] ? `<rect class="pv" style="animation-delay:${((x + y) * .035).toFixed(2)}s" x="${x * 10 + .7}" y="${y * 10 + .7}" width="8.6" height="8.6" rx="${'oPD'.includes(c) ? 4.3 : 2.4}" fill="${COLS[c]}"${'oP'.includes(c) ? ` stroke="${c === 'o' ? '#ffc78a' : '#ffe9b8'}" stroke-width=".9"` : ''}/>` : '').join('')).join(''), 'preview'); };
 // Lord Gulp when he is beaten: he has yawned so wide that he is the way on. The same light, edge and ring as before (HOLE is his middle, a circle of 42 in his own
 // measure), but where his face was a tunnel goes down to a far light. Four pictures on top of each other, and only the streaks in the tunnel turn
-const HOLE = 700;   // how far down the trail his middle is then
+const HOLE = 830;   // how far down the trail his middle is then
 const streak = (a, r, q, turn, w) => { const p = (d, t) => `${(42 + d * Math.cos(t)).toFixed(1)} ${(42 + d * Math.sin(t)).toFixed(1)}`; return `M${p(r, a)}Q${p((r + q) * .56, a + turn * .42)} ${p(q, a + turn)}Q${p((r + q) * .56 - w, a + turn * .5 + w * .03)} ${p(r, a)}Z`; };
 const hole = () => own(s('-2 -8 164 132', BOSS[7].body.replace(/<circle class="rim"[^>]*>|<g class="spin"[\s\S]*?<\/g>/g, ''))
   + `<i class="deep">${s('0 0 84 84', `<defs><radialGradient id="hd"><stop offset="0" stop-color="#fff"/><stop offset=".1" stop-color="#fff2cc"/><stop offset=".2" stop-color="#ffb46a"/><stop offset=".34" stop-color="#d8488c"/><stop offset=".56" stop-color="#6a2ab0"/><stop offset=".82" stop-color="#22104e"/><stop offset="1" stop-color="#07030f"/></radialGradient></defs><circle cx="42" cy="42" r="42" fill="url(#hd)"/><g fill="none">${[[36, '#07030f', .5, 3.4], [28.5, '#1a0838', .5, 2.8], [22, '#3a1064', .5, 2.2], [16.6, '#7a2070', .5, 1.7], [12.2, '#c04a6a', .5, 1.2]].map(([r, c, o, w]) => `<circle cx="42" cy="42" r="${r}" stroke="${c}" stroke-opacity="${o}" stroke-width="${w}"/>`).join('')}</g>`)}${s('0 0 84 84', range(15).map(i => `<path d="${streak(i * Math.PI * 2 / 15, [41, 34, 38][i % 3], [7, 11, 9][i % 3], 1.5, [8, 5, 6.5][i % 3])}" fill="${['#ffd79a', '#ff7ab4', '#b98aff', '#fff4d8', '#ff9a5c'][i % 5]}" fill-opacity="${[.75, .6, .7][i % 3]}"/>`).join(''), 'whirl')}</i>`

@@ -158,6 +158,8 @@ const SND = {
   flare: () => voice('flare', t => { wash(t, .55, { from: 1400, to: 180, vol: .15 }); tone(t, 260, .6, { type: 'triangle', to: 98, vol: .12 }); }),
   fuel: () => voice('fuel', t => { [.3, .4, .5].forEach((d, i) => tone(t + d, 210 + i * 60, .09, { type: 'sine', to: 330 + i * 70, vol: .11 })); wash(t + .28, .26, { from: 300, to: 800, vol: .06 }); }),
   spill: () => voice('spill', t => { tone(t + .3, 180, .14, { type: 'triangle', to: 110, vol: .1 }); wash(t + .34, .7, { from: 700, to: 2600, vol: .13 }); [.45, .6, .8].forEach((d, i) => tone(t + d, 520 - i * 90, .12, { to: 240, vol: .035 })); }),
+  star: () => voice('star', t => { [1047, 1568, 2093].forEach((f, i) => tone(t + i * .05, f, .42, { type: 'sine', vol: .065 })); }),
+  part: k => voice('part', t => { wash(t, .24, { from: 300, to: 900, vol: .05 }); tone(t + .38, 170 + k * 50, .16, { type: 'triangle', to: 110 + k * 30, vol: .15 }); tone(t + .39, 520 + k * 160, .1, { type: 'square', to: 420, vol: .02 }); if (k > 1) [784, 988, 1319].forEach((f, i) => tone(t + .5 + i * .08, f, .3, { type: 'sine', vol: .06 })); }),
   idle: () => voice('idle', t => { tone(t, 392, .12, { vol: .05, to: 370 }); tone(t + .11, 330, .16, { vol: .05, to: 311 }); }),
   win: () => voice('win', t => { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(t + i * .12, f, i === 6 ? .9 : .24, { type: 'triangle', vol: .11 })); [262, 330, 392].forEach(f => tone(t + .72, f, 1, { vol: .06 })); wash(t + .6, 1.2, { from: 300, to: 2600, vol: .1 }); }),
   star: n => voice('star', t => { tone(t, 880 * [1, 1.25, 1.5][n], .4, { type: 'triangle', vol: .1 }); tone(t, 1760 * [1, 1.25, 1.5][n], .3, { vol: .05 }); }),

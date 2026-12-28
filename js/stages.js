@@ -137,5 +137,26 @@ root.Stages = {
     none: (s, q) => s.l >= q.n ? 'The left is full. Clear pieces on the right.' : 'The right is full. Clear pieces on the left.',
     rule: ['Two Tanks', 'Pieces cleared on the left half of the board fill the left tank, those on the right half the right one. Watch the needle: past the red mark the fuller tank shuts until the other one has caught up.'],
   },
+  stars: {
+    aim: 'Light the star picture', won: 'It is Nook, made of stars!',
+    lost: n => n === 1 ? 'One star stayed dark' : `${up(some(n, 'star'))} stayed dark`,
+    told: (s, q) => `${s.at} of ${q.n} stars are lit`,
+    act: () => ['star', 'star'],
+    say: (did, s, q) => did.length > 1 ? `${up(some(did.length, 'star'))} at once!` : s.at === q.n - 1 ? 'Only one star is left!' : '',
+    none: () => 'Three are too weak for a star. It takes four or more.',
+    rule: ['Star Picture', 'Every four or more together light one star. Two specials swapped with each other light two.'],
+  },
+  beacon: {
+    aim: 'Finish all three towers', foe: 'The Black Hole takes floors', won: 'The light shines out into the dark!',
+    open: q => ({ of: q.of }), signs: ['', 'Pulls in'], now: 'It pulls!', soon: s => s.wait,
+    lost: n => n === 1 ? 'One part was missing' : `${up(some(n, 'part'))} were missing`,
+    told: (s, q) => `${s.has[0]} of ${q.of[0]} blocks and ${s.has[1]} of ${q.of[1]} rooms are built, and the light is ${s.has[2] ? 'up' : 'missing'}`,
+    act: ev => ['part', 'part', ev.k],
+    say: (did, s, q) => did.some(e => s.has[e.k] === q.of[e.k]) && s.has.some((n, k) => n < q.of[k]) ? did.some(e => e.k > 1) ? 'The light is up. It holds!' : 'That tower is finished. It holds now.' : s.has[0] + s.has[1] + s.has[2] === q.of[0] + q.of[1] + q.of[2] - 1 ? 'One more part!' : did.length > 1 ? 'Two parts at once!' : '',
+    none: (s, q) => s.has[1] < q.of[1] ? 'The blocks are done. Four or more bring a room.' : 'Only the light is missing. It takes five, or a corner.',
+    back: (ev, s) => ev.k < 0 ? ['pull', 'flare', 'The Black Hole finds nothing to take.', 1100] : ['pull', 'flare', `The Black Hole takes the lowest ${ev.k ? 'room' : 'block'}.`, 1750],
+    fell: 'What falls into line by itself brings points. Your own lines build.',
+    rule: ['Last Beacon', 'Three in a line lay a block, four a room, five or a corner bring the light. After every third move the Black Hole takes the lowest floor of an unfinished tower, the nearest one first. A finished tower holds.'],
+  },
 };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

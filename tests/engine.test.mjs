@@ -372,6 +372,10 @@ test('the lamps: three of the piece in the bright one, in a line of your own; wh
 test('the cage: every four or more break one bar, two specials swapped two, and never more than there are', () => {
   assert.deepEqual(doing('bars', { n: 4 }, {}, { made: 1 }, { made: 1, own: false }, { pair: true }, { made: 1 })[1], [0, 1, 1, 2, 0]);
 });
+test('the beacon: after every third move the black hole takes the lowest floor of the nearest unfinished tower; a finished one holds', () => {
+  const q = { of: [3, 3, 1], every: 3 }, R = Side.beacon, after = (has, n = 3) => { const s = { has: [...has], wait: 3 }; let last; for (let i = 0; i < n; i++) last = R.after(s, q); return [last?.k, s.has.join(''), s.wait]; };
+  assert.deepEqual(after([2, 2, 0], 2), [undefined, '220', 1], 'not before the third move'); assert.deepEqual(after([2, 2, 0]), [0, '120', 3]); assert.deepEqual(after([3, 2, 0]), [1, '310', 3], 'the finished blocks hold'); assert.deepEqual(after([0, 1, 1]), [1, '001', 3]); assert.deepEqual(after([3, 3, 0]), [-1, '330', 3], 'nothing to take'); assert.deepEqual(after([3, 0, 1]), [-1, '301', 3]);
+});
 test('the runway: two lights wait at the same time for different pieces, and either can come first', () => {
   const q = { n: 5, kinds: [0, 1, 2, 3, 4] }, R = Side.runway; for (let g = 1; g < 60; g++) { let r = g; const dice = n => (r = r * 7919 % 10007) % n, s = R.start(q, dice), c = (k, o) => ({ n: { [k]: 3 }, all: 3, own: true, made: 0, big: 0, pair: false, gone: [], W: 8, ...o }); assert.equal(s.want.length, 2);
     for (let n = 0; n < q.n; n++) { const [a, b] = s.want; assert.ok(!b || a[1] !== b[1] && a[0] < b[0], 'two pieces, two lights'); assert.equal(s.want.length, Math.min(2, q.n - n)); assert.ok(s.want.every(w => !s.lit[w[0]])); const w = b && g % 2 ? b : a, none = q.kinds.find(k => !s.want.some(v => v[1] === k)); assert.deepEqual(R.line(s, q, c(none)), []); assert.deepEqual(R.line(s, q, c(w[1], { own: false })), [], 'what falls lights none'); const out = R.line(s, q, c(w[1])); assert.equal(out.length, 1); assert.equal(out[0].lamp, w[0]); assert.equal(s.lit[w[0]], 1); if (b && w === b) assert.ok(s.want.some(v => v[0] === a[0] && v[1] === a[1]), 'the other one goes on waiting'); const back = R.mend(JSON.parse(JSON.stringify(s)), q); if (s.at < q.n) assert.deepEqual(back, s, 'a saved game comes back as it was'); } assert.equal(R.have(s), q.n); assert.deepEqual(s.want, []); }
@@ -384,4 +388,9 @@ test('the sail: the piece on the star pushes three times as hard, every second m
   assert.equal(R.after(s, q), undefined); assert.deepEqual(R.after(s, q), { by: 3, at: 0, turn: 1 }, 'not further back than the start');
   assert.deepEqual(R.line(s, q, c({ n: { [b]: 4 }, all: 4 })), [{ by: 12, at: 12, hot: 4 }]); R.after(s, q); assert.deepEqual(R.after(s, q), { by: 10, at: 2, turn: 2 });
   s.at = 38; assert.deepEqual(R.line(s, q, c({ n: { [s.seq[2]]: 5 }, all: 5 })), [{ by: 2, at: 40, hot: 5 }], 'not past the gate'); assert.deepEqual(R.line(s, q, c()), []);
+});
+test('the beacon: three lay a block, four a room, five or a corner bring the light; what is done brings the next smaller one', () => {
+  const q = { of: [2, 2, 1], every: 3 }, go = (...l) => { const [s, out] = doing('beacon', q, ...l); return [s.has.join(''), out.join('')]; };
+  assert.deepEqual(go({}, { made: 1, all: 4 }, { made: 1, big: 1, all: 5 }), ['111', '111']); assert.deepEqual(go({ own: false }, { own: false, made: 1 }), ['000', '00'], 'only your own lines build');
+  assert.deepEqual(go({ made: 1, big: 1 }, { made: 1, big: 1 }, { made: 1, big: 1 }, { made: 1, big: 1 }), ['121', '1111']); assert.deepEqual(go({}, {}, {}), ['200', '110'], 'a line of three brings no room'); assert.deepEqual(go({ pair: true, all: 9 }), ['011', '2']);
 });

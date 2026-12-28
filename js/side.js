@@ -62,6 +62,20 @@ const Side = {
     have: s => s.at, need: q => q.n, shown: ['at', 'turn', 'seq'], some: q => ({ at: q.n >> 1, wait: 1 }), near: q => ({ at: q.n - 1, wait: q.every }),
     mend: (s, q) => ({ at: whole(s?.at, 0, q.n - 1, 0), wait: whole(s?.wait, 1, q.every, q.every), turn: whole(s?.turn, 0, 11, 0), seq: Array.isArray(s?.seq) && s.seq.length === 12 && s.seq.every(k => q.kinds.includes(k)) ? s.seq : null }),
   },
+  // Last Beacon: the shape of a line says what it builds: three a floor of the block tower, four one of the rooms, five or a corner a part of the light. What is
+  // finished passes it on to the next smaller one. After every third move the black hole draws in the lowest floor of the unfinished tower nearest to it
+  beacon: {
+    start: q => ({ has: [0, 0, 0], wait: q.every }),
+    line(s, q, c) {
+      if (!c.own) return []; const out = [], give = k => { while (k >= 0 && s.has[k] >= q.of[k]) k--; if (k >= 0) out.push({ k, i: s.has[k]++ }); };
+      if (c.pair) give(2), give(1); else { for (let i = 0; i < c.big; i++) give(2); for (let i = c.big; i < c.made; i++) give(1); if (!c.made && c.all > 2) give(0); }
+      return out;
+    },
+    prey: (s, q) => s.has.findIndex((n, k) => n > 0 && n < q.of[k]),   // the block tower stands nearest to it, the light is the farthest away
+    after(s, q) { if (--s.wait > 0) return; s.wait = q.every; const k = Side.beacon.prey(s, q); if (k >= 0) s.has[k]--; return { k }; },
+    have: s => s.has[0] + s.has[1] + s.has[2], need: q => q.of[0] + q.of[1] + q.of[2], shown: ['has', 'wait'], worth: (s, q) => { const k = Side.beacon.prey(s, q); return s.has[0] + s.has[1] * 1.6 + s.has[2] * 2.4 - (k < 0 ? 0 : [1, 1.6, 2.4][k] * (1 - s.wait / q.every)); }, some: q => ({ has: [q.of[0], 2, 0], wait: 1 }), near: q => ({ has: [q.of[0] - 1, q.of[1], q.of[2]], wait: q.every }),
+    mend(s, q) { const h = s?.has, ok = Array.isArray(h) && h.length === 3 && h.every((n, k) => Number.isInteger(n) && n >= 0 && n <= q.of[k]) && h.some((n, k) => n < q.of[k]); return { has: ok ? [...h] : [0, 0, 0], wait: whole(s?.wait, 1, q.every, q.every) }; },
+  },
   // Runway Lights: two lights wait at the same time, each for another piece. Which one comes first is up to the player
   runway: {
     start(q, dice) { const seq = []; while (seq.length < q.n * 2) { const l = q.kinds.filter(k => k !== seq.at(-1) && (seq.length < q.n * 2 - 1 || k !== seq[0])); seq.push(l[dice(l.length)]); } const s = { at: 0, lit: Array(q.n).fill(0), want: [], next: 0, seq }; Side.runway.fill(s, q); return s; },
