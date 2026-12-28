@@ -137,9 +137,9 @@ const LEVELS = [
   { name: 'Holding Pattern', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { lift: 5, k: { 3: 28 } }, stars: [11500, 16000],
     tip: 'First the full shuttles lift off, then the whirl turns.',
     map: ['##...##', '.......', '.......', '...o...', '.......', '.P...P.', '.......', '#.....#'] },
-  { name: 'Rush Hour', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { lift: 7, rock: 1 }, stars: [16000, 20500],
-    tip: 'An asteroid in the way of a launch takes a knock.',
-    map: ['#......#', '.r....r.', '........', '...RR...', '........', '.P....P.', '...PP...', 'r......r'] },
+  { name: 'Warm Station', kinds: [0, 1, 2, 3, 4], moves: 14, goal: {}, medium: 1, side: { rule: 'turtle', scene: 'warm', n: 48, bad: 2, hurt: 2 }, stars: [7500, 11000],
+    tip: 'Clear anything but gems. They bring the frost back.',
+    map: ['#......#', '........', '........', '........', '........', '##....##'] },
 
   // D and D are two doors that are neighbours, E and E a second pair
   { name: 'Knock Knock', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { door: 3 }, stars: [5500, 7500], show: 1,
@@ -194,6 +194,9 @@ const MINIS = [
   { id: 205, area: 4, name: 'Big Telescope', kinds: [0, 1, 2, 3, 4], moves: 14, goal: {}, side: { rule: 'clam', scene: 'scope', n: 3, kinds: [0, 1, 2, 3, 4] }, stars: [7750, 11500],
     tip: 'One of each piece makes a lens.',
     map: ['........', '........', '........', '........', '........', '##....##'] },
+  { id: 206, area: 5, name: 'Runway Lights', kinds: [0, 1, 2, 3, 4], moves: 10, goal: {}, side: { rule: 'runway', scene: 'runway', n: 8, kinds: [0, 1, 2, 3, 4] }, stars: [4250, 7500],
+    tip: 'Clear the piece over one of the two lights to switch it on.',
+    map: ['##....##', '........', '........', '........', '........', '........'] },
 ];
 MINIS.forEach(l => { l.mini = 1; LEVELS.splice(LEVELS.findIndex(q => q.id === l.area * 5 + 5), 0, l); });
 // The number a player sees is the stone's place on the way, all stones counted. The ids stay as they were, because the saves know the levels by them

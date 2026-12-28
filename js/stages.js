@@ -95,5 +95,26 @@ root.Stages = {
     fell: 'What falls into line by itself brings points. Your own lines fill the tray.',
     rule: ['Big Telescope', 'Clear three of a kind with your own line and one of them lies ready. One of each piece melts into a lens, and with every lens the view gets clearer.'],
   },
+  runway: {
+    aim: 'Light up the whole runway', won: 'Safe on the ground!',
+    open: q => ({ n: q.n }),
+    lost: n => n === 1 ? 'One light stayed dark' : `${up(some(n, 'light'))} stayed dark`,
+    told: (s, q) => `${s.at} of ${q.n} lights are on`,
+    act: () => ['light', 'lamp'], from: (ev, gone) => gone.filter(g => g.k === ev.k),
+    say: (did, s, q) => did.length > 1 ? 'Two lights at once!' : s.at === q.n - 1 ? 'One more light and it can land!' : '',
+    none: (s, q, K) => `The lights are waiting for ${s.want.map(w => K[w[1]].many).join(' or ')}.`,
+    fell: 'What falls into line by itself brings points. Your own lines switch the lights on.',
+    rule: ['Runway Lights', 'Two lights wait at a time, each for its own piece. Clear three of one of them with your own line, whichever you like first. The ship comes lower with every light and lands when all are on.'],
+  },
+  warm: {
+    aim: 'Warm up all five domes', foe: 'Gems bring the frost back', won: 'Warm and cosy!',
+    open: q => ({ n: q.n }), signs: ['Do not clear', ''], mark: q => q.bad,
+    lost: (n, s) => n <= 10 ? 'It was almost warm' : `${up(some(Math.ceil(n / 9.6 - .001), 'dome'))} stayed cold`,
+    told: (s, q) => `${Math.floor(s.at / q.n * 5)} of 5 domes are warm`,
+    act: ev => ['go', ev.bad ? 'frost' : 'warm'],
+    say: (did, s, q, K) => did[0].bad ? `Brr! The ${K[q.bad].many} bring the frost back. Leave them be.` : s.at >= q.n - 8 && s.at < q.n ? 'Almost warm!' : did[0].by > 5 ? 'That was a lot of warmth!' : '',
+    fell: 'What falls into line by itself brings points. Your own lines bring warmth.',
+    rule: ['Warm Station', 'Every piece you clear with your own line warms the station, dome by dome. Every gem you clear brings frost back.'],
+  },
 };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

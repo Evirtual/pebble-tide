@@ -125,6 +125,7 @@ picture moves for what). A new one needs an entry in each and a level with `side
 - Pearl Clam (204): 3 pearls, 14 moves. Three of a kind lay one of it ready; one of each of the five kinds makes a pearl.
 - Turtle Trail (20): 48 strokes, 14 moves. Every piece is one stroke, every snail takes two back.
 - Big Telescope (205): 3 lenses, 14 moves, by the rule of the Pearl Clam. Moon Buggy (25): 13 parts of the way, 12 moves, by the rule of the Stone Steps.
+- Runway Lights (206): 8 lights, 10 moves. Two lights wait at the same time, each for its own piece; the player chooses which comes first. Warm Station (30): 48 of warmth, 14 moves, by the rule of the Turtle Trail with gems for snails.
 
 | | careful | casual | random | biggest line |
 | --- | --- | --- | --- | --- |
@@ -136,6 +137,8 @@ picture moves for what). A new one needs an entry in each and a level with `side
 | Turtle Trail | 94% | 80% | 9% | 65% |
 | Big Telescope | 95% | 80% | 9% | 62% |
 | Moon Buggy | 100% | 86% | 1% | 5% |
+| Runway Lights | 98% | 87% | 7% | 41% |
+| Warm Station | 95% | 82% | 14% | 67% |
 
 `moves` and the numbers of `tug`, `build` and `side` are the ones to change; the stars follow from the scores.
 

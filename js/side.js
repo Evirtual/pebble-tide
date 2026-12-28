@@ -53,6 +53,17 @@ const Side = {
     have: (s, q) => s.at * 5 + s.has.length, need: q => q.n * 5, shown: ['at', 'has'], some: () => ({ at: 1, has: [0, 3] }), near: q => ({ at: q.n - 1, has: [0, 1, 2, 3] }),
     mend(s, q) { const at = whole(s?.at, 0, q.n - 1, 0), has = Array.isArray(s?.has) ? [...new Set(s.has)].filter(k => q.kinds.includes(k)) : []; return { at, has: has.length < q.kinds.length ? has : [] }; },
   },
+  // Runway Lights: two lights wait at the same time, each for another piece. Which one comes first is up to the player
+  runway: {
+    start(q, dice) { const seq = []; while (seq.length < q.n * 2) { const l = q.kinds.filter(k => k !== seq.at(-1) && (seq.length < q.n * 2 - 1 || k !== seq[0])); seq.push(l[dice(l.length)]); } const s = { at: 0, lit: Array(q.n).fill(0), want: [], next: 0, seq }; Side.runway.fill(s, q); return s; },
+    fill(s, q) { while (s.want.length < 2) { const i = s.lit.findIndex((on, i) => !on && !s.want.some(w => w[0] === i)); if (i < 0) break; if (s.want.some(w => w[1] === s.seq[s.next])) s.next = (s.next + 1) % s.seq.length; s.want.push([i, s.seq[s.next]]); s.next = (s.next + 1) % s.seq.length; } s.want.sort((a, b) => a[0] - b[0]); },
+    line(s, q, c) { if (!c.own) return []; const hit = s.want.filter(w => c.n[w[1]] >= 3); hit.forEach(([i]) => { s.lit[i] = 1; s.at++; }); s.want = s.want.filter(w => !hit.includes(w)); Side.runway.fill(s, q); return hit.map(([lamp, k]) => ({ lamp, k, want: structuredClone(s.want) })); },
+    have: s => s.at, need: q => q.n, shown: ['at', 'lit', 'want'], some: q => ({ at: 3, lit: Array.from({ length: q.n }, (_, i) => +(i < 4 && i !== 2)), want: [[2, 1], [4, 3]] }), near: q => ({ at: q.n - 1, lit: Array.from({ length: q.n }, (_, i) => +(i < q.n - 1)), want: [[q.n - 1, 1]] }),
+    mend(s, q) {
+      const seq = Array.isArray(s?.seq) && s.seq.length === q.n * 2 && s.seq.every(k => q.kinds.includes(k)) ? s.seq : null, lit = Array.isArray(s?.lit) && s.lit.length === q.n && s.lit.every(v => v === 0 || v === 1) && s.lit.includes(0) ? [...s.lit] : null; if (!seq || !lit) return { seq };
+      const w = Array.isArray(s.want) ? s.want.filter(w => Array.isArray(w) && lit[w[0]] === 0 && q.kinds.includes(w[1])).map(w => [w[0], w[1]]).slice(0, 2) : [], o = { at: lit.reduce((a, b) => a + b, 0), lit, want: w.length > 1 && (w[0][0] === w[1][0] || w[0][1] === w[1][1]) ? [w[0]] : w, next: whole(s.next, 0, seq.length - 1, 0), seq }; Side.runway.fill(o, q); return o;
+    },
+  },
   // Turtle Trail: every piece cleared lets the turtle swim on, but the pieces that hold its net pull it back
   turtle: {
     start: () => ({ at: 0 }),

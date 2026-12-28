@@ -152,6 +152,8 @@ const SND = {
   track: () => voice('track', t => { wash(t, .2, { from: 500, to: 1400, vol: .05 }); [.16, .27].forEach((d, i) => tone(t + d, 330 + i * 110, .06, { type: 'square', to: 300, vol: .035 })); tone(t + .3, 880, .2, { type: 'sine', vol: .045 }); }),
   ramp: () => voice('ramp', t => { tone(t, 220, .3, { type: 'triangle', to: 440, vol: .09 }); tone(t + .3, 660, .16, { type: 'sine', vol: .05 }); tone(t + .28, 150, .1, { type: 'square', to: 120, vol: .03 }); }),
   lens: () => voice('lens', t => { [0, .06, .12, .18].forEach((d, i) => tone(t + .2 + d, 520 + i * 130, .08, { type: 'sine', vol: .05 })); wash(t + .5, .3, { from: 1200, to: 4200, vol: .05 }); [1175, 1568, 2093].forEach((f, i) => tone(t + 1.36 + i * .08, f, .5, { type: 'sine', vol: .06 })); }),
+  warm: () => voice('warm', t => { wash(t, .34, { from: 240, to: 900, vol: .09 }); [392, 494, 587].forEach((f, i) => tone(t + i * .07, f, .22, { type: 'sine', vol: .055 })); }),
+  frost: () => voice('frost', t => { [1760, 1480, 1245, 988].forEach((f, i) => tone(t + i * .08, f, .3, { type: 'sine', vol: .045 })); wash(t, .6, { from: 4200, to: 900, vol: .07 }); }),
   idle: () => voice('idle', t => { tone(t, 392, .12, { vol: .05, to: 370 }); tone(t + .11, 330, .16, { vol: .05, to: 311 }); }),
   win: () => voice('win', t => { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(t + i * .12, f, i === 6 ? .9 : .24, { type: 'triangle', vol: .11 })); [262, 330, 392].forEach(f => tone(t + .72, f, 1, { vol: .06 })); wash(t + .6, 1.2, { from: 300, to: 2600, vol: .1 }); }),
   star: n => voice('star', t => { tone(t, 880 * [1, 1.25, 1.5][n], .4, { type: 'triangle', vol: .1 }); tone(t, 1760 * [1, 1.25, 1.5][n], .3, { vol: .05 }); }),

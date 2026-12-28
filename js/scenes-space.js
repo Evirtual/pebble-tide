@@ -116,6 +116,106 @@ Scenes.add('scope', {
 const ICE = ['#f2fbff', '#a9d4ee', '#5d8fc0'];
 const ringed = (c, x, y, k, a = 1) => { c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(-.3); c.scale(k, k); const ring = (u, v) => { for (const [q, w, col] of [[44, 6, 'rgba(214,240,255,.75)'], [35, 4, 'rgba(160,200,240,.6)']]) { c.beginPath(); c.ellipse(0, 0, q, q * .24, 0, u, v); c.lineWidth = w; c.strokeStyle = col; c.stroke(); } }; ring(Math.PI, 6.2832); dot(c, 0, 0, 22, ball(c, 0, 0, 23, '#e9fbff', '#8fc6ee', '#3c67ae')); c.save(); c.beginPath(); c.arc(0, 0, 22, 0, 7); c.clip(); put(c, 'M-24 -8Q0 0 24 -8M-24 6Q0 14 24 6', null, 'rgba(255,255,255,.3)', 5); c.restore(); ring(0, Math.PI); c.restore(); };
 
+// ---------- Runway Lights: two lights wait at a time, each for its own piece. The ship circles and comes lower with every one of them, and lands when all are lit ----------
+{
+const DECK = 126, at = (s, i) => 199 + (i - (s.n - 1) / 2) * (346 / s.n);
+function light(c, s, i, t, here) {
+  const x = here ?? at(s, i), on = s.dark ? 0 : s.glow[i], ask = s.want.find(w => w[0] === i), k = ask ? s.grow[i] : 0;
+  put(c, `M${x - 9} ${DECK}L${x - 6} ${DECK - 8}H${x + 6}L${x + 9} ${DECK}Z`, shade(c, x - 8, 0, x + 8, 0, ...METAL), INK, 2); put(c, `M${x - 2} ${DECK - 8}V${DECK - 15}H${x + 2}V${DECK - 8}Z`, '#8a93c2', INK, 1.6);
+  if (on > .02) halo(c, x, DECK - 21, 30 * on, '120,255,226', .85 * on);
+  put(c, `M${x - 9.5} ${DECK - 14}Q${x - 9.5} ${DECK - 28} ${x} ${DECK - 28}T${x + 9.5} ${DECK - 14}Z`, on > .02 ? shade(c, 0, DECK - 28, 0, DECK - 14, '#f4fffb', '#7dffe0', '#2fc4a8') : shade(c, x - 8, DECK - 28, x + 8, DECK - 14, '#7d88b8', '#4c5589', '#30376a'), INK, 2.1); put(c, `M${x - 5.5} ${DECK - 18}Q${x - 5} ${DECK - 24.5} ${x - .5} ${DECK - 25}`, null, 'rgba(255,255,255,.75)', 1.8);
+  if (k > .02) { const y = DECK - 51 - 1.4 * Math.sin(t * 2.4 + i * 2), r = 16.5 * k * (1 + .14 * Math.abs(Math.sin(s.call * 9)) * s.call); halo(c, x, y, 34 * k, '255,226,122', .5); put(c, `M${x - 4} ${y + r - 1.5}L${x} ${y + r + 6}L${x + 4} ${y + r - 1.5}Z`, GOLD); dot(c, x, y, r, 'rgba(22,24,66,.9)', GOLD, 2.5); image(c, s.pics[ask[1]], x, y, 13.4 * k); }
+}
+function ship(c, x, y, a, k, t, legs, fire) {
+  c.save(); c.translate(x, y); c.rotate(a); c.scale(k, k); if (legs > .02) for (const [d, e] of [[-15, -20], [13, 18]]) { put(c, 'M' + d + ' 6L' + mix(d, e, legs) + ' ' + mix(7, 17, legs), null, INK, 4.4); put(c, 'M' + d + ' 6L' + mix(d, e, legs) + ' ' + mix(7, 17, legs), null, '#b4bde0', 1.8); rr(c, mix(d, e, legs) - 4.5, mix(7, 16, legs), 9, 3, 1.4); c.fillStyle = '#e4e8fa'; c.fill(); c.lineWidth = 1.4; c.strokeStyle = INK; c.stroke(); }
+  if (fire > .02) { const f = fire * (1 + .2 * Math.sin(t * 31)); put(c, 'M-31 -5Q' + (-48 - 9 * f) + ' -1 ' + (-52 - 15 * f) + ' 0Q' + (-46 - 7 * f) + ' 3 -31 5Z', '#ffb347'); put(c, 'M-31 -3Q' + (-42 - 4 * f) + ' 0 -31 3Z', '#fff3c4'); }
+  put(c, 'M-18 -6L-33 -23H-22L-3 -8Z', shade(c, -30, -23, -8, -6, '#ffb08c', '#e8543e', '#a3303c'), INK, 2.2); rr(c, -34, -6.5, 9, 13, 2.5); c.fillStyle = '#5a628f'; c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke();
+  put(c, 'M-28 -7Q-6 -14 14 -9Q30 -5 38 3Q30 9 12 9.500H-22Q-30 8 -28 -7Z', shade(c, 0, -12, 0, 10, '#ffffff', '#cdd6f2', '#7c86bd'), INK, 2.5); put(c, 'M10 -10Q17 -17 27 -5.500Q20 -2 8 -2.500Q7 -7 10 -10Z', shade(c, 8, -14, 26, -2, '#e6fbff', '#74c6f2', '#2f79ba'), INK, 2); put(c, 'M-24 4H33', null, '#e8543e', 2.6); for (const d of [-14, -5]) dot(c, d, -2.4, 2.6, '#8fe6ff', INK, 1.4);
+  put(c, 'M-12 4L-26 16H-13L6 6Z', shade(c, -20, 4, -10, 16, '#ffb08c', '#e8543e'), INK, 2.1); c.restore();
+}
+// round and round over the field: far away it is small and flies back, near it is larger and flies ahead
+const ring = (a, low) => { const z = Math.sin(a), k = mix(.5, .68, low) * (1 + .16 * z); return [199 - 150 * Math.cos(a), mix(18, 40, low) + 7 * z, k, cl(Math.sin(a) * 2.2, -1, 1)]; };
+Scenes.add('runway', {
+  box: [398, 168, 0],
+  start: o => ({ n: o.n, at: 0, lit: [], want: [], glow: Array(o.n).fill(0), grow: Array(o.n).fill(1), low: 0, a: .6, land: 0, drops: [], pics: o.pics, call: 0 }),
+  set(s, d) { s.lit = [...d.lit]; s.want = structuredClone(d.want); s.at = d.at; s.done = d.at >= s.n; s.glow = s.glow.map((_, i) => d.lit[i]); s.low = d.at / s.n; s.grow = s.grow.map(() => 1); s.land = +s.done; s.drops = []; },
+  spot: (s, n, ev) => [at(s, ev?.lamp ?? s.want[0]?.[0] ?? 0), DECK - 50],
+  act: {
+    light(s, e) { const x = at(s, e.lamp); s.drops.push(...Array.from({ length: 12 }, (_, i) => ({ x, y: DECK - 22, vx: Math.cos(i / 12 * 6.3) * 44, vy: Math.sin(i / 12 * 6.3) * 44, r: 1.5 + i % 3 * .5, c: i % 2 ? '#c8fff2' : '#5ff0d0', l: .8 }))); if (!s.lit[e.lamp]) { s.lit[e.lamp] = 1; s.at++; } for (const w of e.want) if (!s.want.some(q => q[0] === w[0])) s.grow[w[0]] = 0; s.want = structuredClone(e.want).filter(w => !s.lit[w[0]]); s.done = s.at >= s.n; if (s.done) s.rush = Math.max(1.2, (6.2832 - (s.a % 6.2832)) / .8); return 420; },
+    call(s) { s.call = 1; return 600; },
+  },
+  icon(c, done) { if (done) { c.save(); c.translate(50, 56); ship(c, 0, 0, -.08, 1.27, 0, 1, 0); c.restore(); return; } c.save(); c.translate(50, 92); c.scale(2.6, 2.6); c.translate(-50, -DECK); light(c, { n: 1, want: [], glow: [.51], dark: 1, grow: [0], pics: [] }, 0, 0, 50); c.restore(); },
+  won(s) { for (let i = 0; i < s.n; i++) burst(s, at(s, i), DECK - 26, 4, 60, i % 2 ? '#c8fff2' : '#5ff0d0', 0); },
+  step(s, dt) {
+    s.t += dt; float(s, dt, 190); s.call = Math.max(0, s.call - dt / .7); s.low = near(s.low, s.at / s.n, dt, 1.8); let on = false; s.glow = s.glow.map((v, i) => { const w = near(v, s.lit[i] || 0, dt, 4.5); on ||= w !== v; return w; }); s.grow = s.grow.map(v => { if (v < .98) on = true; return near(v, 1, dt, 6); });
+    if (!s.done) s.a = (s.a + dt * .62) % 6.2832; else if (!s.land) { s.a += dt * s.rush; on = true; if (s.a >= 6.2832) { s.a = 0; s.land = .001; } }
+    if (s.land && s.land < 1) { const was = s.land; s.land = Math.min(1, s.land + dt / 1.7); on = true; if (was < .9 && s.land >= .9) for (const d of [-20, 0, 20]) burst(s, 262 + d, DECK + 2, 5, 40, '#dfeaff', 0); } return on || s.drops.length || s.call;
+  },
+  draw(s, c, { l, r }) {
+    const t = s.t; ringed(c, 344, 38, .82, .8); ground(c, l, r, 116, ICE, INK, 4); for (const [x, h, w] of [[l + 22, 30, 9], [l + 38, 19, 7], [r - 40, 26, 8], [r - 24, 38, 10]]) { put(c, `M${x - w} 122L${x - w * .7} ${122 - h * .7}L${x} ${122 - h}L${x + w * .8} ${122 - h * .6}L${x + w} 122Z`, shade(c, x - w, 0, x + w, 0, '#ffffff', '#9fdcf6', '#4a84c0'), INK, 2); put(c, `M${x} ${122 - h}L${x - 1} 121`, null, 'rgba(27,24,56,.35)', 1.3); }
+    // the runway: a plate with lines that light up under the lights that are on
+    c.fillStyle = shade(c, 0, DECK - 5, 0, DECK + 9, '#5c659c', '#414a80'); c.fillRect(l - 4, DECK - 5, r - l + 8, 14); c.fillStyle = shade(c, 0, DECK + 9, 0, DECK + 20, '#343b6c', '#23284f'); c.fillRect(l - 4, DECK + 9, r - l + 8, 11); s.glow.forEach((g, i) => { if (g < .02) return; c.globalAlpha = .55 * g; c.fillStyle = '#8fffe6'; c.beginPath(); c.ellipse(at(s, i), DECK + 1, 24, 4, 0, 0, 7); c.fill(); c.globalAlpha = 1; });
+    for (let x = 199 - 26 * Math.ceil((219 - l) / 26); x < r + 10; x += 26) { rr(c, x, DECK + 12, 13, 2.8, 1.4); const i = s.glow.findIndex((g, i) => Math.abs(at(s, i) - x - 6) < 26 && g > .5); c.fillStyle = i >= 0 ? '#8fffe6' : 'rgba(230,236,255,.5)'; c.fill(); } c.lineWidth = 2.3; c.strokeStyle = INK; c.beginPath(); for (const y of [DECK - 5, DECK + 9, DECK + 20]) { c.moveTo(l - 4, y); c.lineTo(r + 4, y); } c.stroke();
+    const [px, py, pk, turn] = ring(s.a, s.low), u = s.land * s.land * (3 - 2 * s.land), x = mix(px, 262, u), y = mix(py + 1.5 * Math.sin(t * 1.7), DECK - 13, u ** 1.5), k = mix(pk, 1.05, u), dir = s.land ? 1 : Math.sign(turn || 1) * Math.max(.3, Math.abs(turn)), down = s.land > .5;
+    if (s.land > .35 && s.land < 1) for (const d of [-10, 10]) { c.globalAlpha = .4; put(c, `M${x + d - 4} ${y + 11}L${x + d} ${y + 24 + 5 * Math.sin(t * 30 + d)}L${x + d + 4} ${y + 11}Z`, '#9ff0ff'); c.globalAlpha = 1; }
+    const fly = () => { c.save(); c.translate(x, y); c.scale(dir, 1); ship(c, 0, 0, s.land ? .13 * (1 - u) - .05 * Math.sin(u * Math.PI) : .06, k, t, sm(.1, .5, s.land), 1 - u); c.restore(); };
+    if (!down) fly(); for (let i = 0; i < s.n; i++) if (!s.want.some(w => w[0] === i)) light(c, s, i, t); for (const [i] of s.want) light(c, s, i, t); if (down) fly(); drops(s);
+  },
+});
+}
+
+// ---------- Warm Station: every piece brings warmth, dome by dome, and somebody waves from each that is warm. The gems on the roofs bring the frost back ----------
+{
+const BASE = 129, N = 5, px = i => 199 + (i - 2) * 76, SIZE = [30, 33, 36, 33, 30], FOLK = [['#f2c39a', '#6a3b20', '#ff8f5a'], ['#a86b44', '#2b1a18', '#5fd6c0'], ['#ffd9b4', '#e0a03c', '#8f7bf0'], ['#d99a68', '#3a2430', '#ffc64a'], ['#ffd2b8', '#b0502c', '#6fb4ff']];
+function gem(c, x, y, k, live) {   // three crystals on the top of a dome
+  if (live > .02) halo(c, x, y - 6, 26, '150,255,214', .8 * live); for (const [d, h, a] of [[-5, 10, -.5], [5, 11, .45], [0, 15, 0]]) { c.save(); c.translate(x + d * k, y); c.rotate(a); c.scale(k, k * (1 + .12 * live)); put(c, `M-4.200 1L-4 ${-h * .62}L0 ${-h}L4 ${-h * .6}L4.200 1Z`, shade(c, -4, 0, 4, 0, '#e8fff6', '#6be3b4', '#23866b'), INK, 1.7); put(c, `M0 ${-h}V0`, null, 'rgba(14,70,54,.4)', 1.1); c.restore(); }
+}
+function friend(c, x, y, k, i, t, up) {   // up: how far they have come to the window
+  const [skin, hair, wool] = FOLK[i], w = Math.sin(t * 6.1 + i * 2.3) * .38 * (Math.sin(t * .8 + i * 1.9) > -.3 ? 1 : .15); c.save(); c.translate(x, y + (1 - up) * 24 * k); c.scale(k, k);
+  c.save(); c.translate(6.5, 6); c.rotate(.5 + w); put(c, 'M-2 2Q-1 -8 0 -11', null, INK, 6.4); put(c, 'M-2 2Q-1 -8 0 -11', null, wool, 3.8); dot(c, 0, -12.5, 2.7, skin, INK, 1.3); c.restore();
+  put(c, 'M-10 15Q-9 5 0 5T10 15Z', wool, INK, 1.8); dot(c, 0, -1.5, 7, skin, INK, 1.8); put(c, 'M-7.400 -2Q-8 -10 0 -9.800Q8 -10 7.400 -2Q4 -6 0 -5.600T-7.400 -2Z', hair, INK, 1.3); for (const d of [-2.6, 2.6]) dot(c, d, -1, 1.15, INK); put(c, 'M-2.800 1.900Q0 4.600 2.800 1.900', null, INK, 1.4); c.restore();
+}
+function dome(c, x, R, w, t, i, chill, bare, im) {   // w: 0 frozen to 1 warm. chill: frost that grows from the gem
+  const T = BASE - R * 1.5, on = sm(.05, .9, w), col = (a, b) => `rgb(${a.map((v, k) => Math.round(mix(v, b[k], on))).join()})`; if (w > .05 && !bare) halo(c, x, BASE - R * .5, R * 1.9, '255,190,100', .5 * w);
+  const d = new Path2D(`M${x - R} ${BASE}V${BASE - R * .5}C${x - R} ${BASE - R * 1.1} ${x - R * .56} ${T} ${x} ${T}S${x + R} ${BASE - R * 1.1} ${x + R} ${BASE - R * .5}V${BASE}Z`); put(c, d, shade(c, x - R * .8, T, x + R * .8, BASE, col([226, 236, 255], [255, 250, 238]), col([158, 178, 220], [236, 214, 196]), col([92, 108, 166], [168, 122, 122])), INK, 2.6);
+  c.save(); c.clip(d); put(c, `M${x - R * .5} ${BASE}C${x - R * .56} ${BASE - R * .6} ${x - R * .3} ${T + 4} ${x} ${T}M${x + R * .5} ${BASE}C${x + R * .56} ${BASE - R * .6} ${x + R * .3} ${T + 4} ${x} ${T}`, null, 'rgba(27,24,56,.2)', 1.6); put(c, `M${x - R * .8} ${BASE - R * .45}Q${x - R * .74} ${BASE - R * 1.05} ${x - R * .34} ${T + R * .15}`, null, 'rgba(255,255,255,.85)', 2.6);
+  // small windows left and right, and the round one in the middle where somebody can stand
+  const glass = col([44, 54, 108], [255, 214, 120]); for (const q of [-1, 1]) { rr(c, x + q * R * .77 - 3.4, BASE - R * .46, 6.8, 8.4, 3); c.fillStyle = glass; c.fill(); c.lineWidth = 1.7; c.strokeStyle = INK; c.stroke(); } c.restore();
+  const W = R * .49, wy = BASE - R * .66; dot(c, x, wy, W + 2.2, shade(c, x - W, wy - W, x + W, wy + W, ...METAL), INK, 1.9); c.save(); c.beginPath(); c.arc(x, wy, W, 0, 7); c.clip(); c.fillStyle = shade(c, x, wy - W, x, wy + W, col([58, 70, 130], [255, 236, 170]), col([30, 36, 80], [255, 176, 84])); c.fillRect(x - W, wy - W, W * 2, W * 2);
+  if (w > .84) friend(c, x, wy + W * .1, W / 13.5, i, t, spring(cl((w - .84) / .15), 1)); if (w < .5) { c.globalAlpha = 1 - w * 2; for (let k = 0; k < 6; k++) { c.save(); c.translate(x, wy); c.rotate(k * 1.047); put(c, `M0 0V${-W * .72}M-2.600 ${-W * .6}L0 ${-W * .38}L2.600 ${-W * .6}`, null, '#cfeaff', 1.6); c.restore(); } c.globalAlpha = 1; } c.restore(); dot(c, x, wy, W, null, INK, 1.7);
+  // snow on the roof melts from the edges upwards
+  const m = 1 - w; if (m > .06) { const a = Math.min(1, .35 + m * .65), hx = R * .86 * a, hy = T + R * .7 * a * a, q = new Path2D(`M${x - hx} ${hy}C${x - hx * .92} ${hy - R * .4 * a} ${x - hx * .5} ${T - 3 * m - 1} ${x} ${T - 3 * m - 1}S${x + hx * .92} ${hy - R * .4 * a} ${x + hx} ${hy}Q${x + hx * .84} ${hy + 6 * m} ${x + hx * .66} ${hy - 3}T${x + hx * .22} ${hy - R * .16}T${x - hx * .24} ${hy - R * .15}T${x - hx * .64} ${hy - 2}T${x - hx} ${hy}Z`); c.globalAlpha = cl(m * 5); put(c, q, shade(c, 0, T, 0, hy + 4, '#ffffff', '#e2f2ff', '#a9cdf0'), INK, 1.9); c.globalAlpha = 1; }
+  // the frost: it starts at the gem and creeps down over the dome
+  if (chill > .02) { const g = sm(0, .55, 1 - chill), a = sm(0, .35, chill); c.save(); c.clip(d); c.globalAlpha = a; for (let k = 0; k < 9; k++) { const u = (k - 4) / 4 * 1.25, len = R * 1.6 * g * (.75 + .3 * rnd(k + i * 9)), ex = x + Math.sin(u) * len, ey = T + 2 + Math.cos(u) * len; put(c, `M${x} ${T}L${ex} ${ey}`, null, 'rgba(120,180,230,.8)', 5.6 - Math.abs(u)); put(c, `M${x} ${T}L${ex} ${ey}`, null, '#ffffff', 3.4 - Math.abs(u)); for (const v of [.5, .8]) { const a = mix(x, ex, v), b = mix(T, ey, v), z = R * .16 * g; put(c, `M${a} ${b}L${a + Math.sin(u + .8) * z} ${b + Math.cos(u + .8) * z}M${a} ${b}L${a + Math.sin(u - .8) * z} ${b + Math.cos(u - .8) * z}`, null, '#ffffff', 1.9); } } c.fillStyle = `rgba(214,240,255,${.5 * g})`; c.fillRect(x - R, T, R * 2, R * 1.6); c.restore(); c.globalAlpha = 1; }
+  // the gem on its top is the very piece that should be left alone
+  if (im) { const y = T - 4 - 2.5 * m; if (chill > .02) halo(c, x, y, 30, '190,255,236', .9 * chill); image(c, im, x, y, 10.5 * (1 + .18 * Math.sin(sm(0, .5, 1 - chill) * Math.PI) * (chill > .02))); } rr(c, x - R - 3.5, BASE - 3, R * 2 + 7, 7, 2.5); c.fillStyle = shade(c, x - R, 0, x + R, 0, ...METAL); c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke();
+}
+Scenes.add('warm', {
+  box: [398, 168, 0],
+  start: o => ({ n: o.n, at: 0, pics: o.pics, heat: 0, cold: 0, chill: [0, 0, 0, 0, 0], drops: [], done: false, call: 0 }),
+  set(s, d) { s.at = d.at; s.heat = d.at / s.n * N; s.chill = s.chill.map(() => 0); s.done = d.at >= s.n; s.drops = []; s.cold = 0; },
+  spot: (s, i, ev) => { const k = Math.max(0, Math.min(N - 1, Math.floor(ev?.bad ? s.heat - .01 : s.at / s.n * N))); return [px(k), BASE - SIZE[k] * (ev?.bad ? 1.5 : .66)]; },
+  act: { go(s, e) { const was = s.at; s.at = e.at; s.done = e.at >= s.n; if (e.bad) { s.cold = 1; const a = Math.floor(e.at / s.n * N), b = Math.min(N - 1, Math.floor(Math.max(0, was - .1) / s.n * N)); for (let i = Math.min(a, b); i <= b; i++) { s.chill[i] = 1; burst(s, px(i), BASE - SIZE[i] * 1.5, 7, 46, '#c8fff0', 0); } } else { const i = Math.min(N - 1, Math.floor(was / s.n * N)); burst(s, px(i), BASE - SIZE[i] * .5, 9, 56, '#ffc56e', 0); } return 420; }, call(s) { s.call = 1; return 600; } },
+  won(s) { for (let i = 0; i < N; i++) burst(s, px(i), BASE - SIZE[i], 6, 64, i % 2 ? '#ffe27a' : '#ff9f5a', 0); },
+  icon(c, done) { if (done === 'foe') { gem(c, 50, 86, 4.6, 0); return; } c.save(); c.translate(50, 86); c.scale(1.26, 1.44); c.translate(-50, -BASE); dome(c, 50, 34, done ? 1 : 0, .4, 0, 0, 1); c.restore(); },
+  step(s, dt) {
+    s.t += dt; float(s, dt, 190); const was = s.heat; if (s.cold < .6) s.heat = near(s.heat, s.at / s.n * N, dt, s.cold ? 4 : 2.6); s.cold = Math.max(0, s.cold - dt / 1.2); s.chill = s.chill.map(v => Math.max(0, v - dt / 1.7)); s.call = Math.max(0, s.call - dt / .7);
+    return Math.abs(was - s.heat) > .002 || s.drops.length || s.cold || s.call || s.chill.some(v => v);
+  },
+  draw(s, c, { l, r, top }) {
+    const t = s.t; ringed(c, 322, 36, .78, .8); put(c, `M${l - 6} 128L${l + 30} 92L${l + 62} 112L${l + 110} 84L${l + 168} 114L${l + 226} 90L${l + 280} 110L${r - 52} 78L${r + 8} 112V170H${l - 6}Z`, 'rgba(150,196,236,.34)'); ground(c, l, r, BASE + 3, ICE, INK, 1.6);
+    for (let i = 0; i < 9; i++) { c.globalAlpha = .5; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(l + 20 + rnd(i) * (r - l - 40), BASE + 13 + rnd(i + 5) * 10, 12 + rnd(i + 9) * 13, 1.8, 0, 0, 7); c.fill(); } c.globalAlpha = 1;
+    // tubes from dome to dome, with a window that lights up when both ends are warm
+    for (let i = 0; i < N - 1; i++) { const a = px(i) + SIZE[i] - 3, b = px(i + 1) - SIZE[i + 1] + 3, w = cl(s.heat - i - 1), m = (a + b) / 2; rr(c, a, BASE - 17, b - a, 14, 4); c.fillStyle = shade(c, 0, BASE - 17, 0, BASE - 3, ...METAL); c.fill(); c.lineWidth = 2.2; c.strokeStyle = INK; c.stroke(); for (const x of [a + 4, b - 4]) put(c, `M${x} ${BASE - 17}V${BASE - 3}`, null, INK, 1.5); if (b - a > 12) { rr(c, m - 3.5, BASE - 13.5, 7, 6, 2.5); c.fillStyle = `rgb(${mix(48, 255, w)},${mix(58, 214, w)},${mix(110, 120, w)})`; c.fill(); c.lineWidth = 1.4; c.stroke(); } }
+    // the mast of the station stands beside it and blinks
+    put(c, `M${px(4) + 38} ${BASE + 3}V${BASE - 46}`, null, INK, 4.2); put(c, `M${px(4) + 38} ${BASE + 2}V${BASE - 45}`, null, '#b4bde0', 1.8); dot(c, px(4) + 38, BASE - 49, 3, t % 1.7 < .3 ? '#ff8f74' : '#8a3a44', INK, 1.5);
+    for (let i = 0; i < N; i++) { const k = s.call && i === Math.min(N - 1, Math.floor(s.heat)) ? Math.sin(s.call * 28) * 1.5 * s.call : 0; dome(c, px(i) + k, SIZE[i], cl(s.heat - i), t, i, s.chill[i], 0, s.pics[2]); }
+    // frost in the air while a gem works
+    const w = Math.max(.3 * (1 - s.heat / N), s.cold); for (let i = 0; i < 26; i++) { const x = l + ((rnd(i) * (r - l) - t * (16 + rnd(i + 3) * 16 + 60 * s.cold)) % (r - l) + (r - l)) % (r - l), y = top + 8 + ((rnd(i + 40) * 136 + t * (7 + rnd(i + 8) * 9)) % 136); c.globalAlpha = w * (.4 + .5 * rnd(i + 11)); dot(c, x, y, 1 + rnd(i + 6) * 1.3, '#fff'); } c.globalAlpha = 1; drops(s);
+  },
+});
+}
+
 const FIRE = ['#ffd98a', '#f28a3c', '#a83a2c'];
 // a star close by: its edge is never still
 const sun = (c, x, y, r, t, near) => { if (!near) halo(c, x, y, r * 2, '255,190,90', .5); halo(c, x, y, r * 1.45, '255,226,140', .6); for (const [far, col, v] of [[.17, 'rgba(255,150,60,.5)', 1], [.09, 'rgba(255,206,96,.75)', -1.3]]) { const f = new Path2D(); for (let i = 0; i <= 90; i++) { const a = i / 90 * 6.2832, q = r * (1 + far * (.62 + .24 * Math.sin(a * 6 + t * v) + .2 * Math.sin(a * 9 - t * v * 1.4))); f.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } put(c, f, col); } const e = new Path2D(); e.arc(x, y, r, 0, 7); put(c, e, ball(c, x, y, r, '#fffbe0', '#ffd257', '#f58a2c'), '#8a3418', 2.6); c.save(); c.clip(e); for (let i = 0; i < 7; i++) { const a = rnd(i) * 6.28 + t * .05, q = r * (.25 + .6 * rnd(i + 5)); c.globalAlpha = .28; dot(c, x + Math.cos(a) * q, y + Math.sin(a) * q, r * (.1 + .12 * rnd(i + 9)), i % 2 ? '#fff6c8' : '#e8642a'); } c.globalAlpha = 1; c.restore(); };
