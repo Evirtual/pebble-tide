@@ -28,14 +28,14 @@ const bottle = st => ({ i: ++st.id, k: -2, s: 0, b: 1 });
 // P launch pad: a hole too, with a shuttle on it. Every piece cleared around it fills its tank (st.fuel, one number for each pad)
 // D D two doors that count as neighbours, E E a second pair. Pieces lie in them as anywhere else (st.doors, one [a, b] for each pair)
 // lv.fall: a star falls every so many moves. st.star = { at: where, wait: how many moves until then }. The piece that lies there turns into a nova
-// C the castle: a hole, and what lv.hold guards. Sand is water there, and it comes closer after every move (st.hold, see water)
+// lv.tug: a chest on a rope beside the board, lv.build: towers there. Nothing of either lies on the board (see beside the board)
 const TANK = 8, LIFT_HIT = 25;   // so many pieces fill a tank; a launch takes this much more from the one at the end
 const SAND = { s: 1, S: 2, N: 1, x: 1 }, ROCK = { r: 1, R: 2, x: 1 }, NET = { n: 1, N: 1 };
 function start(lv, seed) {
   const st = { lv: lv.id, r: seed | 0, id: 0, W: lv.map[0].length, H: lv.map.length, kinds: lv.kinds, moves: lv.moves, used: 0, score: 0,
     got: { k: [0, 0, 0, 0, 0, 0], sand: 0, rock: 0, bottle: 0, boss: 0, lift: 0, door: 0, nova: 0 }, charge: { swim: 0, gold: 0 }, toCome: 0, onBoard: lv.atOnce || 1, goal: lv.goal, over: '' };
   const chars = lv.map.join('');
-  const cells = () => [...chars].map(c => ({ h: '#oPC'.includes(c) ? 1 : 0, sand: SAND[c] || 0, rock: ROCK[c] || 0, net: NET[c] || 0, p: null }));
+  const cells = () => [...chars].map(c => ({ h: '#oP'.includes(c) ? 1 : 0, sand: SAND[c] || 0, rock: ROCK[c] || 0, net: NET[c] || 0, p: null }));
   if (chars.includes('D')) st.doors = doors(lv);
   for (let n = 0; n < 500; n++) {
     st.c = cells(); st.id = 0;
@@ -50,8 +50,9 @@ function start(lv, seed) {
     if (lv.show ? st.doors.some(d => worth(st, ...d)) : moves(st).length) break;   // where the doors are new, the first board has a move through them
   }
   if (lv.boss) st.boss = { weak: pick(st, st.kinds), wait: lv.boss.every };
+  if (lv.tug) st.tug = { at: 0, wait: lv.tug.every, far: lv.tug.steps };
+  if (lv.build) st.build = { up: lv.build.kinds.map(() => 0), aim: 0, wait: lv.build.every, kinds: lv.build.kinds, high: lv.build.storeys };
   if (chars.includes('P')) { st.pads = pads(lv); st.fuel = st.pads.map(() => 0); }
-  if (lv.hold) { st.hold = { up: lv.hold.up, at: castle(lv), next: [] }; st.hold.next = ahead(st, lv); }
   if (lv.fall) st.star = { at: aim(st, -1), wait: lv.fall };
   st.toCome = Math.max(0, (lv.goal.bottle || 0) - [...chars].filter(c => c === 'L').length);
   return st;
@@ -59,7 +60,8 @@ function start(lv, seed) {
 const goals = lv => {   // what a level asks for, in the order it is shown
   const g = lv.goal, out = [];
   if (g.boss) out.push({ t: 'boss', n: g.boss });
-  if (lv.hold) out.push({ t: 'hold', n: lv.moves });
+  if (lv.tug) out.push({ t: 'tug', n: lv.tug.steps });
+  if (lv.build) lv.build.kinds.forEach((k, i) => out.push({ t: 'build', k, i, n: lv.build.storeys }));
   if (g.nova) out.push({ t: 'nova', n: g.nova });
   if (g.door) out.push({ t: 'door', n: g.door });
   if (g.lift) out.push({ t: 'lift', n: g.lift });
@@ -70,40 +72,41 @@ const goals = lv => {   // what a level asks for, in the order it is shown
   for (const [k, n] of Object.entries(g.k || {})) out.push({ t: 'k', k: +k, n });
   return out;
 };
-const have = (st, g) => g.t === 'hold' ? g.n - (st.hold.up ? st.moves : Math.max(1, st.moves)) : g.t === 'score' ? st.score : g.t === 'k' ? st.got.k[g.k] : st.got[g.t];
+const have = (st, g) => g.t === 'tug' ? st.tug.at : g.t === 'build' ? st.build.up[g.i] : g.t === 'score' ? st.score : g.t === 'k' ? st.got.k[g.k] : st.got[g.t];
 const left = (st, lv) => goals(lv).map(g => ({ ...g, left: Math.max(0, g.n - have(st, g)) }));
 const met = (st, lv) => left(st, lv).every(g => !g.left);
 const stars = (lv, score) => 1 + (score >= lv.stars[0]) + (score >= lv.stars[1]);
 
-// ---------- keep it safe ----------
-// The water (sand on the board of lv.hold) comes up from the bottom row. st.hold = { up: towers that stand, at: the places of the castle, next: where it
-// goes after the coming move }. It goes there and nowhere else, so what the player is shown is what happens. A place cleared in that move stays dry, and so
-// does one the water no longer reaches. Water beside the castle does nothing at once: it has to be there for a whole move before a tower falls, and then
-// the wave draws back. Clearing a piece that lies in the water dries its place
-const far = (st, i) => { const [x, y] = xy(st, i); return Math.min(...st.hold.at.map(j => { const [a, b] = xy(st, j); return Math.abs(a - x) + Math.abs(b - y); })); };
-const wet = st => st.c.flatMap((c, i) => c.sand && !c.h ? [i] : []);
-const reached = (st, i) => !st.c[i].h && !st.c[i].sand && (i >= (st.H - 1) * st.W || near(st, i).some(j => st.c[j].sand && far(st, i) <= far(st, j)));
-// the way the water comes to a place: up, right, left or down, as quarter turns from up
-const flow = (st, i) => { const [x, y] = xy(st, i), from = [[x, y + 1], [x - 1, y], [x, y - 1], [x + 1, y]].findIndex(([a, b]) => { const j = ix(st, a, b); return j < 0 ? b === st.H : st.c[j].sand && far(st, i) <= far(st, j); }); return Math.max(0, from); };
-// does the water at place i come nearer to the castle there, or does it only fill up a place behind its front?
-const front = (st, i) => !near(st, i).some(j => st.c[j].sand && far(st, j) < far(st, i));
-const threat = st => st.hold ? wet(st).filter(i => far(st, i) === 1) : [];
-function ahead(st, lv) {
-  const all = st.c.flatMap((_, i) => reached(st, i) ? [i] : []), out = [];
-  while (out.length < lv.hold.n && all.length) out.push(all.splice(Math.floor(rnd(st) * all.length), 1)[0]);
-  return out;
+// ---------- beside the board ----------
+// Tug of war: every line pulls the chest, a longer one harder, whether you made it or it fell into place. Every few moves the crab pulls it back.
+// Castle: each tower is built from one kind of piece. A move lays one storey on it, never more, and only with what the player's own line clears
+// (three or more of that kind): what falls into place by itself brings points but builds nothing. Every few moves the wave takes a storey from the
+// tower it was seen heading for all that time, unless that one is finished. How many steps, storeys and moves is in js/levels.js
+const PULL = [0, 0, 0, 1, 2, 3], pulls = n => PULL[Math.min(n, PULL.length - 1)];
+const wants = (st, k) => !!st.build && st.build.kinds.some((q, i) => q === k && st.build.up[i] < st.build.high);
+const count = l => l.reduce((n, k) => { if (k >= 0) n[k] = (n[k] || 0) + 1; return n; }, {});
+function lay(st, steps) {   // what the first clearing of a move or a power builds. step.lay: the towers that grow
+  const s = st.build && steps.find(q => q.t === 'clear'); if (!s) return;
+  const n = count(s.gone.map(g => g.k)); s.lay = st.build.kinds.flatMap((k, i) => n[k] >= 3 && wants(st, k) ? [i] : []);
+  s.lay.forEach(i => { st.build.up[i]++; });
 }
-const dried = (st, steps) => { const gone = new Set(steps.flatMap(s => (s.gone || []).map(g => g.i))); return st.hold.next.filter(i => !gone.has(i) && reached(st, i)); };
-function water(st, lv, steps) {   // after every move
-  const h = st.hold, step = { t: 'water', wet: [], dry: [], hit: false }, dry = i => { if (st.c[i].sand) { st.c[i].sand = 0; step.dry.push(i); } };
-  if (threat(st).length) { h.up--; step.hit = true; wet(st).filter(i => far(st, i) <= 2).forEach(dry); }
-  else { step.wet = dried(st, steps); step.wet.forEach(i => { st.c[i].sand = 1; }); }
-  if (h.up && st.moves <= 0) wet(st).forEach(dry);   // held to the end: the tide goes out
-  h.next = h.up && st.moves > 0 ? ahead(st, lv) : [];
-  steps.push(Object.assign(step, { up: h.up, next: [...h.next], turn: h.next.map(i => flow(st, i)), near: threat(st) }));
+function setback(st, lv, steps) {   // after a move that did not end the level
+  if (st.tug && --st.tug.wait <= 0) {
+    const by = Math.min(st.tug.at, lv.tug.back); st.tug.at -= by; st.tug.wait = lv.tug.every; steps.push({ t: 'back', by, at: st.tug.at });
+  }
+  const b = st.build;
+  if (b && --b.wait <= 0) {
+    const i = b.aim, held = b.up[i] >= b.high, by = held ? 0 : Math.min(b.up[i], lv.build.back); b.up[i] -= by; b.wait = lv.build.every;
+    b.aim = b.up.reduce((m, n, j) => n < b.high && (m < 0 || n > b.up[m]) ? j : m, -1);   // next it goes for the tallest one that is not finished
+    steps.push({ t: 'wave', i, by, held, up: b.up[i], aim: b.aim });
+  }
 }
-// how much it helps to clear this place, for the hints and for everything that picks a place by itself
-const urge = (st, i) => { const c = st.c[i]; return !st.hold || c.h ? 0 : c.sand ? (far(st, i) === 1 ? 200 : Math.max(2, 9 - far(st, i))) : st.hold.next.includes(i) ? Math.max(1, 6 - far(st, i)) : 0; };
+// what a swap does beside the board, for the hints
+function help(st, a, b) {
+  if (!st.tug && !st.build || combo(st.c[a].p, st.c[b].p)) return 0;
+  flip(st, a, b); const all = [...new Set(groups(st).flatMap(g => [...g.cells]))].map(i => st.c[i].p.k); flip(st, a, b);
+  const n = count(all); return st.tug ? pulls(all.length) * 1.5 : st.build.kinds.reduce((v, k, i) => v + (n[k] >= 3 && wants(st, k) ? 7 + (i === st.build.aim) : 0), 0);
+}
 
 // ---------- lines ----------
 const kindOf = c => c && c.p && c.p.k >= 0 ? c.p.k : -9;
@@ -187,10 +190,10 @@ function clearing(st, chain) {
     if (c.rock) v += g.rock ? 10 : 4;
     if (c.sand && g.sand && !c.net) v += 9 + c.sand;
     if (c.net) v += 5;
-    if (st.hold && c.p && !c.net) v += urge(st, i);
     if (g.lift && st.pads?.some((p, n) => st.fuel[n] < TANK && near8(st, p, i))) v += 6;
     if (st.boss && c.p && !c.net) v += c.sand ? 6 : c.p.k === st.boss.weak ? 8 : 0;
     if (c.p && !c.net && g.k?.[c.p.k] > st.got.k[c.p.k]) v += 8;
+    if (c.p && wants(st, c.p.k)) v += 6 + st.build.high - st.build.up[st.build.kinds.indexOf(c.p.k)];   // all on the same kind: three of it are a storey
     if (g.bottle) { const [x, y] = xy(st, i); for (let b = y - 1; b >= 0; b--) if (st.c[ix(st, x, b)].p?.b) { v += 9; break; } }
     return v;
   };
@@ -204,7 +207,7 @@ function clearing(st, chain) {
     if (p.s === 'k') skip(i, 3);
     if (p.s === 'p') pearl(i, common());
   }
-  const finish = steps => { refuel(st, step); st.got.boss += step.dmg; st.score += step.pts; steps.push(step); return step; };
+  const finish = steps => { refuel(st, step); if (st.tug && !st.over) { step.pull = Math.min(st.tug.far - st.tug.at, pulls(step.gone.filter(g => g.k >= 0).length)); st.tug.at += step.pull; } st.got.boss += step.dmg; st.score += step.pts; steps.push(step); return step; };
   return { step, hit, remove, row, col, burst, arm, pearl, ofKind, targets, skip, knock, done, pts, finish };
 }
 
@@ -343,12 +346,6 @@ function worth(st, a, b) {   // 0: not a move. Higher: makes something better
   flip(st, a, b);
   return v;
 }
-// what a swap does about the water: the places its lines clear
-function help(st, a, b) {
-  if (!st.hold || combo(st.c[a].p, st.c[b].p)) return 0;
-  flip(st, a, b); const all = new Set(groups(st).flatMap(g => [...g.cells])); flip(st, a, b);
-  return [...all].reduce((v, i) => v + urge(st, i), 0) / 4;
-}
 function moves(st) {
   const out = [];
   for (let y = 0; y < st.H; y++) for (let x = 0; x < st.W; x++) for (const [dx, dy] of [[1, 0], [0, 1]]) {
@@ -438,7 +435,7 @@ function strike(st, lv, steps) {
 }
 // Every black hole turns the pieces around it one place clockwise. What cannot move (barnacles, kelp, gaps) is passed over
 const RING = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
-const spots = (lv, q) => [...lv.map.join('')].flatMap((c, i) => c === q ? [i] : []), holes = lv => spots(lv, 'o'), pads = lv => spots(lv, 'P'), castle = lv => spots(lv, 'C'), doors = lv => ['D', 'E'].map(q => spots(lv, q)).filter(d => d.length === 2);
+const spots = (lv, q) => [...lv.map.join('')].flatMap((c, i) => c === q ? [i] : []), holes = lv => spots(lv, 'o'), pads = lv => spots(lv, 'P'), doors = lv => ['D', 'E'].map(q => spots(lv, q)).filter(d => d.length === 2);
 function spin(st, lv, steps) {
   const all = holes(lv), step = { t: 'spin', holes: [], at: [] }, moved = new Set();
   for (const h of all) {
@@ -466,7 +463,6 @@ function ripRow(st) {   // the row worth most to the goals; on a tie, the lower 
     if (c.net) return v + 1;
     if (c.p.k >= 0 && g.k?.[c.p.k] > st.got.k[c.p.k]) v += 3;
     if (c.sand && g.sand) v += 3 + c.sand;
-    if (st.hold) v += urge(st, st.c.indexOf(c)) / 2;
     if (st.boss && !c.sand && c.p.k === st.boss.weak) v += 2;
     if (c.p.s) v += 2;
     return v;
@@ -475,6 +471,7 @@ function ripRow(st) {   // the row worth most to the goals; on a tie, the lower 
   for (let y = 0; y < st.H; y++) {
     let v = rnd(st) * .5 + y * .01;
     for (let x = 0; x < st.W; x++) v += worth(st.c[ix(st, x, y)]);
+    if (st.build) for (const [k, n] of Object.entries(count([...Array(st.W).keys()].map(x => st.c[ix(st, x, y)]).filter(movable).map(c => c.p.k)))) if (n >= 3 && wants(st, +k)) v += 12;   // a row that lays a storey
     if (v > best) { best = v; at = y; }
   }
   return at;
@@ -502,10 +499,9 @@ function firePower(st, p, steps) {
 function usePower(st, lv, p) {
   const steps = [];
   if (st.over || !POWER[p] || st.charge[p] < POWER[p].need || !firePower(st, p, steps)) return { ok: false, steps };
-  launch(st, steps, () => met(st, lv));
+  launch(st, steps, () => met(st, lv)); lay(st, steps);
   if (met(st, lv)) st.over = 'won';
   else if (!moves(st).length) shuffle(st, steps);
-  if (st.hold) { st.hold.next = dried(st, steps); steps.push({ t: 'water', wet: [], dry: [], hit: false, up: st.hold.up, next: [...st.hold.next], turn: st.hold.next.map(i => flow(st, i)), near: threat(st) }); }   // it takes no turn, only the marks follow
   return { ok: true, steps };
 }
 // One move. ok is false (and nothing changes) when the two pieces make nothing.
@@ -521,11 +517,12 @@ function swap(st, lv, a, b) {
   up();
   if (!met(st, lv) && spin(st, lv, steps)) { chain = Math.max(chain, settle(st, steps)); up(); }
   if (st.star && !met(st, lv) && --st.star.wait <= 0 && starfall(st, lv, steps)) { chain = Math.max(chain, settle(st, steps)); up(); }
-  if (st.hold) water(st, lv, steps);
+  lay(st, steps);
   if (met(st, lv)) st.over = 'won';
-  else if (st.moves <= 0 || st.hold?.up === 0) st.over = 'lost';
+  else if (st.moves <= 0) st.over = 'lost';
   else {
     if (st.boss && --st.boss.wait <= 0) strike(st, lv, steps);
+    setback(st, lv, steps);
     if (!moves(st).length) shuffle(st, steps);
   }
   const n = steps.reduce((s, q) => s + (q.gone ? q.gone.filter(g => g.k >= 0).length : 0), 0);
@@ -561,5 +558,5 @@ function finale(st) {
   return steps;
 }
 
-root.Engine = { PTS, castle, threat, front, flow, reached, urge, doors, through, TANK, LIFT_HIT, HIT, pairHit, pads, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
+root.Engine = { PTS, pulls, wants, doors, through, TANK, LIFT_HIT, HIT, pairHit, pads, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

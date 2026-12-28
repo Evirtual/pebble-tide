@@ -13,6 +13,7 @@
  "css/safe-zone.css",
  "js/app.js",
  "js/art.js",
+ "js/beside.js",
  "js/engine.js",
  "js/levels.js",
  "js/ocean.js",

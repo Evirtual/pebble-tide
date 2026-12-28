@@ -1,0 +1,67 @@
+// The two games that are played beside the board, on the same stage as a boss: the tug of war (lv.tug) and the castle (lv.build). Here are their
+// pictures and what moves in them; the rules are in engine.js. Every part is a picture of its own that is only shifted, turned or faded, so the
+// phone draws it once. The stage is 360 by 130 units, and all places are in percent of it, so it can have any size.
+(function (root) {
+const W = 360, H = 130, O = '#4a2412';
+const uri = (box, b) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${box.split(' ')[2] * 3}" height="${box.split(' ')[3] * 3}">${b}</svg>`);
+const cache = {}, once = (key, box, make) => cache[key] ||= uri(box, make());
+// ---------- the chest ----------
+const band=(x,y,h)=>`<rect x="${x-9}" y="${y}" width="18" height="${h}" fill="#f5c04a" stroke="${O}" stroke-width="3.500"/><path d="M${x-4} ${y+3}V${y+h-3}" stroke="#fff0a8" stroke-width="3.500"/>`;
+const body=`<path d="M12 70H188V132Q188 142 178 142H22Q12 142 12 132Z" fill="#a8622c" stroke="${O}" stroke-width="6" stroke-linejoin="round"/><path d="M15 94H185M15 118H185" stroke="#7c4319" stroke-width="4"/>${band(44,71,69)}${band(156,71,69)}<path d="M6 66H194V78H6Z" fill="#f5c04a" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><path d="M12 70H188" stroke="#fff0a8" stroke-width="3"/>`;
+const lock=y=>`<path d="M83 ${y}H117V${y+24}Q117 ${y+38} 100 ${y+40}Q83 ${y+38} 83 ${y+24}Z" fill="#ffd257" stroke="${O}" stroke-width="5" stroke-linejoin="round"/><circle cx="100" cy="${y+15}" r="6" fill="${O}"/><path d="M100 ${y+16}V${y+29}" stroke="${O}" stroke-width="5" stroke-linecap="round"/>`;
+const coins=`<path d="M22 72Q26 48 50 52Q62 34 84 44Q102 28 122 43Q144 34 154 52Q176 50 178 72Z" fill="#ffc93c" stroke="#a86a14" stroke-width="4"/>`+[[42,62],[62,54],[84,56],[104,46],[126,54],[146,60],[164,64],[74,66],[116,66],[96,64]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="9" ry="6.500" fill="#ffe27a" stroke="#c98a1c" stroke-width="2.500"/>`).join('')+`<path d="M60 41l8-8 8 8-8 10Z" fill="#ff7f9c" stroke="#8e2430" stroke-width="2.500"/><path d="M134 42l7-8 8 8-8 9Z" fill="#7af0d0" stroke="#14695a" stroke-width="2.500"/>`;
+const SHUT = `${body}<path d="M10 68V50Q12 12 52 10H148Q188 12 190 50V68Z" fill="#c67a3a" stroke="${O}" stroke-width="6" stroke-linejoin="round"/><path d="M14 46H186" stroke="#94531f" stroke-width="4"/><path d="M24 28H176" stroke="#94531f" stroke-width="3.500"/><path d="M54 17H92M108 17H146" stroke="#eeb27a" stroke-width="5" stroke-linecap="round"/><path d="M35 66V44Q36 22 50 11H66Q53 24 53 44V66ZM165 66V44Q164 22 150 11H134Q147 24 147 44V66Z" fill="#f5c04a" stroke="${O}" stroke-width="3.500" stroke-linejoin="round"/><path d="M6 60H194V72H6Z" fill="#f5c04a" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><path d="M12 64H188" stroke="#fff0a8" stroke-width="3"/>${lock(56)}`;
+const OPEN = `<path d="M20 52L25-20Q27-35 42-35H158Q173-35 175-20L180 52Z" fill="#c67a3a" stroke="${O}" stroke-width="6" stroke-linejoin="round"/><path d="M34 50L38-14Q39-23 48-23H152Q161-23 162-14L166 50Z" fill="#6b3818" stroke="${O}" stroke-width="4"/><path d="M38-14Q39-23 48-23H152Q161-23 162-14L163-4Q100 10 37-4Z" fill="#3f1d0b"/><path d="M36 12H164M35 31H165" stroke="#4d2610" stroke-width="4"/><path d="M56-22L53 50M144-22L147 50" stroke="#d99b2c" stroke-width="10"/><path d="M36-34h16v11h-16zM148-34h16v11h-16z" fill="#f5c04a" stroke="${O}" stroke-width="3"/><path d="M90-37H110V-23H90Z" fill="#ffd257" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><path d="M12 70L22 50H178L188 70Z" fill="#3a1a0a" stroke="${O}" stroke-width="5" stroke-linejoin="round"/><path d="M42 43h20v12h-20zM138 43h20v12h-20z" fill="#f5c04a" stroke="${O}" stroke-width="3"/>${coins}${body}${lock(74)}`;
+const chest = open => open ? once('open', '0 -40 200 186', () => OPEN) : once('shut', '0 0 200 150', () => SHUT);
+// ---------- the tug of war ----------
+// Duke Ray's cheeky little helper. mood: smug, strain (Nook pulls), down (it has lost)
+const crab = mood => once('crab' + mood, '-66 -46 132 86', () => `<ellipse cx="0" cy="33" rx="40" ry="5" fill="#000" opacity=".22"/><g stroke="#8e1f3a" stroke-width="6" stroke-linecap="round" fill="none"><path d="M-22 18Q-34 20-36 32M-12 22Q-18 26-18 34M22 18Q34 20 36 32M12 22Q18 26 18 34"/><path d="M-26 4Q-42 2-46-6M26 4Q42 2 46-8"/></g><path d="M-46-4C-60-6-62-22-54-29C-52-22-49-21-46-19C-45-26-40-29-35-29C-32-18-36-6-46-4ZM46-6C60-8 62-24 54-31C52-24 49-23 46-21C45-28 40-31 35-31C32-20 36-8 46-6Z" fill="#ff6b7d" stroke="#8e1f3a" stroke-width="4" stroke-linejoin="round"/><path d="M-32 6C-32-14 32-14 32 6C32 24 16 28 0 28C-16 28-32 24-32 6Z" fill="#ff6b7d" stroke="#8e1f3a" stroke-width="4"/><path d="M-26-4Q0-14 26-4L24 2Q0-7-24 2Z" fill="#3d7bff" stroke="#1b3a8a" stroke-width="3" stroke-linejoin="round"/><path d="M-10-8V-20M10-8V-20" stroke="#8e1f3a" stroke-width="5"/>${mood==='down'?`<path d="M-15-28l10 8M-5-28l-10 8M5-28l10 8M15-28l-10 8" stroke="#8e1f3a" stroke-width="3.500" stroke-linecap="round"/><ellipse cx="0" cy="17" rx="5" ry="5" fill="#5a1024"/>`:`<circle cx="-10" cy="-24" r="8" fill="#fff" stroke="#8e1f3a" stroke-width="2.500"/><circle cx="10" cy="-24" r="8" fill="#fff" stroke="#8e1f3a" stroke-width="2.500"/><circle cx="-13" cy="-23" r="4" fill="#221733"/><circle cx="7" cy="-23" r="4" fill="#221733"/><path d="M-19-32L-4-29M3-35L18-39" stroke="#8e1f3a" stroke-width="4" stroke-linecap="round"/>${mood==='smug'?`<path d="M-10 12Q2 22 13 9" stroke="#5a1024" stroke-width="4" fill="none" stroke-linecap="round"/>`:`<path d="M-10 12H10V20H-10Z" fill="#fff" stroke="#5a1024" stroke-width="3"/><path d="M-3 12V20M4 12V20" stroke="#5a1024" stroke-width="2"/>`}`}`);
+const SAND = '<path d="M4 20Q60 8 180 9T356 20Q300 26 180 26T4 20Z" fill="#e2b56c"/><path d="M20 17Q80 9 180 10T340 17" stroke="#ffe3a4" stroke-width="3" fill="none"/>';
+const ROPE = '<path d="M0 6H560" stroke="#5a3514" stroke-width="8"/><path d="M0 6H560" stroke="#e9c07a" stroke-width="4.500" stroke-dasharray="7 3"/>';
+const FLAG = '<path d="M4 20V3M4 3l15 6-15 6" stroke="#fff" stroke-width="4" fill="#5fd3a0" stroke-linejoin="round" stroke-linecap="round"/>';
+const DUST = '<path d="M2 26h34M12 16h24M22 6h14" stroke="#fff" stroke-opacity=".85" stroke-width="4" stroke-linecap="round"/>';
+const DOTS = [10, 30, 50, 70, 90].map(x => `<circle cx="${x}" cy="13" r="8.500" fill="#ffd257" stroke="#7a4a10" stroke-width="2.500"/>`).join('');
+// ---------- the castle ----------
+// A tower is 54 units wide and stands on y 116; storey r is STO high. The same drawing is used in parts on the stage and whole on the map
+const STO = 16, GAP = 57, TX = i => 96 + i * GAP, SY = r => 100 - r * STO, COL = [['#ff9aa8', '#c4485c'], ['#ffd257', '#b9801c'], ['#b48cf5', '#6a3fc0']];
+const storey = (r, y = 2) => `<rect x="2" y="${y}" width="54" height="${STO}" rx="3" fill="${r % 2 ? '#eec679' : '#f7d58c'}" stroke="#8a5a22" stroke-width="3"/><path d="M${r % 2 ? 20 : 29} ${y + 2}V${y + STO - 2}${r % 2 ? `M39 ${y + 2}V${y + STO - 2}` : ''}" stroke="#c4904a" stroke-width="2.500"/><path d="M7 ${y + 5}H18" stroke="#fff3cf" stroke-width="3" stroke-linecap="round"/>`;
+const crown = (i, y = 0) => `<path d="M29 ${y + 22}V${y + 3}" stroke="#7a4a20" stroke-width="4" stroke-linecap="round"/><path d="M31 ${y + 2}l15 6-15 6Z" fill="${COL[i][0]}" stroke="${COL[i][1]}" stroke-width="2.500" stroke-linejoin="round"/><path d="M0 ${y + 36}V${y + 22}h10v6h9v-6h9v6h4v-6h9v6h7v-6h10V${y + 36}Z" fill="#ffe0a0" stroke="#8a5a22" stroke-width="3" stroke-linejoin="round"/>`;
+const GHOSTS = [0, 1, 2, 3].map(r => `<rect x="3" y="${49 - r * STO}" width="52" height="${STO - 2}" rx="3" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".5" stroke-width="1.800" stroke-dasharray="5 4"/>`).join('');
+const WAVE = '<path d="M-74 0Q-34-8-26-44Q-20-84 16-98Q-8-112-32-104Q-62-92-66-62Q-76-86-64-98Q-40-130 6-122Q56-112 58 0Z" fill="#2f9be8" stroke="#0b3f7a" stroke-width="6" stroke-linejoin="round" fill-opacity=".8"/><path d="M-66-62Q-76-86-64-98Q-40-130 6-122Q34-117 46-88" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M-6-6Q4-40 2-66M24-6Q32-46 24-84" stroke="#a9e4ff" stroke-width="6" fill="none" stroke-linecap="round"/>';
+const SHORE = '<path d="M4 10V5Q26-2 48 5T92 5T136 5T180 5T224 5T268 5T312 5T356 5V10Z" fill="#7fdcff" opacity=".9"/>';
+const castle = () => once('castle', '84 4 192 124', () => [0, 1, 2].map(i => `<g transform="translate(${TX(i) - 2} 0)">${[0, 1, 2, 3].map(r => storey(r, SY(r))).join('')}<g transform="translate(0 ${SY(3) - 34})">${crown(i)}</g></g>`).join(''));
+const wave = () => once('wave', '-80 -134 142 138', () => WAVE);
+const ghost = () => once('ghost', '0 0 58 20', () => `<rect x="3" y="3" width="52" height="14" rx="3" fill="#fff" fill-opacity=".2" stroke="#fff" stroke-width="2.500" stroke-dasharray="6 4"/>`);
+
+// ---------- on the stage ----------
+const put = (x, y, w, h) => `left:${(x / W * 100).toFixed(3)}%;top:${(y / H * 100).toFixed(3)}%;width:${(w / W * 100).toFixed(3)}%;height:${(h / H * 100).toFixed(3)}%`;
+const part = (cls, src, ...at) => `<div class="${cls}" style="${put(...at)}"><img src="${src}" alt=""></div>`;
+const inside = (cls, src, box, [x, y, w, h]) => `<img class="${cls}" src="${src}" alt="" style="left:${(x - box[0]) / box[2] * 100}%;top:${(y - box[1]) / box[3] * 100}%;width:${w / box[2] * 100}%;height:${h / box[3] * 100}%">`;
+const ROPES = [66, 50, 228, 74], LOAD = [177, 56, 82, 62], PATH = 108;   // where the rope is seen, the chest at the start, and how far it is to Nook
+function open(host, lv, { nook, pics }) {
+  if (lv.tug) {
+    const load = `<div class="load" style="left:${(LOAD[0] - ROPES[0]) / ROPES[2] * 100}%;top:${(LOAD[1] - ROPES[1]) / ROPES[3] * 100}%;width:${LOAD[2] / ROPES[2] * 100}%;height:${LOAD[3] / ROPES[3] * 100}%">${inside('rope', once('rope', '0 0 560 12', () => ROPE), LOAD, [-62, 83, 560, 12])}${inside('', chest(), LOAD, LOAD)}</div>`;
+    host.innerHTML = `<div class="scene tug">${part('', once('sand', '0 0 360 28', () => SAND), 0, 102, 360, 28)}${part('', once('flag', '0 0 24 24', () => FLAG), 108, 100, 24, 24)}<div class="ropes" style="${put(...ROPES)}">${load}</div>${part('prize', chest(true), 92, 28, 96, 90)}${part('dust l', once('dust', '0 0 40 30', () => DUST), 0, 90, 34, 26)}${part('puller nk', uri('0 0 140 100', nook.replace(/^<svg[^>]*>|<\/svg>$/g, '')), 0, 53, 92, 66)}${part('puller cr', crab('smug'), 253, 48, 114, 74)}</div>`;
+  } else host.innerHTML = `<div class="scene build">${part('', once('sand', '0 0 360 28', () => SAND), 0, 102, 360, 28)}${pics.map((src, i) => `<div class="tower" style="${put(TX(i) - 2, 0, 58, H)}">${inside('', once('ghosts', '0 0 58 64', () => GHOSTS), [0, 0, 58, H], [0, 52, 58, 64])}${[0, 1, 2, 3].map(r => inside('sto', once('sto' + r % 2, '0 0 58 20', () => storey(r)), [0, 0, 58, H], [0, SY(r) - 2, 58, 20])).join('')}${inside('crown', once('crown' + i, '-2 0 62 40', () => crown(i)), [0, 0, 58, H], [-2, SY(3) - 34, 62, 40])}</div>`).join('')}<div class="sea" style="${put(TX(0) - 5, 22, 113, 106)}"><img src="${wave()}" alt=""></div>${pics.map((src, i) => `<div class="needs" style="${put(TX(i) + 12, 96, 30, 30)}"><img src="${src}" alt=""></div>`).join('')}${part('', once('shore', '0 0 360 10', () => SHORE), 0, 120, 360, 10)}</div>`;
+  const q = s => host.querySelector(s), all = s => [...host.querySelectorAll(s)], towers = all('.tower').map(t => ({ sto: [...t.querySelectorAll('.sto')], crown: t.querySelector('.crown') })), need = all('.needs');
+  let back = 0, shut = false; for (const m of ['smug', 'strain', 'down']) if (lv.tug) new Image().src = crab(m);
+  const face = m => { const im = q('.cr img'), src = crab(m); if (im.getAttribute('src') !== src) im.src = src; };
+  const pull = who => {   // n: Nook pulls, c: the crab does, '': both hold on
+    clearTimeout(back); q('.scene').dataset.pull = who; face(who === 'n' ? 'strain' : 'smug'); if (who) back = setTimeout(() => { if (!shut && host.contains(q('.cr'))) pull(''); }, 900);
+  };
+  return {
+    // makes the stage match the game. who: who has just pulled
+    set(st, who = '') {
+      if (st.tug) { q('.load').style.transform = `translateX(${-st.tug.at / lv.tug.steps * PATH / LOAD[2] * 100}%)`; if (!shut) pull(who); return; }
+      const b = st.build; b.up.forEach((n, i) => { towers[i].sto.forEach((e, r) => e.classList.toggle('on', r < n)); const done = n >= lv.build.storeys; towers[i].crown.classList.toggle('on', done); need[i].classList.toggle('ok', done); need[i].classList.toggle('aim', !done && i === b.aim); });
+      const sea = q('.sea'), near = b.aim < 0 ? 0 : b.wait <= 1 ? 1 : b.wait === 2 ? .72 : .56; sea.classList.toggle('off', b.aim < 0 || b.up.every(n => n >= lv.build.storeys));
+      if (b.aim >= 0) sea.style.transform = `translateX(${b.aim * GAP / 113 * 100}%) scale(${near},${near === 1 ? 1 : near * .72})`;
+    },
+    won() { shut = true; clearTimeout(back); if (lv.tug) { q('.scene').dataset.pull = 'w'; face('down'); } },
+    // where what flies over from the board comes down: the rope, or the place of the next storey (r: which one) of a tower
+    target: (i, r) => lv.tug ? q('.load').lastChild : towers[i].sto[r],
+    sea: () => q('.sea'), storey: (i, r) => towers[i].sto[r], needs: i => need[i], load: () => q('.load'),
+  };
+}
+root.Beside = { chest, castle, wave, ghost, dots: () => once('dots', '0 0 100 26', () => DOTS), crab, open };
+})(globalThis);

@@ -19,7 +19,8 @@ export function botMove(st, lv, salt, smart = true, may = null) {   // may: whic
   const val = s => {
     let v = 0;
     for (const g of E.left(s, lv)) v -= 100 * g.left / g.n + (g.left ? 5 : 0);
-    if (s.hold) { v -= 60 * (lv.hold.up - s.hold.up); s.c.forEach((c, i) => { if (!c.h) v -= c.sand ? Math.min(20, E.urge(s, i)) : E.urge(s, i) / 2; }); }   // the water: the closer, the worse
+    if (s.build) { const b = s.build, up = b.up[b.aim]; v += b.up.filter(n => n >= b.high).length * 12 - (up > 0 && up < b.high ? (b.wait === 1 ? 25 : 8) : 0); }   // what the wave is about to take
+    if (s.build) { const b = s.build, up = b.up[b.aim]; v += b.up.filter(n => n >= b.high).length * 12 - (up > 0 && up < b.high ? (b.wait === 1 ? 25 : 8) : 0); }   // what the wave is about to take
     for (const c of s.c) { if (c.p && c.p.s) v += c.p.s === 'p' ? 5 : c.p.s === 'o' ? 3 : 2; if (c.rock) v -= c.rock * .8; if (c.net) v -= .8; }
     if (s.fuel) v += s.fuel.reduce((a, n) => a + n, 0) / E.TANK * (lv.goal.lift ? 80 / lv.goal.lift : 6);
     if (lv.goal.door) for (const m of E.moves(s)) if (m.door) v += 40 / lv.goal.door;   // a move through a door is within reach

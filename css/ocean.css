@@ -79,13 +79,15 @@
 .bossart .rim,.lock .bossart :is(.halo,.air,.spin){display:none}.lock .bossart .rim{display:inline}.lock .bossart .spin{animation:none!important}
 .bossart .fin{transform-origin:100% 50%;animation:finl calc(.9s*var(--own,1)) ease-in-out infinite alternate}.bossart .fin.r{transform-origin:0 50%;animation-name:finr}@keyframes finl{from{transform:rotate(-6deg)}to{transform:rotate(9deg)}}@keyframes finr{from{transform:rotate(6deg)}to{transform:rotate(-9deg)}}
 .bossart .beye{transform-origin:50% 50%;animation:blink calc(3.8s*var(--own,1)) infinite}[data-mood] .bossart .beye{animation:none}.bossart .spin{transform-origin:50% 50%;animation:whirl0 14s steps(280) infinite}[data-mood="sleep"] .bossart .spin{animation-duration:40s;opacity:.5}.bossart .lampg{transform-origin:50% 0;animation:finl 1.6s ease-in-out infinite alternate}
-#boss{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;margin-top:12px;text-align:center}
+/* the stage: a boss, the tug of war or the castle, all in the same places. The two signs lie in a row over the upper corners of the picture, the bar is under it. --sh: how high the picture is */
+#boss{--sh:clamp(74px,min(13.4vh,30.7vw),140px);flex:none;display:grid;grid-template:26px calc(var(--sh) - 14px) auto/auto 1fr auto;align-items:center;gap:0 4px;margin-top:10px;padding:0 6px;text-align:center}
+#boss[hidden]{display:none}.bchip{grid-area:1/1;z-index:2;display:flex;align-items:center;gap:6px;height:26px}.bchip~.bchip{grid-column:3}
 /* what two specials swapped with each other take: over the opponent, without a place of its own, so nothing moves aside for it */
-#blow{position:relative;z-index:9;grid-area:1/2;place-self:center;width:0;height:0;display:grid;place-content:center;opacity:0;pointer-events:none;white-space:nowrap;font:400 34px/1 Bungee,sans-serif;color:#fff;text-shadow:0 3px 0 #7a1230,0 0 3px #5a0f2c,0 0 16px #ff5a4a;will-change:transform,opacity}
-#bossPic{grid-area:1/2;width:clamp(96px,16vh,150px)}#bossPic svg{display:block;width:100%;animation:bossbob 2.2s ease-in-out infinite alternate}@keyframes bossbob{from{transform:translateY(3px)}to{transform:translateY(-4px)}}
-.bchip small{display:block;font:600 13px/1.2 Rubik;color:var(--dim)}.bchip b{display:grid;place-items:center;height:42px;margin-top:5px;font:400 26px/1 Bungee}.bchip img{width:40px;height:40px}
+#blow{position:relative;z-index:9;grid-area:1/1/3/4;place-self:center;width:0;height:0;display:grid;place-content:center;opacity:0;pointer-events:none;white-space:nowrap;font:400 34px/1 Bungee,sans-serif;color:#fff;text-shadow:0 3px 0 #7a1230,0 0 3px #5a0f2c,0 0 16px #ff5a4a;will-change:transform,opacity}
+#bossPic{grid-area:1/1/3/4;width:100%;height:var(--sh);align-self:end;display:grid;place-items:center}#bossPic>svg{display:block;width:100%;height:var(--sh);animation:bossbob 2.2s ease-in-out infinite alternate}@keyframes bossbob{from{transform:translateY(3px)}to{transform:translateY(-4px)}}
+.bchip small{font:600 13px/1.2 Rubik;color:var(--dim);white-space:nowrap}.bchip b{position:relative;display:grid;place-items:center;height:26px;min-width:20px;font:400 21px/1 Bungee}.bchip img{width:auto;height:26px}.bchip>*{flex:none}.bchip img.dots{width:58px;height:15px}.bchip em{position:absolute;right:-5px;bottom:-4px;font:400 14px/1 Bungee;color:#8ff0b8;text-shadow:0 0 3px #06263d,0 0 3px #06263d}
 .bchip.soon b{color:#ffb0a0}
-#hp{grid-column:1/-1;position:relative;height:16px;margin:6px 34px 0;border-radius:8px;background:#0006;box-shadow:inset 0 0 0 1px #ffffff40;overflow:hidden}
+#hp{grid-column:1/-1;position:relative;height:16px;margin:5px 30px 0;border-radius:8px;background:#0006;box-shadow:inset 0 0 0 1px #ffffff40;overflow:hidden}
 #hp i{position:absolute;inset:0;border-radius:8px;transform-origin:0 50%;background:linear-gradient(#ff9a86,#d8324f);transition:transform .35s ease-out}
 
 /* ---------- powers, either side of Nook ---------- */
@@ -118,7 +120,7 @@
 #card[open] .gline img{animation:float 1.2s ease-in-out infinite alternate}
 #cScene .bub{animation-name:bubs;bottom:-14px}@keyframes bubs{0%{transform:none;opacity:0}20%{opacity:.8}100%{transform:translate(8px,-170px);opacity:0}}
 #cYes{animation:none}#card[open] #cYes{animation:invite 1.6s ease-in-out 1s infinite}@keyframes invite{0%,70%,100%{transform:none}85%{transform:scale(1.04)}}
-@media (max-height:700px){#cScene{height:106px;margin-bottom:14px}#cGoals{margin-top:17px}#cNote{margin-top:14px}.sign{padding-top:5px;padding-bottom:5px}.both .signs{margin-bottom:9px}#card .row2{margin-top:20px}#cScene .preview{height:76px;margin-bottom:10px}#cScene .bossart{width:128px}#cScene .who{width:100px}#boss{margin-top:8px}#hp{height:12px;margin-top:3px}.bchip b{height:34px;margin-top:2px;font-size:22px}.bchip img{width:32px;height:32px}#bossPic{width:88px}
+@media (max-height:700px){#cScene{height:106px;margin-bottom:14px}#cGoals{margin-top:17px}#cNote{margin-top:14px}.sign{padding-top:5px;padding-bottom:5px}.both .signs{margin-bottom:9px}#card .row2{margin-top:20px}#cScene .preview{height:76px;margin-bottom:10px}#cScene .bossart{width:128px}#cScene .who{width:100px}#boss{margin-top:8px}#hp{height:12px;margin-top:3px}
 .pow i{width:46px;height:46px}.pow svg{width:27px;height:27px}.pow b{height:46px;font-size:18px}.pow{gap:3px}#crew{gap:10px}}
 .rp{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 4px var(--pc)}.rp svg{width:26px;height:26px}
 /* reduced motion and the tests: nothing here may move. Things that cross the water stand still where they can be seen */
@@ -178,23 +180,31 @@
 #map[data-foot="4"]::after{--foot:#14142e}#map[data-foot="5"]::after{--foot:#0e2448}#map[data-foot="6"]::after{--foot:#2a080e}#map[data-foot="7"]::after{--foot:#0d0720}
 @media (display-mode:standalone) and (pointer:coarse) and (max-width:767px){:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]){--nav:#072b40}#map[data-foot]::after{--foot:var(--nav)}#map{--ground:var(--nav)!important}}
 
-/* the small and the medium stop of a place: a round green stone with a picture, and a larger violet one with a gold rim, a picture and its number */
-.lvl.mini{width:90px;height:114px;margin-left:-45px}.lvl.mid{width:112px;height:130px;margin-left:-56px}
-.lvl.mini .stone{width:84px;height:76px;border-radius:50%/52%;background:radial-gradient(circle at 36% 26%,#d6ffe6,#5fd3a0 52%,#1f8a63);box-shadow:0 6px 0 #0f5a40,0 0 0 4px #ffffff59,0 10px 18px #0005}
-.lvl.mid .stone{width:104px;height:92px;border-radius:30px;background:radial-gradient(circle at 36% 24%,#dccbff,#8f6be6 52%,#4b2ba0);box-shadow:0 6px 0 #2e1870,0 0 0 4px #ffd257,0 12px 22px #0006}
-.lvl.mini .stone img{width:54px}.lvl.mini.won .stone img{width:56px;margin-top:-5px}.lvl.mid .stone img{width:62px;margin:-6px 0 0 -14px}
-.lvl.mini.lock .stone,.lvl.mid.lock .stone{background:radial-gradient(circle at 36% 26%,#6d93a3,#3f6c80 60%,#30566c);box-shadow:0 6px 0 #0000004d,0 0 0 4px #ffffff30}.lvl.lock:is(.mini,.mid) .stone img{filter:brightness(0) opacity(.4)}
-.lvl.now:is(.mini,.mid) .stone{box-shadow:0 6px 0 #2e1870,0 0 0 4px #ffd257,0 0 0 10px #ffd25750,0 0 34px #ffd257}
-.lvl .no{position:absolute;right:6px;top:62px;min-width:30px;height:25px;padding:0 5px;border-radius:13px;background:#ffd257;color:#3a2a4a;font:400 14px/26px Bungee,sans-serif;text-align:center;box-shadow:0 2px 0 #8a4a10}.lvl.lock .no{background:#9db7c2;box-shadow:0 2px 0 #30566c}
-.lvl.mini+#sub{margin-top:-96px}.lvl.mid+#sub{margin-top:-104px}
-/* the chest under the sand, the castle, and the marks of the water */
-#board>.prize{pointer-events:none}.prize img{display:block;width:100%;height:100%}#board>.prize.castle{width:calc(var(--c)*2.08);height:calc(var(--c)*2.08);z-index:3}
-#board>.prize.chest{left:calc(var(--c)*2.1);top:calc(var(--c)*3);width:calc(var(--c)*3.8);height:calc(var(--c)*2.95)}#board>.prize.chest.open{z-index:3;top:calc(var(--c)*2.2);height:calc(var(--c)*3.7)}#board:has(.chest) .sand{z-index:1}
-.flood{z-index:1;pointer-events:none;padding:1px}.floodn{z-index:4;pointer-events:none;overflow:hidden;border-radius:16%}.floodn.back{opacity:.38}.floodn.near{overflow:visible}.flood img,.floodn img{display:block;width:100%;height:100%}
-.floodn img{rotate:var(--turn,0deg)}.floodn.near img{rotate:none;position:absolute;width:62%;height:62%;top:-16%;right:-12%;transform-origin:50% 60%;animation:warn .5s ease-in-out infinite alternate}@keyframes warn{to{transform:scale(1.22)}}
-/* at the castle the panel tells what to keep: a shield and three small towers that stand or lie broken. The end of the count is the win */
-.goal.keep{gap:clamp(2px,1vw,5px)}.goal.keep img:first-child{margin-right:clamp(2px,1.2vw,7px)}#vMoves.good{color:#8ff0b8}
-/* the first move at the castle: all but the line is dimmed, and a hand shows the way */
-#board>.veil{width:auto;height:auto;inset:0;z-index:5;pointer-events:none;background:#04162bb8}#board>.hand{z-index:7;pointer-events:none;width:calc(var(--c)*.95);height:calc(var(--c)*.95);transform:translate(var(--hx),var(--hy))}#board>.go{z-index:6;pointer-events:none}.go img{display:block;width:100%;height:100%;transform:rotate(var(--way))}.hand img{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 3px #0007)}
-#board>.hand{animation:show 1.9s ease-in-out infinite}@keyframes show{0%,12%{transform:none;opacity:0}22%{transform:none;opacity:1}62%,80%{transform:translate(var(--hx),var(--hy));opacity:1}92%,100%{transform:translate(var(--hx),var(--hy));opacity:0}}
-#board>.skip{left:50%;top:0;width:auto;height:44px;min-width:92px;margin-left:-46px;z-index:8;border-radius:22px;border:2px solid #ffffffb0;background:#123a55;color:#fff;font:600 16px/1 Rubik,sans-serif;cursor:pointer}
+/* ---------- the tug of war and the castle, on the stage of a boss (js/beside.js) ---------- */
+#boss:not([data-on="boss"]) #bossPic{height:calc(var(--sh) + 12px)}
+.scene{position:relative;height:100%;aspect-ratio:36/13}.scene>div,.scene .load,.scene img[class]{position:absolute}.scene img{display:block;width:100%;height:100%}
+.scene .ropes{overflow:hidden}.scene .load{transition:transform .55s cubic-bezier(.3,1.25,.5,1)}
+/* Nook and the crab lean into it when they pull and are dragged forward when the other one does. In between both sway, each in its own time */
+.puller{transform-origin:50% 96%;transition:transform .28s ease-out}.puller img{transform-origin:50% 96%;animation:sway 2.3s ease-in-out infinite alternate}.puller.cr img{animation-duration:1.7s;animation-delay:-.9s}@keyframes sway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+[data-pull="n"] .nk{transform:translateX(-3%) rotate(-11deg)}[data-pull="n"] .cr{transform:translateX(-5%) rotate(-13deg)}[data-pull="c"] .cr{transform:rotate(12deg)}[data-pull="c"] .nk{transform:translateX(4%) rotate(8deg)}
+.dust{opacity:0;transition:opacity .2s}[data-pull="n"] .dust{opacity:1}
+.prize{opacity:0;transform:scale(.7);transform-origin:50% 100%;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}[data-pull="w"] .prize{opacity:1;transform:none}[data-pull="w"] .ropes{opacity:0}[data-pull="w"] .cr{transform:translate(-2%,8%) rotate(-24deg) scale(.94)}[data-pull="w"] .nk{transform:translateX(-4%)}
+/* a storey that is not laid yet is only its dashed place */
+.sto,.crown{opacity:0}.sto.on,.crown.on{opacity:1}.crown{transform:scale(1,.2);transform-origin:50% 100%;transition:transform .4s .3s cubic-bezier(.3,1.7,.5,1),opacity .1s .3s}.crown.on{transform:none}
+.sea{transform-origin:55% 97%;transition:transform .6s cubic-bezier(.4,.1,.3,1),opacity .4s}.sea.off{opacity:0}.sea img{transform-origin:55% 97%;animation:swell 2.1s ease-in-out infinite alternate}@keyframes swell{from{transform:translateX(-2%)}to{transform:translateX(3%) scale(1.02,1.05)}}
+.needs{border-radius:50%;background:#123a55;box-shadow:0 0 0 2.5px #fff}.needs img{transform:scale(.78)}.needs.ok{box-shadow:0 0 0 2.5px #8ff0b8}
+.needs.aim{box-shadow:0 0 0 2.5px #ff9a86,0 0 9px 3px #ff6a5a90}
+.needs.call{animation:call .5s ease-in-out 2}@keyframes call{50%{transform:scale(1.35)}}
+#play.moving .scene img,#play[hidden] .scene img{animation-play-state:paused}
+#boss[data-on="tug"] #hp i,#boss[data-on="build"] #hp i{background:linear-gradient(#ffe9a0,#e8a93c);transform:scaleX(var(--full,0))}
+#boss[data-on="build"] #hp{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:none;box-shadow:none;border-radius:0}#boss[data-on="build"] #hp i{position:static;border-radius:8px}#boss[data-on="build"] #hp i{background:linear-gradient(90deg,#ffd257 calc(var(--full,0)*100%),#0006 0);box-shadow:inset 0 0 0 1px #ffffff40;transform:none}
+#goals.three{gap:clamp(3px,1.6vw,10px)}#goals.three .goal{gap:3px}
+#board>.nothing{z-index:6;pointer-events:none}.nothing img{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 3px #0009)}
+
+/* ---------- the stops on the map: every stone is a circle, the ones without a number are larger and carry a picture ---------- */
+.lvl:is(.mini,.mid){width:92px;height:120px;margin-left:-46px}.lvl:is(.mini,.mid) .stone{width:84px;height:84px}.lvl:is(.mini,.mid) .stone img{width:60px}.lvl.mini.won .stone img{width:58px;margin-top:-4px}
+.lvl.mini .stone{background:radial-gradient(circle at 36% 26%,#d6ffe6,#5fd3a0 52%,#1f8a63);box-shadow:0 6px 0 #0f5a40,0 0 0 4px #ffffff59,0 10px 18px #0005}
+.lvl.mid .stone{background:radial-gradient(circle at 36% 26%,#e6dbff,#9a7bea 52%,#5636ab);box-shadow:0 6px 0 #2e1870,0 0 0 4px #ffffff59,0 10px 18px #0005}
+.lvl:is(.mini,.mid).lock .stone{background:radial-gradient(circle at 36% 26%,#6d93a3,#3f6c80 60%,#30566c);box-shadow:0 6px 0 #0000004d,0 0 0 4px #ffffff30}.lvl.lock:is(.mini,.mid) .stone img{filter:brightness(0) opacity(.4)}
+.lvl:is(.mini,.mid).now .stone{box-shadow:0 6px 0 #8a4a10,0 0 0 5px #ffd257,0 0 0 11px #ffd25750,0 0 34px #ffd257}
+.lvl:is(.mini,.mid)+#sub{margin-top:-100px}.lvl.boss .stone{width:108px;height:108px}.lvl.boss.hole .stone{width:calc(var(--w)*.7);height:calc(var(--w)*.7)}

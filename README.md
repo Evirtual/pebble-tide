@@ -41,7 +41,7 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 | Area | Levels | New |
 | --- | --- | --- |
 | Sunset Shallows | 1-5 | lines, specials, points and pieces to clear |
-| Sandy Flats | 6-10, and Buried Treasure before 10 | sand; in level 10 the castle that has to be kept safe |
+| Sandy Flats | 7-10, Tug of War and Castle Walls | sand; the last two are played beside the board |
 | Driftwood Bay | 11-15 | bottles |
 | Barnacle Reef | 16-20 | barnacles and kelp |
 | The Moon (space) | 21-25 | whirls |
@@ -88,21 +88,28 @@ These are computer players. The numbers compare battles with each other, they do
 | Captain Flare | 560 | 62% | 76% | 88% |
 | Lord Gulp | 680 | 52% | 88% | 94% |
 
-### Keep it safe (level 10)
+### Beside the board (Tug of War, Castle Walls)
 
-The water comes up from the bottom row, seven places after every move, and only where the board showed it before the move. A place cleared in that
-move stays dry, and clearing a piece that lies in the water dries its place. Water beside the castle does nothing at once: it has to be there for a
-whole move, with a warning sign on it, before one of the three towers falls. The level is won when the moves are used up and a tower stands.
-Light waves over the pieces show where the water comes next, from the side it comes from; they are faint where it only fills up places behind its front.
-The very first try starts on a chosen board, where a hand shows one move that dries the water under the castle (`tide` in the save: it was shown).
-How hard it is depends on one number, `hold.n`. Over 300 games the careful bot wins 99%, one that looks at six moves only 89%, random moves 1%.
+These two use the stage of the battles. The board has nothing on it but pieces.
+
+- Tug of War (id 202, `tug` in `js/levels.js`): three pieces pull the chest one step, four two, five or more three (`PULL` in `js/engine.js`), also when
+  they fall into place. 24 steps win. Every 2 moves the crab pulls it 3 steps back, never past the start. 14 moves.
+- Castle Walls (id 10, `build`): three towers of four storeys, each from its own kind of piece. The first clearing of a move or a power lays one storey on
+  every tower it has three or more pieces for; what falls into place builds nothing. Every 3 moves the wave takes one storey from the tower it was
+  heading for (the tallest unfinished one when it was announced). A finished tower holds. 18 moves.
+
+Over 300 games each: in the tug of war the careful bot wins 99%, one that looks at six moves only 99%, random moves 33%, in about 6 moves. In the castle
+98%, 87% and 1%, in about 12 moves. `moves`, `steps`, `every`, `back` and `storeys` are the numbers to change; the stars follow from the scores.
+
+The number on a stone is its place on the way, all stones counted. The mini, the medium stop and the guardians show a picture instead of theirs.
+The ids in `js/levels.js` are older than these numbers, and the saves use the ids.
 
 `tests/stops.html` (with `npm run serve`) starts any of these situations with one tap.
 
 ## Files
 
 - `js/engine.js`: the rules, no DOM; every move returns the steps to play back. `js/levels.js`: the levels as text maps
-- `js/art.js`: every picture, drawn as SVG in code. `js/ocean.js`: the places of the map, the trail, the guardians, the ways to the next world. `js/app.js`: map, board, motion, sounds, menu, saving
+- `js/art.js`: every picture, drawn as SVG in code. `js/beside.js`: the tug of war and the castle, pictures and motion. `js/ocean.js`: the places of the map, the trail, the guardians, the ways to the next world. `js/app.js`: map, board, motion, sounds, menu, saving
 - `tools/icons.html` draws the icons (`?save` with `npm run serve` running). `tools/tune.mjs` is the bot, `tools/battles.mjs` compares the battles
 - `privacy.html`: the privacy policy, linked from the menu and needed by Google Play
 - `app/`: the Android app, made from these same files (see `app/README.md`)

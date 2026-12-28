@@ -48,9 +48,8 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 .trail{position:relative;height:calc(5 * 112px);margin-top:18px}
 .trail svg.way{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .lvl{position:absolute;width:76px;height:98px;margin:0 0 0 -38px;display:flex;flex-direction:column;align-items:center}
-.stone{position:relative;width:68px;height:62px;display:grid;place-items:center;font:400 23px/1 Bungee,sans-serif;color:#3a2a4a;
-  border-radius:52% 48% 50% 50%/56% 54% 46% 44%;background:radial-gradient(circle at 36% 26%,#fff,#f3e3cb 45%,#c79f78);box-shadow:0 5px 0 #0000003d,0 9px 18px #0005,inset 0 -5px 8px #0002;transition:transform .15s}
-.lvl:nth-of-type(even) .stone{border-radius:48% 52% 46% 54%/52% 58% 42% 48%}
+.stone{position:relative;width:66px;height:66px;display:grid;place-items:center;font:400 23px/1 Bungee,sans-serif;color:#3a2a4a;
+  border-radius:50%;background:radial-gradient(circle at 36% 26%,#fff,#f3e3cb 45%,#c79f78);box-shadow:0 5px 0 #0000003d,0 9px 18px #0005,inset 0 -5px 8px #0002;transition:transform .15s}
 .lvl:not(.lock):active .stone{transform:translateY(4px) scale(.97)}
 .lvl.lock .stone{color:#ffffffa0;background:radial-gradient(circle at 36% 26%,#6d93a3,#3f6c80 60%,#30566c);box-shadow:inset 0 0 0 1px #ffffff30}
 .lvl.now .stone{background:radial-gradient(circle at 36% 26%,#fffbe0,#ffd257 50%,#e08a24);box-shadow:0 5px 0 #8a4a10,0 0 0 6px #ffd25740,0 0 30px #ffd257b0}

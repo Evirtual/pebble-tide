@@ -49,15 +49,15 @@
 
   <section id="play" aria-label="Level" hidden>
     <div id="hud">
-      <div class="col"><small id="movesLbl">Moves</small><b id="vMoves">0</b></div>
+      <div class="col"><small>Moves</small><b id="vMoves">0</b></div>
       <div class="col mid"><small id="goalLbl">Goals</small><div id="goals"></div></div>
       <div class="col"><small>Score</small><b id="vScore">0</b></div>
       <div id="bar" role="img"><i id="barFill"><i><i></i></i></i><img id="bs1" alt=""><img id="bs2" alt=""><img id="bs3" alt=""></div>
     </div>
     <div id="boss" hidden>
-      <div class="bchip"><small>Weak spot</small><b id="weak"></b></div>
+      <div class="bchip"><small id="weakLbl">Weak spot</small><b id="weak"></b></div>
       <div id="bossPic"></div><b id="blow" aria-hidden="true"></b>
-      <div class="bchip"><small>Strikes in</small><b id="soon"></b></div>
+      <div class="bchip"><small id="soonLbl">Strikes in</small><b id="soon"></b></div>
       <div id="hp" role="img"><i></i></div>
     </div>
     <div id="stage"><div id="board" tabindex="0" role="application" aria-label="Board. Arrow keys move, Enter picks a piece up, then an arrow key swaps it."></div></div>
@@ -141,6 +141,7 @@
       <div class="kcard"><h3>Swap two specials</h3><div id="rCombos"></div></div>
       <div class="kcard"><h3>Powers</h3><div id="rPowers"></div></div>
       <div class="kcard"><h3>Battles</h3><p>A guardian waits at the end of every place. Beat it, and the way opens.</p><div id="rBosses"></div></div>
+      <div class="kcard" id="besideCard"><h3>Beside the board</h3><div id="rBeside"></div></div>
       <div class="kcard"><h3>On the board</h3><div id="rBoard"></div></div>
       <div class="kcard"><h3>Stars</h3><div id="rStars"></div></div>
       <div class="kcard"><h3>Free play</h3><p>No money, no ads, nothing to buy. Try a level as often as you like. Progress stays on this device.</p><p><a class="soft wideb linkb" href="https://pebbletide.edgarasneverdauskas.com/privacy.html" target="_blank" rel="noopener">Privacy</a></p></div>
@@ -151,6 +152,7 @@
 <script src="js/levels.js"></script>
 <script src="js/art.js"></script>
 <script src="js/ocean.js"></script>
+<script src="js/beside.js"></script>
 <script src="js/version.js"></script>
 <script src="js/app.js"></script>
 </body>

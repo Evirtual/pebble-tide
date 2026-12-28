@@ -1,6 +1,7 @@
 // Two worlds: the sea (twenty levels in four areas) and space (twenty levels in four places), a boss at the end of every area. All laid out by hand for this game.
 // Pieces: 0 shell, 1 sea star, 2 sea glass, 3 snail, 4 fish, 5 sand dollar.
-// The medium stop of a place (its fifth level) and the mini before it look different on the map: Sandy Flats has both, the other places not yet.
+// Sandy Flats also has a mini and a medium stop before its boss. They are played beside the board (tug, build: see engine.js) and, like a boss, go by
+// their name and picture: they count as levels, but their number is never shown. The other places do not have them yet.
 // Map letters are explained in engine.js. moves and stars were set by letting a bot play every level (npm run tune).
 (function (root) {
 const AREAS = [
@@ -70,9 +71,9 @@ const LEVELS = [
   { name: 'Sand Dollar', kinds: [0, 1, 2, 3, 4, 5], moves: 18, goal: { sand: 1, k: { 5: 14 } }, stars: [9000, 12250],
     tip: 'Two goals at once: the sand and the sand dollars.',
     map: ['##....##', '#.ssss.#', '.ss..ss.', '.s.SS.s.', '.s.SS.s.', '.ss..ss.', '#.ssss.#', '##....##'] },
-  { name: 'Castle Walls', kinds: [0, 1, 2, 3, 4], moves: 18, goal: {}, hold: { up: 3, n: 7 }, stars: [19500, 25750],
-    tip: 'Clear pieces in the water and it dries up there.',
-    map: ['.#.##.#.', '........', '...CC...', '...CC...', '........', '........', 'ssssssss', 'ssssssss'] },
+  { name: 'Castle Walls', kinds: [0, 1, 2, 3, 4], moves: 18, goal: {}, medium: 1, build: { kinds: [0, 1, 3], storeys: 4, every: 3, back: 1 }, stars: [9250, 13500],
+    tip: 'Each tower needs its own pieces. Your line lays one storey.',
+    map: ['#......#', '........', '........', '........', '........', '#......#'] },
 
   { name: 'Drifting In', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { bottle: 2 }, atOnce: 2, stars: [8500, 13250],
     tip: 'Clear what lies under a bottle to bring it down to the shore.',
@@ -174,15 +175,17 @@ const LEVELS = [
     tip: 'Doors, a launch pad, a whirl and falling stars. You know them all.',
     map: ['##....##', '........', '.D....D.', '...oo...', '........', '.P....P.', '........', '#......#'] },
 ];
-LEVELS.forEach((l, i) => { l.id = i + 1; l.area = Math.floor(i / 5); l.label = `Level ${l.id}`; });
-BOSSES.forEach((l, i) => { l.id = 101 + i; l.area = i; l.label = ''; LEVELS.splice(5 + i * 6, 0, l); });   // a boss goes by its name alone; own ids, so scores saved before there were bosses stay right
-// Beside the levels with a number a place can have a small stop with a name only, between the fourth level and the fifth (202 is the one of place 1)
+LEVELS.forEach((l, i) => { l.id = i + 1; l.area = Math.floor(i / 5); });
+BOSSES.forEach((l, i) => { l.id = 101 + i; l.area = i; LEVELS.splice(5 + i * 6, 0, l); });   // a boss goes by its name alone; own ids, so scores saved before there were bosses stay right
+// The mini of a place comes between its fourth level and its fifth (202 is the one of place 1)
 const MINIS = [
-  { id: 202, area: 1, name: 'Buried Treasure', kinds: [0, 1, 2, 3, 4], moves: 11, goal: { sand: 1 }, chest: 1, stars: [7750, 12250],
-    tip: 'Clear the pieces over the sand and dig out the chest.',
-    map: ['#......#', '........', '........', '..ssss..', '..ssss..', '..ssss..', '........', '#......#'] },
+  { id: 202, area: 1, name: 'Tug of War', kinds: [0, 1, 2, 3, 4], moves: 14, goal: {}, tug: { steps: 24, every: 2, back: 3 }, stars: [6750, 9250],
+    tip: 'Every line pulls the chest to Nook. Long lines pull harder.',
+    map: ['#......#', '........', '........', '........', '........', '#......#'] },
 ];
-MINIS.forEach(l => { l.mini = 1; l.label = ''; LEVELS.splice(LEVELS.findIndex(q => q.id === l.area * 5 + 5), 0, l); });
+MINIS.forEach(l => { l.mini = 1; LEVELS.splice(LEVELS.findIndex(q => q.id === l.area * 5 + 5), 0, l); });
+// The number a player sees is the stone's place on the way, all stones counted. The ids stay as they were, because the saves know the levels by them
+LEVELS.forEach((l, i) => { l.no = i + 1; l.label = l.boss || l.mini || l.medium ? '' : `Level ${l.no}`; });
 const byId = id => LEVELS.find(l => l.id === id);
 root.AREAS = AREAS; root.LEVELS = LEVELS; root.byId = byId;
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);
