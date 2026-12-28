@@ -7,7 +7,7 @@ const AREAS = [
   { name: 'Sandy Flats', note: 'Wash the sand away' },
   { name: 'Driftwood Bay', note: 'Bring bottles ashore' },
   { name: 'Barnacle Reef', note: 'Barnacles and kelp' },
-  { name: 'The Moon', note: 'Black holes turn the pieces', world: 1 },
+  { name: 'The Moon', note: 'Whirls turn the pieces', world: 1 },
   { name: 'Ringed Planet', note: 'Fill the shuttles and they lift off', world: 1 },
   { name: 'Giant Star', note: 'Two doors are neighbours', world: 1 },
   { name: 'Black Hole', note: 'Falling stars make novas', world: 1 },
@@ -28,7 +28,7 @@ const BOSSES = [
     tip: 'Old Lanternjaw uses every trick. Save your powers for it.',
     map: ['#......#', '........', '...rr...', '........', '........', '#......#'] },
   { name: 'Grumblemoon', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 540 }, stars: [15500, 18750], boss: { every: 3, strike: { net: 2, rock: 1 } },
-    tip: 'Let the black hole carry its weak spot into your lines.',
+    tip: 'Let the whirl carry its weak spot into your lines.',
     map: ['#.....#', '.......', '.......', '...o...', '.......', '#.....#'] },
   { name: 'Lady Frostring', kinds: [0, 1, 2, 3, 4], moves: 20, goal: { boss: 780 }, stars: [20500, 24500], boss: { every: 3, strike: { rock: 2 } },
     tip: 'A launch hits Lady Frostring much harder than a line does.',
@@ -105,9 +105,9 @@ const LEVELS = [
     tip: 'Everything you know, all at once.',
     map: ['##.L..##', '#......#', '........', '.n....n.', 'r.SssS.r', 'r.SssS.r', '..ssss..', '#n.rr.n#', '##....##'] },
 
-  // space. o is a black hole; sand is moon dust here, barnacles are asteroids and kelp is frost
+  // space. o is a whirl; sand is moon dust here, barnacles are asteroids and kelp is frost
   { name: 'Lift-Off', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { k: { 4: 20, 1: 20 } }, stars: [9250, 11750],
-    tip: 'After every move the black hole turns the pieces around it.',
+    tip: 'After every move the whirl turns the pieces around it.',
     map: ['#.....#', '.......', '.......', '...o...', '.......', '.......', '#.....#'] },
   { name: 'Twin Spin', kinds: [0, 1, 2, 3, 4], moves: 12, goal: { score: 8000 }, stars: [10500, 13000],
     tip: 'They always turn clockwise, so you can see what comes next.',
@@ -115,11 +115,11 @@ const LEVELS = [
   { name: 'Moon Dust', kinds: [0, 1, 2, 3, 4], moves: 12, goal: { sand: 1 }, stars: [9250, 14250],
     tip: 'Clear pieces that lie on moon dust and the dust blows away.',
     map: ['.......', '.......', '..sss..', '..sos..', '..sss..', '.......', 's.....s', 'ss...ss'] },
-  { name: 'Asteroid Belt', kinds: [0, 1, 2, 3, 4], moves: 12, goal: { rock: 1, k: { 3: 26 } }, stars: [11500, 16250],
+  { name: 'Rocky Orbit', kinds: [0, 1, 2, 3, 4], moves: 12, goal: { rock: 1, k: { 3: 26 } }, stars: [11500, 16250],
     tip: 'Make a line right beside an asteroid to break it.',
     map: ['........', 'R......R', '........', '..o..o..', '........', 'Rr....rR', '........', '#......#'] },
-  { name: 'Frozen Dock', kinds: [0, 1, 2, 3, 4], moves: 13, goal: { sand: 1, k: { 2: 26 } }, stars: [12500, 16750],
-    tip: 'Frost holds a piece still, even against a black hole.',
+  { name: 'Frosty Crater', kinds: [0, 1, 2, 3, 4], moves: 13, goal: { sand: 1, k: { 2: 26 } }, stars: [12500, 16750],
+    tip: 'Frost holds a piece still, even against a whirl.',
     map: ['#.....#', '..n.n..', '.......', '.s.o.s.', '.s...s.', '.ss.ss.', '.SSSSS.', '##...##'] },
 
   // P is a launch pad
@@ -133,7 +133,7 @@ const LEVELS = [
     tip: 'A launch clears everything above the shuttle, dust and all.',
     map: ['.s...s.', '.s...s.', '.S...S.', '.S...S.', '.s...s.', '.P...P.', '...s...', '#.sss.#'] },
   { name: 'Holding Pattern', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { lift: 5, k: { 3: 28 } }, stars: [11500, 16000],
-    tip: 'First the full shuttles lift off, then the black hole turns.',
+    tip: 'First the full shuttles lift off, then the whirl turns.',
     map: ['##...##', '.......', '.......', '...o...', '.......', '.P...P.', '.......', '#.....#'] },
   { name: 'Rush Hour', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { lift: 7, rock: 1 }, stars: [16000, 20500],
     tip: 'An asteroid in the way of a launch takes a knock.',
@@ -146,14 +146,14 @@ const LEVELS = [
   { name: 'Two Islands', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { door: 2, k: { 2: 15 } }, stars: [5000, 6750],
     tip: 'The only way from one island to the other is through the doors.',
     map: ['...##...', '...##...', '...##...', '.D.##.D.', '...##...', '...##...', '...##...'] },
-  { name: 'Dusty Doorstep', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { sand: 1 }, stars: [8500, 11500],
+  { name: 'Sunny Doorstep', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { sand: 1 }, stars: [8500, 11500],
     tip: 'Each door stands in dust. One swap can make a line at both ends.',
     map: ['sss....', 'sDs....', 'sss....', '.......', '....sss', '....sDs', '....sss'] },
   { name: 'Crossed Wires', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { door: 3, rock: 1 }, stars: [7750, 11750],
     tip: 'Two pairs of doors. Each leads only to the one that looks the same.',
     map: ['#......#', '.D....E.', '........', '.r.rr.r.', '........', '.E....D.', '#......#'] },
   { name: 'Revolving Doors', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { door: 3, k: { 4: 28 } }, stars: [8750, 11750],
-    tip: 'The black hole carries pieces past the doors.',
+    tip: 'The whirl carries pieces past the doors.',
     map: ['##...##', '.......', '.D...E.', '...o...', '.E...D.', '.......', '##...##'] },
 
   // fall: a star comes down every so many moves
@@ -169,8 +169,8 @@ const LEVELS = [
   { name: 'Night Launch', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { lift: 6, k: { 1: 34 } }, stars: [15000, 19250], fall: 3,
     tip: 'A nova next to a shuttle fills most of its tank.',
     map: ['#......#', '........', '........', '........', '.P....P.', '........', '##....##'] },
-  { name: 'All the Way Home', kinds: [0, 1, 2, 3, 4], moves: 17, goal: { door: 2, lift: 2, k: { 0: 30 } }, stars: [15250, 21250], fall: 4,
-    tip: 'Doors, a launch pad, a black hole and falling stars. You know them all.',
+  { name: 'The Long Way Out', kinds: [0, 1, 2, 3, 4], moves: 17, goal: { door: 2, lift: 2, k: { 0: 30 } }, stars: [15250, 21250], fall: 4,
+    tip: 'Doors, a launch pad, a whirl and falling stars. You know them all.',
     map: ['##....##', '........', '.D....D.', '...oo...', '........', '.P....P.', '........', '#......#'] },
 ];
 LEVELS.forEach((l, i) => { l.id = i + 1; l.area = Math.floor(i / 5); l.label = `Level ${l.id}`; });

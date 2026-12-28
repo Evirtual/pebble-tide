@@ -1,9 +1,9 @@
 # Pebble Tide
 
 A free-play match-3 puzzle in a tide pool: slide shells, sea stars, sea glass, snails, fish and sand dollars into lines
-of three. Twenty levels lead from the shore at sunset down
-through four waters to a reef at night, with a boss at the end of each. Behind the last boss a gate opens to space, which
-has four stops of its own, twenty levels more, each further from home. Works offline and installs as an app
+of three. The way leads from the shore at sunset down
+to a reef at night, with a guardian at the end of every place. Behind the last guardian of the sea a gate opens to space,
+where every stop is further from home. Works offline and installs as an app
 (PWA). No money, no ads, nothing to buy, no lives and no waiting. Progress stays on your device under its own storage
 key (`pebbleTide3`), separate from the other games.
 
@@ -17,7 +17,7 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
   2 x 2 box. Hops to three places, first to what the goals still need. **Black pearl**: five in a row. Swap it to clear one kind. Swapping two specials does something bigger.
 - **Powers** fill up as pieces are cleared; one tap on a full one changes the board at once and spends no move. **Bubble drift** turns
   three pieces into bubbles, **Rip current** washes away the row the goals need most.
-- **Bosses**: every piece cleared hits, its weak spot three times as hard; pieces on sand do nothing. Every few moves it
+- **Guardians**: every piece cleared hits, its weak spot three times as hard; pieces on sand do nothing. Every few moves it
   strikes with kelp, sand or barnacles and its weak spot changes. Two specials swapped with each other hit extra hard: each has a
   strength by how long it takes to make one (`HIT` in `js/engine.js`), and the two are added up.
 - **Launch pads** (space): every piece cleared on the eight places around a shuttle fills its tank. With eight it lifts off once the
@@ -26,7 +26,7 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
   asteroid takes a knock and frost melts.
 - **Star doors** (space): the pieces in two doors that look the same count as neighbours, however far apart they are. Tap one and
   then the other, or slide from door to door.
-- **Black holes** (space): after every move each one turns the pieces around it one place clockwise. In space the pieces
+- **Whirls** (space): after every move each one turns the pieces around it one place clockwise. In space the pieces
   are comets, moons, gems, planets and rockets; moon dust, asteroids and frost work like sand, barnacles and kelp. The specials and powers do the same
   under names of their own: beam, nova, saucer, wishing star, Star seeds and Solar wind.
 - Goals: points, pieces of a kind, sand to wash away (dark sand twice), bottles to bring to the shore line, barnacles to
@@ -44,7 +44,7 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 | Sandy Flats | 6-10 | sand |
 | Driftwood Bay | 11-15 | bottles |
 | Barnacle Reef | 16-20 | barnacles and kelp |
-| The Moon (space) | 21-25 | black holes |
+| The Moon (space) | 21-25 | whirls |
 | Ringed Planet (space) | 26-30 | launch pads |
 | Giant Star (space) | 31-35 | doors that are neighbours |
 | Black Hole (space) | 36-40 | falling stars, and the earlier rules together |
@@ -58,11 +58,11 @@ player, not a measurement of people.
 The four places of a theme are four stops of one journey, in an order the player understands at a glance. In the sea it is: from the
 beach at sunset it goes deeper and deeper, down to the reef at night. In space it is one trip, each stop further from home: the grey
 Moon with home still large in its sky, the icy Ringed Planet with small ships between its rings, the Giant Star, the brightest place, and
-the Black Hole, the darkest, who is himself the last opponent. Behind him stands a gate, as at the end of the sea: a gate leads into every new world, and it is not to be seen before the last opponent is beaten.
-Every place ends in whole ground. Beating its opponent breaks it open, once, and the way goes on through the gap.
+the Black Hole, the darkest, who is himself the last guardian. Behind him stands a gate, as at the end of the sea: a gate leads into every new world, and it is not to be seen before the last guardian is beaten.
+Every place ends in whole ground. Beating its guardian breaks it open, once, and the way goes on through the gap.
 
 - Settle the journey in one sentence before drawing anything. If the order needs explaining, it is not the right one yet.
-- Scenery, colours, name and opponent of a place belong to its stop, and would look wrong at another one.
+- Scenery, colours, name and guardian of a place belong to its stop, and would look wrong at another one.
 - This holds for every theme to come. The third one is not decided yet.
 
 ### How hard it should be
@@ -91,7 +91,7 @@ These are computer players. The numbers compare battles with each other, they do
 ## Files
 
 - `js/engine.js`: the rules, no DOM; every move returns the steps to play back. `js/levels.js`: the levels as text maps
-- `js/art.js`: every picture, drawn as SVG in code. `js/ocean.js`: the places of the map, the trail, the bosses, the gate. `js/app.js`: map, board, motion, sounds, menu, saving
+- `js/art.js`: every picture, drawn as SVG in code. `js/ocean.js`: the places of the map, the trail, the guardians, the gate. `js/app.js`: map, board, motion, sounds, menu, saving
 - `tools/icons.html` draws the icons (`?save` with `npm run serve` running). `tools/tune.mjs` is the bot, `tools/battles.mjs` compares the battles
 - `privacy.html`: the privacy policy, linked from the menu and needed by Google Play
 - `app/`: the Android app, made from these same files (see `app/README.md`)
