@@ -153,7 +153,7 @@ dialog::backdrop{background:linear-gradient(#021420b8 calc(100% - 150px),#021420
 kbd{display:inline-block;min-width:24px;padding:1px 6px;border-radius:6px;background:#0005;text-align:center;font:600 13px/1.6 Rubik}.nw{white-space:nowrap}
 .rule{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:center;margin-bottom:16px}.rule:last-child{margin-bottom:0}.rule img{width:44px;height:44px}.rule b{display:block}
 /* two pieces that belong together overlap a little, so a pair is no wider than it must be */
-.rule.duo{grid-template-columns:66px 1fr;gap:12px}.two{position:relative;height:40px}.two img{position:absolute;left:0;top:0;width:40px;height:40px}.two img+img{left:27px}
+.rule.duo{grid-template-columns:66px 1fr;gap:12px}.rule .two{position:relative;height:40px}.rule .two img{position:absolute;left:0;top:0;width:40px;height:40px}.rule .two img+img{left:27px}
 .hits{display:inline-flex;align-items:center;gap:3px;vertical-align:-3px;font-style:normal;font-weight:600;font-size:14px;line-height:1.2;color:#ffb8ae;white-space:nowrap}.hits.power{color:var(--gold);vertical-align:baseline;margin-left:3px}.rule .hits img{width:14px;height:14px}.kcard .note{margin:0;padding-top:14px;border-top:1px solid #ffffff1c;color:var(--dim);font-size:14px}
 .rule.txt{display:block;margin:0;padding:10px 0;border-top:1px solid #ffffff1c}.rule.txt:first-child{padding-top:0;border:0}.rule.txt:last-child{padding-bottom:0}
 /* numbers: a big value over a small label */
