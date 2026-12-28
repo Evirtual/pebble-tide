@@ -140,6 +140,10 @@ const SND = {
   lamp: () => voice('lamp', t => { wash(t, .22, { from: 500, to: 1700, vol: .07, q: 1.5 }); [659, 988].forEach((f, i) => tone(t + .06 + i * .07, f, .34, { type: 'sine', vol: .075 })); }),
   snap: () => voice('snap', t => { tone(t, 210, .2, { type: 'triangle', to: 330, vol: .09 }); tone(t + .24, 1480, .1, { type: 'square', to: 1180, vol: .025 }); tone(t + .24, 760, .26, { type: 'triangle', to: 690, vol: .1 }); wash(t + .62, .14, { from: 900, to: 260, vol: .1 }); }),
   tower: () => voice('tower', t => [523, 659, 784, 1047].forEach((f, i) => tone(t + .06 + i * .08, f, i > 2 ? .5 : .2, { type: 'triangle', vol: .09 }))),
+  crate: () => voice('crate', t => { wash(t + .3, .12, { from: 700, to: 180, vol: .13 }); tone(t + .36, 150, .16, { type: 'triangle', to: 96, vol: .13 }); tone(t + .37, 420, .07, { type: 'square', to: 260, vol: .02 }); }),
+  slip: () => voice('slip', t => { tone(t + .36, 140, .14, { type: 'triangle', to: 100, vol: .1 }); tone(t + .5, 520, .42, { to: 210, vol: .05 }); wash(t + 1.24, .4, { from: 1500, to: 320, vol: .15 }); }),
+  plank: () => voice('plank', t => { [0, .11].forEach((d, i) => { tone(t + .16 + d, 520 - i * 70, .07, { type: 'triangle', to: 330, vol: .1 }); wash(t + .16 + d, .05, { from: 1500, to: 600, vol: .07 }); }); }),
+  stone: () => voice('stone', t => { wash(t, .26, { from: 160, to: 420, vol: .13 }); tone(t + .24, 190, .16, { type: 'triangle', to: 130, vol: .12 }); }),
   idle: () => voice('idle', t => { tone(t, 392, .12, { vol: .05, to: 370 }); tone(t + .11, 330, .16, { vol: .05, to: 311 }); }),
   win: () => voice('win', t => { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(t + i * .12, f, i === 6 ? .9 : .24, { type: 'triangle', vol: .11 })); [262, 330, 392].forEach(f => tone(t + .72, f, 1, { vol: .06 })); wash(t + .6, 1.2, { from: 300, to: 2600, vol: .1 }); }),
   star: n => voice('star', t => { tone(t, 880 * [1, 1.25, 1.5][n], .4, { type: 'triangle', vol: .1 }); tone(t, 1760 * [1, 1.25, 1.5][n], .3, { vol: .05 }); }),
@@ -423,7 +427,7 @@ function enter() {
 function setStage(lv) {
   const own = lv.boss ? ['Weak spot', 'Strikes in'] : lv.tug ? ['Pulls most', 'Pulls in'] : lv.build ? ['', 'Wave in'] : lv.side ? sayOf(lv).signs || ['', ''] : null, b = $('boss'), pic = $('bossPic');
   side = null; b.hidden = !own; b.dataset.on = lv.boss ? 'boss' : lv.tug ? 'tug' : 'paint'; delete pic.dataset.mood; if (!own) return;
-  [$('weakLbl').textContent, $('soonLbl').textContent] = own; $('soon').textContent = ''; $('weak').dataset.k = ''; $('weak').innerHTML = lv.tug ? `<img class="dots" src="${Beside.dots()}" alt="five or more in a row">` : '';
+  [$('weakLbl').textContent, $('soonLbl').textContent] = own; $('soon').textContent = ''; $('weak').dataset.k = ''; $('weak').innerHTML = lv.tug ? `<img class="dots" src="${Beside.dots()}" alt="five or more in a row">` : lv.side && sayOf(lv).mark ? (k => `<img src="${Art.piece({ k, s: 0 })}" alt="${K[k].many}">`)(sayOf(lv).mark(lv.side)) : '';
   $('hp').innerHTML = '<i></i>';
   if (lv.boss) pic.innerHTML = Ocean.boss(lv.area); else if (lv.tug) side = Beside.open(pic, lv, { nook: Art.nook() });
   else side = Scenes.open(pic, lv.side ? lv.side.scene : 'castle', { ...sayOf(lv)?.open?.(lv.side), calm, held: () => $('play').classList.contains('moving') || $('menu').open, seen: () => screen === 'play' && !!S.game, pics: (lv.build?.kinds || [0, 1, 2, 3, 4, 5]).map(k => Art.piece({ k, s: 0 })) });

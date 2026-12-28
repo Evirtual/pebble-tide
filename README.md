@@ -42,8 +42,8 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 | --- | --- | --- |
 | Sunset Shallows | 1-4, Pier Lights and Seahorse Cage | lines, specials, points and pieces to clear; the last two are played beside the board |
 | Sandy Flats | 7-10, Tug of War and Castle Walls | sand; the last two are played beside the board |
-| Driftwood Bay | 11-15 | bottles |
-| Barnacle Reef | 16-20 | barnacles and kelp |
+| Driftwood Bay | 11-14, Load the Raft and Stone Steps | bottles; the last two are played beside the board |
+| Barnacle Reef | 16-19, Pearl Clam and Turtle Trail | barnacles and kelp; the last two are played beside the board |
 | The Moon (space) | 21-25 | whirls |
 | Ringed Planet (space) | 26-30 | launch pads |
 | Giant Star (space) | 31-35 | doors that are neighbours |
@@ -119,11 +119,16 @@ picture moves for what). A new one needs an entry in each and a level with `side
 
 - Pier Lights (201): 7 lamps, 13 moves. Three or more of the piece in the bright lamp, in the player's own line, light it.
 - Seahorse Cage (5): 10 bars, 14 moves. Every four or more together break one, two specials swapped break two.
+- Load the Raft (203): 12 crates on each side, 11 moves. What is cleared left of the middle loads the left, the rest the right: three pieces one crate, four two,
+  five or more three. From a side that is two crates ahead the next one slides off.
+- Stone Steps (15): 13 steps, 12 moves. The next step needs a line across or a line down; four or more build two if both fit.
 
 | | careful | casual | random | biggest line |
 | --- | --- | --- | --- | --- |
 | Pier Lights | 99% | 91% | 16% | 69% |
 | Seahorse Cage | 92% | 75% | 9% | 64% |
+| Load the Raft | 91% | 80% | 12% | 61% |
+| Stone Steps | 99% | 86% | 0% | 5% |
 
 `moves` and the numbers of `tug`, `build` and `side` are the ones to change; the stars follow from the scores.
 

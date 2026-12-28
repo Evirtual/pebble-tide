@@ -87,9 +87,9 @@ const LEVELS = [
   { name: 'Sunken Boat', kinds: [0, 1, 2, 3, 4], moves: 16, goal: { bottle: 2, sand: 1 }, atOnce: 1, stars: [11500, 15750],
     tip: 'Wash the sand while you wait for the next bottle.',
     map: ['###..###', '##.L..##', '#......#', '........', '........', 'ssssssss', '#ssssss#', '##ssss##'] },
-  { name: 'Lighthouse', kinds: [0, 1, 2, 3, 4], moves: 17, goal: { bottle: 3, k: { 1: 20 } }, atOnce: 2, stars: [10000, 14250],
-    tip: 'Tall and narrow at the top, so plan each drop.',
-    map: ['##.LL.##', '##....##', '##....##', '#......#', '##....##', '##....##', '#......#', '........', '........'] },
+  { name: 'Stone Steps', kinds: [0, 1, 2, 3, 4], moves: 12, goal: {}, medium: 1, side: { rule: 'steps', scene: 'steps', n: 13 }, stars: [5250, 7750],
+    tip: 'Lines across build forward. Lines down build up.',
+    map: ['##....##', '#......#', '........', '........', '........', '........'] },
 
   { name: 'First Rocks', kinds: [0, 1, 2, 3, 4], moves: 11, goal: { rock: 1 }, stars: [6250, 10500],
     tip: 'Make a line right beside a barnacle to knock it loose.',
@@ -185,6 +185,9 @@ const MINIS = [
   { id: 202, area: 1, name: 'Tug of War', kinds: [0, 1, 2, 3, 4], moves: 12, goal: {}, tug: { steps: 24, every: 2, back: 3 }, stars: [8250, 10500],
     tip: 'Every line pulls the chest to Nook. Long lines pull harder.',
     map: ['#......#', '........', '........', '........', '........', '#......#'] },
+  { id: 203, area: 2, name: 'Load the Raft', kinds: [0, 1, 2, 3, 4], moves: 11, goal: {}, side: { rule: 'raft', scene: 'raft', n: 12, tip: 2 }, stars: [6000, 9000],
+    tip: 'Clear pieces on the left to load the left, on the right to load the right.',
+    map: ['...##...', '........', '........', '........', '........', '........'] },
 ];
 MINIS.forEach(l => { l.mini = 1; LEVELS.splice(LEVELS.findIndex(q => q.id === l.area * 5 + 5), 0, l); });
 // The number a player sees is the stone's place on the way, all stones counted. The ids stay as they were, because the saves know the levels by them

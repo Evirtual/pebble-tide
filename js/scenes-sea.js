@@ -97,7 +97,7 @@ Scenes.add('cage', {
   set(s, d) { s.at = Math.min(10, d.at); s.joy = s.at / 10; s.breaks = []; s.drops = []; if (s.at < 10) { s.free = 0; s.out = false; } else { s.out = true; s.free = 1; } },
   spot: (s, n = 0) => [bx(ORDER[Math.min(9, s.at + n)]), 80],
   act: { snap(s) { if (s.at > 9) return 0; const i = ORDER[s.at++]; s.breaks.push({ i, t: 0, a: 0 }); s.look = cl((bx(i) - 199) / 60, -1, 1); return 420; }, call(s) { s.call = 1; return 600; } },
-  icon(c, done) { c.save(); horse(c, 49, done ? 53 : 56, done ? .8 : .66, 1, done ? 1 : 0, 0, 0); c.restore(); if (done) return; for (let i = 0; i < 5; i++) { c.save(); c.translate(12 + i * 19 - 50 + (i > 2 ? 0 : 0), 0); c.translate(50, 12); c.scale(1.25, .73); bar(c, 0, 0, 0); c.restore(); } for (const y of [15, 87]) { rr(c, 3, y - 1, 94, 11, 4); c.fillStyle = shade(c, 0, y, 0, y + 10, '#a9c0cd', '#6b8596', '#42586a'); c.fill(); c.lineWidth = 3; c.strokeStyle = IRON; c.stroke(); } },
+  icon(c, done) { c.save(); horse(c, 49, done ? 53 : 56, done ? .8 : .66, 1, done ? 1 : 0, 0, 0); c.restore(); if (done) return; for (let i = 0; i < 5; i++) { c.save(); c.translate(12 + i * 19 - 50 + (i > 2 ? 0 : 0), 0); c.translate(50, 4); c.scale(1.25, .66); bar(c, 0, 0, 0); c.restore(); } for (const y of [15, 87]) { rr(c, 3, y - 1, 94, 11, 4); c.fillStyle = shade(c, 0, y, 0, y + 10, '#a9c0cd', '#6b8596', '#42586a'); c.fill(); c.lineWidth = 3; c.strokeStyle = IRON; c.stroke(); } },
   won(s) { s.out = true; },
   step(s, dt) {
     s.t += dt; fall(s, dt, FLOOR + 6); s.joy = near(s.joy, s.out ? 1 : s.at / 10, dt, 2.6); if (!s.breaks.length) s.look = near(s.look, .6 * Math.sin(s.t * .5), dt, 1.6); s.call = Math.max(0, (s.call || 0) - dt / .6);
@@ -128,4 +128,175 @@ Scenes.add('cage', {
   },
 });
 }
+
+// ---------- Load the Raft: the left of the board loads the left side, the right the right. A side that is too heavy dips, and the next crate slides off ----------
+{
+const Z = 21, HALF = 122, WATER = 117, DECK = 104;
+const slot = (sd, i) => [sd * (17 + i % 4 * Z + Z / 2), -Z / 2 - (i / 4 | 0) * Z];
+function crate(c, x, y, a, k, kind) {
+  c.save(); c.translate(x, y); c.rotate(a); c.scale(k, k); const h = Z / 2 - .6;
+  rr(c, -h, -h, h * 2, h * 2, 2.6); c.fillStyle = shade(c, -h, -h, h, h, ...kind ? ['#f3c67e', '#d9994f', '#b06f33'] : ['#ffd998', '#e8ab5c', '#bd7c3b']); c.fill();
+  c.lineWidth = 1.2; c.strokeStyle = 'rgba(96,50,20,.6)'; c.beginPath(); for (const q of [-3.4, 3.4]) { c.moveTo(-h, q); c.lineTo(h, q); } c.stroke();
+  put(c, kind ? `M${-h + 3} ${h - 3}L${h - 3} ${-h + 3}` : `M${-h + 3} ${-h + 3}L${h - 3} ${h - 3}`, null, '#8a4f24', 5); put(c, kind ? `M${-h + 3} ${h - 3}L${h - 3} ${-h + 3}` : `M${-h + 3} ${-h + 3}L${h - 3} ${h - 3}`, null, '#efbb70', 2.8);
+  rr(c, -h + 1.5, -h + 1.5, h * 2 - 3, h * 2 - 3, 1.4); c.lineWidth = 3; c.strokeStyle = kind ? '#d09047' : '#e2a457'; c.stroke(); c.beginPath(); c.moveTo(-h + 1.4, h - 2); c.lineTo(-h + 1.4, -h + 1.4); c.lineTo(h - 2, -h + 1.4); c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,246,214,.85)'; c.stroke();
+  rr(c, -h, -h, h * 2, h * 2, 2.6); c.lineWidth = 2; c.strokeStyle = WOOD; c.stroke(); for (const u of [-1, 1]) for (const v of [-1, 1]) dot(c, u * (h - 2.1), v * (h - 2.1), .8, '#6a3818'); c.restore();
+}
+function hoist(c, t, sail) {   // the sail comes down from its yard and fills with wind
+  if (sail < .01) return; const w = 47, y0 = -90, y1 = mix(-84, -30, sail), b = (5 + 2.5 * Math.sin(t * 1.9)) * sail, d = `M${-w} ${y0}Q0 ${y0 + 3} ${w} ${y0}Q${w + 5 + b} ${(y0 + y1) / 2} ${w - 3} ${y1}Q0 ${y1 + 5 + b} ${3 - w} ${y1}Q${-w + 7 + b} ${(y0 + y1) / 2} ${-w} ${y0}Z`, p = new Path2D(d);
+  put(c, p, shade(c, -w, y0, w, y1, '#fffdf4', '#fbeccb', '#dcb987')); c.save(); c.clip(p); for (const x of [-27, 0, 27]) put(c, `M${x} ${y0}Q${x + 6 + b} ${(y0 + y1) / 2} ${x} ${y1 + 12}`, null, 'rgba(226,84,60,.82)', 11); c.fillStyle = shade(c, -w, 0, w, 0, 'rgba(255,255,255,.28)', 'rgba(255,255,255,0)', 'rgba(110,50,30,.26)'); c.fillRect(-60, y0 - 4, 120, 80); c.restore(); put(c, p, null, WOOD, 2.3);
+  rr(c, -w - 5, y0 - 4, w * 2 + 10, 5.6, 2.8); c.fillStyle = shade(c, 0, y0 - 4, 0, y0 + 2, '#e0a25f', '#8a4f24'); c.fill(); c.lineWidth = 2; c.strokeStyle = WOOD; c.stroke();
+}
+function raft(c, t, ghosts) {   // its deck is the line y = 0
+  // the mast parts left from right
+  put(c, 'M-3.200 2L-2.200 -93H2.200L3.200 2Z', shade(c, -3, 0, 3, 0, '#e0a25f', '#a8683a', '#6a3a1c'), WOOD, 2);
+  const f = Math.sin(t * 3.1) * 2.6; put(c, `M0 -101Q9 ${-105 + f} 21 ${-97 + f}Q11 ${-94 + f} 0 -91Z`, shade(c, 0, -100, 20, -94, '#ff8f74', '#e0503c'), '#7a1f1a', 1.8); dot(c, 0, -102, 2.2, '#ffe07a', WOOD, 1.6);
+  // the logs lie side by side, tied with rope
+  for (const [y, h] of [[6.5, 9], [0, 8]]) { rr(c, -HALF + y * .5, y, HALF * 2 - y, h, 4); c.fillStyle = shade(c, 0, y, 0, y + h, '#dc9a58', '#a8683a', '#6f3f1f'); c.fill(); c.lineWidth = 2.2; c.strokeStyle = WOOD; c.stroke(); c.fillStyle = 'rgba(255,232,186,.5)'; rr(c, -HALF + 9, y + 1.6, HALF * 2 - 18, 1.3, .6); c.fill(); }
+  for (const s of [-1, 1]) { for (const [y, r] of [[4, 4.6], [11, 4.6]]) { c.beginPath(); c.ellipse(s * (HALF - 2), y, r * .72, r, 0, 0, 7); c.fillStyle = '#f0c184'; c.fill(); c.lineWidth = 1.9; c.strokeStyle = WOOD; c.stroke(); c.beginPath(); c.ellipse(s * (HALF - 2), y, r * .3, r * .48, 0, 0, 7); c.lineWidth = 1; c.strokeStyle = '#a8683a'; c.stroke(); }
+    for (const x of [22, 88]) { for (const d of [-2.6, 2.6]) put(c, `M${s * x + d} -.6Q${s * x + d + 1.500} 8 ${s * x + d} 15.500`, null, WOOD, 4.2); for (const d of [-2.6, 2.6]) put(c, `M${s * x + d} 0Q${s * x + d + 1.500} 8 ${s * x + d} 15`, null, '#ecd6a2', 2.2); } }
+  if (ghosts) { c.setLineDash([3.5, 3.5]); c.lineWidth = 1.3; c.strokeStyle = 'rgba(255,255,255,.5)'; for (const [sd, n, all] of ghosts) for (let i = n; i < all; i++) { const [x, y] = slot(sd, i); rr(c, x - Z / 2 + 1.5, y - Z / 2 + 1.5, Z - 3, Z - 3, 2.5); c.fillStyle = 'rgba(8,40,62,.2)'; c.fill(); c.stroke(); } c.setLineDash([]); }
+}
+const splash = (s, x, n = 16) => { burst(s, x, WATER, n, 95, 0, 0); s.rings.push({ x, t: 0 }); };
+Scenes.add('raft', {
+  box: [398, 168, 0],
+  start: o => ({ n: o.n, l: 0, r: 0, ang: 0, va: 0, sink: 0, vs: 0, fly: [], swim: [], rings: [], drops: [], sail: 0, go: 0, off: false }),
+  set(s, d) { s.l = d.l; s.r = d.r; s.fly = []; s.swim = []; s.rings = []; s.drops = []; s.ang = (s.r - s.l) * .036; s.va = s.vs = 0; s.sink = (s.l + s.r) * .27; s.off = s.l + s.r >= s.n * 2; s.sail = +s.off; s.go = 0; },
+  spot: (s, i, ev) => [199 + slot(ev?.side === 'l' ? -1 : 1, i)[0], 22],
+  act: {
+    load(s, e) { s.fly.push({ sd: e.side === 'l' ? -1 : 1, at: e.at, ok: e.ok, t: 0 }); if (e.ok) s[e.side]++; return 420; },
+    call(s) { s.va += .5; return 600; },
+  },
+  won(s) { s.off = true; },
+  icon(c, done) {
+    if (done === 'foe') {   // the heavy side dips, and a crate slides off
+      c.save(); c.translate(62, 50); c.rotate(-.3); c.scale(.62, .8); for (const [y, h] of [[8, 11], [0, 10]]) { rr(c, -78, y, 140, h, 5); c.fillStyle = shade(c, 0, y, 0, y + h, '#dc9a58', '#a8683a', '#6f3f1f'); c.fill(); c.lineWidth = 3.4; c.strokeStyle = WOOD; c.stroke(); } c.restore();
+      c.save(); c.translate(62, 50); c.rotate(-.3); crate(c, -6, -14, 0, 1.3, 0); crate(c, 22, -14, 0, 1.3, 1); c.restore(); crate(c, 19, 52, -.75, 1.45, 1);
+      put(c, 'M2 80Q14 72 26 79T50 79T74 79T98 79V89Q86 95 74 90T50 91T26 91T2 90Z', shade(c, 0, 76, 0, 94, '#6cc8f7', '#1d6fb4'), '#0f4372', 2.6); for (const [x, y, r] of [[5, 68, 3], [35, 71, 2.6], [1.5, 57, 2], [40, 62, 2]]) dot(c, x + 2, y, r, '#e2f7ff', '#0f4372', 1.4); return;
+    }
+    c.save(); c.translate(50, 70); c.scale(.48, done ? .48 : .56); c.lineWidth = 4; const n = done ? 8 : 0; c.save(); c.scale(.84, 1); raft(c, 1); c.restore(); c.restore();
+    for (const sd of [-1, 1]) for (let i = 0; i < (done ? 3 : 1); i++) { const x = 50 + sd * (done ? [15, 35, 25][i] : 24), y = done ? 60 - [0, 0, 19][i] : 55; crate(c, x, y, 0, done ? .92 : 1.4, i % 2); }
+    if (done) { c.save(); c.translate(50, 70); c.scale(.6, .68); hoist(c, 1, 1); c.restore(); }
+    put(c, 'M2 86Q14 78 26 85T50 85T74 85T98 85V93Q86 98 74 93T50 94T26 94T2 93Z', shade(c, 0, 80, 0, 96, '#6cc8f7', '#1d6fb4'), '#0f4372', 2.6); put(c, 'M6 84Q15 79 26 85.500T50 85.500T74 85.500T94 85', null, '#e2f7ff', 2.2);
+  },
+  step(s, dt) {
+    s.t += dt; fall(s, dt, WATER + 6);
+    const down = (k, o) => s[k] - s.fly.filter(f => f.ok && f.sd === o && f.t < .4).length, L = down('l', -1), R = down('r', 1), extra = s.fly.reduce((q, f) => q + (!f.ok && f.t > .4 && f.t < 1.02 ? f.sd * .045 : 0), 0);
+    // the water carries it: it dips, comes back and settles
+    for (let i = 0; i < 2; i++) { const h = dt / 2; s.va += ((R - L) * .036 + extra - s.ang) * 62 * h - s.va * 4.6 * h; s.ang += s.va * h; s.vs += ((L + R) * .27 - s.sink) * 70 * h - s.vs * 5.5 * h; s.sink += s.vs * h; }
+    for (const f of s.fly) { const was = f.t; f.t += dt; if (was < .4 && f.t >= .4) { s.va += f.sd * (f.ok ? .1 : .2); s.vs += 16; } if (!f.ok && was < 1.32 && f.t >= 1.32) { splash(s, 199 + f.sd * 153); s.swim.push({ x: 199 + f.sd * 153, sd: f.sd, t: 0, k: f.at % 2 }); } }
+    s.fly = s.fly.filter(f => f.t < (f.ok ? .62 : 1.32)); for (const q of s.swim) q.t += dt; s.swim = s.swim.filter(q => q.t < 3.4); for (const q of s.rings) q.t += dt; s.rings = s.rings.filter(q => q.t < 1);
+    if (s.off) { s.sail = near(s.sail, 1, dt, 2.6); s.go += dt; }
+    return s.fly.length || s.swim.length || s.drops.length || Math.abs(s.va) > .03 || s.off && s.go < 3;
+  },
+  draw(s, c, { l, r }) {
+    const t = s.t, bob = 1.5 * Math.sin(t * 1.25), go = s.off ? 9 * sm(0, 2.6, s.go) : 0;
+    // far away: the bay in the evening haze, and the lighthouse that comes next
+    const g = c.createLinearGradient(0, 20, 0, 92); g.addColorStop(0, 'rgba(255,226,170,0)'); g.addColorStop(1, 'rgba(255,226,170,.3)'); c.fillStyle = g; c.fillRect(l, 20, r - l, 72);
+    put(c, `M${r - 62} 92Q${r - 54} 80 ${r - 42} 79Q${r - 30} 70 ${r - 16} 78Q${r - 4} 78 ${r + 6} 84V94H${r - 62}Z`, 'rgba(34,82,104,.75)'); put(c, `M${r - 35} 76L${r - 33} 52H${r - 26}L${r - 24} 76ZM${r - 34} 51V45H${r - 25}V51ZM${r - 36} 45L${r - 29.5} 39L${r - 23} 45Z`, 'rgba(34,82,104,.85)'); put(c, `M${l - 6} 94V82Q${l + 12} 74 ${l + 26} 81Q${l + 40} 82 ${l + 52} 94Z`, 'rgba(34,82,104,.6)');
+    sea(c, 92, t * .7, l, r, 172, .6, ['#5fb6d8', '#2a7fae'], 'rgba(226,247,255,.6)'); for (let i = 0; i < 14; i++) { const x = l + (rnd(i) * (r - l) + t * (2 + rnd(i + 7) * 3)) % (r - l); c.globalAlpha = .35; c.fillStyle = '#e2f7ff'; rr(c, x, 97 + rnd(i + 2) * 14, 7 + rnd(i + 4) * 12, 1.2, .6); c.fill(); } c.globalAlpha = 1;
+    // a crate that slid off floats a little, then it drifts away
+    const adrift = q => { const y = WATER + 1 + 13 * Math.exp(-q.t * 3) * Math.cos(q.t * 7) + 1.6 * Math.sin(q.t * 3) + 34 * sm(2.2, 3.4, q.t); crate(c, q.x + q.sd * q.t * 7, y, q.sd * .4 + .16 * Math.sin(q.t * 3.4), .96, q.k); }; s.swim.forEach(adrift);
+    c.save(); c.translate(199 + go, DECK + s.sink + bob); c.rotate(s.ang + .011 * Math.sin(t * .9) + .006 * Math.sin(t * 1.7));
+    c.fillStyle = 'rgba(8,40,70,.35)'; c.beginPath(); c.ellipse(0, 17, HALF + 4, 5, 0, 0, 7); c.fill();
+    raft(c, t, [[-1, s.l, s.n], [1, s.r, s.n]]);
+    for (const [sd, n] of [[-1, s.l], [1, s.r]]) for (let i = 0; i < n; i++) if (!s.fly.some(f => f.ok && f.sd === sd && f.at === i)) { const [x, y] = slot(sd, i); crate(c, x, y, 0, 1, (i + (i / 4 | 0) + (sd > 0)) % 2); }
+    for (const f of s.fly) {
+      const [x, y] = slot(f.sd, f.at), kind = (f.at + (f.at / 4 | 0) + (f.sd > 0)) % 2, d = cl(f.t / .4), y0 = -88 - s.sink;
+      if (f.t < .4) crate(c, x, mix(y0, y, d * d), 0, .3 + .7 * sm(0, .45, d), kind);
+      else if (f.ok) { const q = 1 - (f.t - .4) / .22; c.save(); c.translate(x, y + Z / 2); c.scale(1 + .1 * q * Math.sin(q * 6), 1 - .12 * q * Math.sin(q * 6)); crate(c, 0, -Z / 2, 0, 1, kind); c.restore(); }
+      else { const p = f.t - .4, end = HALF + 4, slide = Math.abs(x) + 210 * Math.max(0, p - .1) ** 2 + 40 * Math.max(0, p - .1), over = Math.max(0, p - .62), px = Math.min(slide, 160); crate(c, f.sd * px, y + 330 * over * over + 60 * over, f.sd * Math.min(1.5, Math.max(0, slide - end + 16) * .035), 1, kind); }
+    }
+    hoist(c, t, s.sail); c.restore();
+    sea(c, WATER, t, l, r, 172, .9, ['rgba(62,160,214,.86)', 'rgba(24,96,152,.96)'], '#e2f7ff');
+    for (const q of s.rings) { c.globalAlpha = .8 * (1 - q.t); c.lineWidth = 2; c.strokeStyle = '#e2f7ff'; c.beginPath(); c.ellipse(q.x, WATER + 4, 8 + 38 * out(q.t), 2 + 5 * out(q.t), 0, 0, 7); c.stroke(); } c.globalAlpha = 1;
+    for (let i = 0; i < 12; i++) { const x = l + (rnd(i + 60) * (r - l) + t * (5 + rnd(i) * 5)) % (r - l); c.globalAlpha = .4; c.fillStyle = '#e2f7ff'; rr(c, x, 126 + rnd(i + 21) * 24, 9 + rnd(i + 4) * 15, 1.5, .7); c.fill(); } c.globalAlpha = 1;
+    drops(s);
+  },
+});
+}
+
+// ---------- Stone Steps: planks lead on, stones lead up. The keeper carries his light along what is built, and at the top it lights the tower ----------
+{
+const X0 = 58, Y0 = 131, RISE = 9.5, PLANK = 25.5, STONE = 12.5;
+// where every step lies: [left, top before it, how wide, 'h' or 'v']
+const way = seq => { let x = X0, y = Y0; return seq.map(d => { const q = { x, y, w: d === 'h' ? PLANK : STONE, d }; x += q.w; if (d === 'v') y -= RISE; q.to = y; return q; }); };
+const feet = (s, i) => i < 1 ? [X0 - 14, Y0] : [s.way[i - 1].x + s.way[i - 1].w - 5, s.way[i - 1].to];
+function plank(c, q, a, k) {   // a: how much of it is there; it comes down on its two legs
+  const y = q.y - 26 * (1 - k); c.globalAlpha = a; for (const x of [q.x + 5, q.x + q.w - 5]) put(c, `M${x - 2} ${y + 3}V${q.y + 13}H${x + 2}V${y + 3}Z`, shade(c, x - 2, 0, x + 2, 0, '#c98a4c', '#7a4522'), WOOD, 1.6);
+  rr(c, q.x - .6, y - 1, q.w + 1.2, 6.2, 1.8); c.fillStyle = shade(c, 0, y - 1, 0, y + 5, '#ffd796', '#d89a52', '#a8683a'); c.fill(); c.lineWidth = 1.9; c.strokeStyle = WOOD; c.stroke(); c.lineWidth = 1; c.strokeStyle = 'rgba(96,50,20,.5)'; c.beginPath(); c.moveTo(q.x + q.w * .36, y); c.lineTo(q.x + q.w * .36, y + 4.6); c.moveTo(q.x + q.w * .7, y); c.lineTo(q.x + q.w * .7, y + 4.6); c.stroke(); c.globalAlpha = 1;
+}
+function stone(c, q, a, k) {   // it rises out of the rock
+  const y = q.to + (RISE + 8) * (1 - k), h = q.y + 11 - y; c.save(); c.beginPath(); c.rect(q.x - 4, q.to - 6, q.w + 8, q.y + 12 - q.to + 4); c.clip(); c.globalAlpha = a; rr(c, q.x - .4, y - 1, q.w + .8, h, 2.6); c.fillStyle = shade(c, q.x, y, q.x + q.w, y + h, '#f1ead9', '#c5bba8', '#8d8478'); c.fill(); c.lineWidth = 1.9; c.strokeStyle = '#3b3430'; c.stroke(); c.lineWidth = 1.3; c.strokeStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.moveTo(q.x + 2.4, y + 1.2); c.lineTo(q.x + q.w - 3, y + 1.2); c.stroke(); c.strokeStyle = 'rgba(59,52,48,.35)'; c.beginPath(); c.moveTo(q.x + 3, y + 9.5); c.lineTo(q.x + q.w - 4, y + 9); c.stroke(); c.restore(); c.globalAlpha = 1;
+}
+function keeper(c, x, y, t, going, joy, face = 1) {   // a small crab in oilskins with a lamp
+  const L = '#7a2712', hop = going ? Math.abs(Math.sin(t * 13)) * 1.6 : 0; c.save(); c.translate(x, y - hop); c.scale(face * 1.22, 1.22);
+  for (const d of [-1, 1]) for (let i = 0; i < 2; i++) { const w = going ? Math.sin(t * 13 + i * 2 + d) * 1.7 : 0; put(c, `M${d * 3.5} -4Q${d * (7.5 + i * 2)} ${-5 + i} ${d * (7 + i * 2.2) + w} ${hop}`, null, L, 2); }
+  c.beginPath(); c.ellipse(0, -7.4, 8, 6.2, 0, 0, 7); c.fillStyle = ball(c, 0, -8, 8, '#ffb27a', '#f47b42', '#c94e22'); c.fill(); c.lineWidth = 1.9; c.strokeStyle = L; c.stroke();
+  for (const d of [-1, 1]) { dot(c, d * 3 + .6, -9, 2.5, '#fff', L, 1.2); dot(c, d * 3 + 1.2, -8.8, 1.2, '#2a1a3a'); } put(c, joy ? 'M-1.500 -4.800Q1 -2.400 3.800 -4.800' : 'M-1 -4.300Q1.200 -3.700 3.200 -4.500', null, L, 1.4);
+  put(c, 'M-9 -11.500Q0 -14.500 9 -11.500Q7 -14 5.500 -14.500Q5 -19.500 0 -19.500T-5.500 -14.500Q-8 -14 -9 -11.500Z', shade(c, -8, -20, 8, -11, '#fff0a0', '#ffd23e', '#d9962a'), '#7a4a10', 1.7);
+  // the lamp hangs on his claw and swings
+  put(c, 'M7 -7Q12 -8 12.500 -13', null, L, 2.6); c.translate(12.5, -13); c.rotate(.16 * Math.sin(t * 2.6) + (going ? .16 * Math.sin(t * 13) : 0)); const g = c.createRadialGradient(0, 6, 1, 0, 6, 15); g.addColorStop(0, 'rgba(255,220,120,.85)'); g.addColorStop(1, 'rgba(255,190,80,0)'); c.fillStyle = g; c.fillRect(-15, -9, 30, 30); rr(c, -2.7, 2, 5.4, 7.4, 1.5); c.fillStyle = '#ffe58a'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = IRON; c.stroke(); put(c, 'M-3.400 2.200L0 -1L3.400 2.200Z', '#4b6272', IRON, 1.2); c.restore();
+}
+function tower(c, x, y, k, on, t) {   // its foot stands at x, y
+  c.save(); c.translate(x, y); c.scale(k, k);
+  const wall = new Path2D('M-15 1L-10.500 -45H10.500L15 1Z'); put(c, wall, '#fff'); c.save(); c.clip(wall); c.fillStyle = shade(c, -14, 0, 14, 0, '#fffaf0', '#efe3d2', '#b9a99c'); c.fillRect(-20, -50, 40, 60); c.fillStyle = shade(c, -14, 0, 14, 0, '#ff7f66', '#e0503c', '#a02f2a'); for (const q of [-38, -16]) { c.beginPath(); c.moveTo(-20, q); c.lineTo(20, q - 3); c.lineTo(20, q + 7); c.lineTo(-20, q + 10); c.fill(); } c.restore(); put(c, wall, null, '#4a1c1c', 2.4);
+  put(c, 'M-4.500 1V-9Q0 -14.500 4.500 -9V1Z', on > .5 ? '#ffd673' : '#5a3420', '#3a1a12', 1.9); rr(c, -2.2, -29, 4.4, 6.5, 2); c.fillStyle = on > .3 ? '#ffe27a' : '#37556b'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#4a1c1c'; c.stroke();
+  rr(c, -13.5, -49, 27, 5, 2); c.fillStyle = shade(c, -13, 0, 13, 0, '#7f99a9', '#3e5564'); c.fill(); c.lineWidth = 2; c.strokeStyle = IRON; c.stroke();
+  rr(c, -7.5, -62, 15, 13, 1.5); c.fillStyle = on > .02 ? `rgb(${mix(60, 255, on)},${mix(92, 226, on)},${mix(114, 120, on)})` : shade(c, -7, -62, 7, -49, '#6f93a8', '#2b4657'); c.fill(); c.lineWidth = 2; c.stroke(); put(c, 'M0 -62V-49', null, IRON, 1.4); put(c, 'M-10.500 -61.500Q-8 -70 0 -72Q8 -70 10.500 -61.500Z', shade(c, -10, -72, 10, -62, '#ff8f74', '#c93f32'), '#4a1c1c', 2.1); dot(c, 0, -73, 1.8, '#ffe07a', '#4a1c1c', 1.2); c.restore();
+}
+const beam = (c, x, y, a, on, len) => { const g = c.createRadialGradient(x, y, 2, x, y, len); g.addColorStop(0, `rgba(255,238,170,${.42 * on})`); g.addColorStop(1, 'rgba(255,238,170,0)'); c.fillStyle = g; for (const d of [0, Math.PI]) for (const w of [.17, .11, .055]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a + d - w) * len, y + Math.sin(a + d - w) * len); c.lineTo(x + Math.cos(a + d + w) * len, y + Math.sin(a + d + w) * len); c.fill(); } };
+Scenes.add('steps', {
+  box: [398, 168, 0],
+  start: () => ({ seq: [], at: 0, way: [], pop: [], pos: 0, on: 0, turn: 0, drops: [], done: false, call: 0 }),
+  set(s, d) { s.seq = [...d.seq]; s.way = way(s.seq); s.at = d.at; s.pop = s.seq.map((_, i) => +(i < d.at)); s.done = d.at >= s.seq.length; s.pos = s.done ? s.at + 1 : s.at; s.on = +s.done; s.drops = []; },
+  spot: (s, i = s.at) => { const q = s.way[Math.min(i, s.way.length - 1)]; return [q.x + q.w / 2, q.y - 6]; },
+  act: { step(s) { if (s.at < s.way.length) s.pop[s.at++] = .001; s.done = s.at >= s.way.length; return 420; }, call(s) { s.call = 1; return 600; } },
+  won(s) { s.done = true; },
+  icon(c, done) { if (done) { const g = c.createRadialGradient(50, 26, 3, 50, 26, 46); g.addColorStop(0, 'rgba(255,226,130,.95)'); g.addColorStop(1, 'rgba(255,190,80,0)'); c.fillStyle = g; c.fillRect(0, 0, 100, 100); beam(c, 50, 23, -.12, 1, 60); } put(c, 'M14 94Q18 82 32 82Q50 76 70 82Q84 84 88 94Z', shade(c, 0, 78, 0, 94, '#a89f92', '#6d655c'), '#3b3430', 3); tower(c, 50, 84, 1.06, done ? 1 : 0, 0); },
+  step(s, dt) {
+    s.t += dt; fall(s, dt, 150); let busy = false; s.call = Math.max(0, s.call - dt / .7);
+    s.pop = s.pop.map((v, i) => { if (v <= 0 || v >= 1) return v; const w = Math.min(1, v + dt / .36); busy = true; if (v < .7 && w >= .7) { const q = s.way[i]; burst(s, q.x + q.w / 2, q.d === 'h' ? q.y + 6 : q.to + 6, 5, 36, i % 2 ? '#f0e2c0' : '#d8c8a4', 0); } return w; });
+    // the keeper follows as soon as it holds, and at the end he goes inside
+    const free = s.pop.findIndex(v => v < 1), to = s.done && free < 0 ? s.at + 1 : Math.min(s.at, free < 0 ? s.at : free); if (s.pos < to) { s.pos = Math.min(to, s.pos + dt * 3.1); busy = true; } s.going = s.pos < to;
+    if (s.done && s.pos >= s.at + 1) { s.on = near(s.on, 1, dt, 3); s.turn += dt; busy = true; } return busy || s.drops.length || s.call;
+  },
+  draw(s, c, { l, r, top }) {
+    if (!s.way.length) return; const t = s.t, n = s.way.length, end = s.way.at(-1), ex = end.x + end.w, ey = end.to, TX = ex + 25, dark = .5 - .12 * s.on;
+    { const g = c.createLinearGradient(0, top, 0, 150); g.addColorStop(0, 'rgba(14,22,58,0)'); g.addColorStop(.3, `rgba(14,22,58,${dark})`); g.addColorStop(1, `rgba(40,40,84,${dark * .8})`); c.fillStyle = g; c.fillRect(l, top, r - l, 190); }
+    for (let i = 0; i < 13; i++) { c.globalAlpha = .25 + .5 * (.5 + .5 * Math.sin(t * (.7 + rnd(i + 9)) + i * 2.1)); dot(c, l + 14 + rnd(i) * (r - l - 28), top + 14 + rnd(i + 30) * 42, .8 + rnd(i + 5) * .8, '#fff8dc'); } c.globalAlpha = 1;
+    if (s.on > .02) { c.globalCompositeOperation = 'lighter'; beam(c, TX, ey - 49, .1 + .24 * Math.sin(s.turn * .8 - .4), s.on, 330); c.globalCompositeOperation = 'source-over'; }
+    sea(c, 134, t * .8, l, r, 176, .8, ['#3a86b4', '#174e7e'], 'rgba(216,243,255,.7)');
+    // the rock climbs as the steps do, a little below them
+    const P = [[l - 6, 176], [l - 6, 139], [X0 - 34, 135], [X0 - 6, Y0 + 2.5]]; s.way.forEach((q, i) => { P.push([q.x + q.w * .5, (q.d === 'h' ? q.y + 9 : q.y + 2) + 2 * rnd(i + 3)]); }); P.push([ex, ey + 2.5], [ex + 50, ey + 2.5], [ex + 60, ey + 13], [ex + 57, ey + 30], [ex + 68, ey + 44], [ex + 72, 176]);
+    const rock = new Path2D(); P.forEach((q, i) => i ? rock.lineTo(...q) : rock.moveTo(...q)); rock.closePath(); put(c, rock, shade(c, 60, 60, 240, 190, '#a99fa0', '#7d7480', '#544d62')); c.save(); c.clip(rock);
+    // its faces, some to the light and some away from it, and a bright edge on top
+    for (let i = 3; i < P.length - 3; i++) { const [ax, ay] = P[i], [bx, by] = P[i + 1], u = rnd(i + 60) * 26 - 16, v = rnd(i + 61) * 26 - 16, h = 24 + rnd(i + 5) * 26; put(c, `M${ax} ${ay}L${bx} ${by}L${bx + v * .5} ${by + h}L${(ax + bx) / 2 + u} ${ay + h + 14}Z`, rnd(i + 12) < .5 ? 'rgba(255,236,220,.17)' : 'rgba(34,24,54,.16)'); }
+    for (let i = 0; i < 9; i++) { const x = 96 + i * 29 + rnd(i) * 12, y = 128 + rnd(i + 40) * 14 - i * 3; put(c, `M${x} ${y}L${x + 9} ${y - 7}L${x + 22} ${y - 4}L${x + 27} ${y + 9}L${x + 10} ${y + 13}Z`, i % 2 ? 'rgba(255,236,220,.1)' : 'rgba(34,24,54,.15)'); }
+    { const e = new Path2D(); P.slice(3, -4).forEach((q, i) => i ? e.lineTo(q[0], q[1] + 3) : e.moveTo(q[0], q[1] + 3)); put(c, e, null, 'rgba(255,240,226,.55)', 2.2); }
+    c.fillStyle = shade(c, 0, 128, 0, 160, 'rgba(24,52,84,0)', 'rgba(24,52,84,.6)'); c.fillRect(l - 6, 120, 420, 60); c.restore(); put(c, rock, null, '#332b3a', 2.4);
+    { const b = new Path2D(`M${l - 6} 137Q${X0 - 40} 127 ${X0 - 4} ${Y0 + 1}Q${X0 + 6} ${Y0 + 7} ${X0 + 2} 142Q${X0 - 30} 150 ${l - 6} 150Z`); put(c, b, shade(c, 0, 128, 0, 150, '#f6d79a', '#d3a561'), '#8a5a26', 2.1); }
+    sea(c, 149, t, l, r, 178, .8, ['rgba(58,134,180,.92)', 'rgba(18,70,118,.96)'], '#d8f3ff');
+    for (let i = 0; i < 7; i++) { const [x, y] = i < 4 ? [TX + 14 + i * 4.5, ey + 3] : [X0 - 44 + i * 5, 133 - i * .3], b = 1.4 * Math.sin(t * 1.5 + i * 1.7); put(c, `M${x - 1.6} ${y}Q${x - 1} ${y - 5} ${x + b - 1.5} ${y - 8 - rnd(i) * 4}Q${x + 1.6} ${y - 5} ${x + 1.8} ${y}Z`, i % 2 ? '#7cc07a' : '#4f9a63', '#1c4a34', 1.2); }
+    tower(c, TX, ey + 3, .93, s.on, t);
+    // what is still to build: only outlines; the next one glows, with its three pieces lying or standing
+    c.setLineDash([3, 3]); s.way.forEach((q, i) => { if (i < s.at) return; const next = i === s.at; c.lineWidth = next ? 2.2 : 1.3; c.strokeStyle = next ? '#ffe27a' : 'rgba(255,255,255,.6)'; if (q.d === 'h') rr(c, q.x + 1.2, q.y - .6, q.w - 2.4, 6, 1.8); else rr(c, q.x + 1.2, q.to - .4, q.w - 2.4, RISE + 5, 2.4); c.fillStyle = next ? 'rgba(255,226,122,.3)' : 'rgba(20,18,48,.24)'; c.fill(); c.stroke(); }); c.setLineDash([]);
+    s.way.forEach((q, i) => { const v = s.pop[i]; if (v <= 0) return; const k = v >= 1 ? 1 : 1 - (1 - spring(v, 2)) * .9; (q.d === 'h' ? plank : stone)(c, q, Math.min(1, v * 4), Math.max(0, k)); });
+    if (s.pos < n + .98) { const i = Math.floor(s.pos), f = s.pos - i, a = feet(s, i), b = i >= n ? [TX, ey] : feet(s, i + 1), u = f * f * (3 - 2 * f); c.globalAlpha = 1 - sm(n + .7, n + .98, s.pos); keeper(c, mix(a[0], b[0], u), mix(a[1], b[1], sm(0, .55, f)) - Math.sin(f * Math.PI) * 4, t, s.going, s.going || s.done); c.globalAlpha = 1; }
+    if (s.at < n) { const q = s.way[s.at], lie = q.d === 'h', w = lie ? 42 : 17, h = lie ? 17 : 42, k = 1 + .05 * Math.sin(t * 3) + .2 * Math.sin(s.call * Math.PI * 3) * s.call, x = Math.max(q.x + q.w / 2, X0 + 14) + 4, y = q.to - (lie ? 36 : 27) - h / 2; c.save(); c.translate(x, y); c.scale(k, k);
+      const g = c.createRadialGradient(0, 0, 6, 0, 0, 36); g.addColorStop(0, 'rgba(255,226,122,.5)'); g.addColorStop(1, 'rgba(255,226,122,0)'); c.fillStyle = g; c.fillRect(-36, -36, 72, 72);
+      rr(c, -w / 2, -h / 2, w, h, 8.5); c.fillStyle = 'rgba(12,30,60,.86)'; c.fill(); c.lineWidth = 2.2; c.strokeStyle = '#ffe27a'; c.stroke(); for (const d of [-12, 0, 12]) dot(c, lie ? d : 0, lie ? 0 : d, 4.4, ball(c, lie ? d : 0, lie ? 0 : d, 4.6, '#ffffff', '#ffeaa0', '#ffc94a')); c.restore(); }
+    drops(s);
+  },
+});
+}
+
+// the floor of the sea with a few weeds, and light that falls in from above
+const seabed = (c, t, l, r, y, col, line, weeds) => {
+  c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const x = 60 + i * 96 + 8 * Math.sin(t * .3 + i * 2), g = c.createLinearGradient(0, -20, 0, 150); g.addColorStop(0, 'rgba(190,230,255,' + (.11 + .05 * Math.sin(t * .6 + i * 1.7)) + ')'); g.addColorStop(1, 'rgba(190,230,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(x, -30); c.lineTo(x + 26, -30); c.lineTo(x - 14, 150); c.lineTo(x - 70, 150); c.fill(); } c.globalCompositeOperation = 'source-over';
+  for (const [x, h, k, a, b, d] of weeds) { const q = new Path2D(), sway = v => Math.sin(t * .9 + k * 1.3 + v * .035) * v * .1; q.moveTo(x - 4.5, y + 7); for (let v = 0; v <= h; v += 6) q.lineTo(x - 4.5 * (1 - v / h) + sway(v) + 2.4 * Math.sin(v * .32), y + 7 - v); for (let v = h; v >= 0; v -= 6) q.lineTo(x + 5 * (1 - v / h) + sway(v) + 2.4 * Math.sin(v * .32), y + 7 - v); put(c, q, shade(c, x - 6, 0, x + 6, 0, a, b), d, 2); }
+  const ground = new Path2D(); ground.moveTo(l - 4, 190); for (let x = l - 4; x <= r + 4; x += 6) ground.lineTo(x, y + 3 * Math.sin(x * .021 + 1) + 1.4 * Math.sin(x * .06)); ground.lineTo(r + 4, 190); put(c, ground, shade(c, 0, y, 0, y + 32, ...col), line, 2.2);
+  for (let i = 0; i < 24; i++) dot(c, l + rnd(i) * (r - l), y + 9 + rnd(i + 9) * 17, .8 + rnd(i + 3) * .8, 'rgba(90,50,70,.4)');
+};
+const REEF = [[34, 62, 0, '#7be0b8', '#2f9c88', '#12483f'], [52, 40, 1, '#7be0b8', '#2f9c88', '#12483f'], [350, 44, 2, '#7be0b8', '#2f9c88', '#12483f'], [367, 68, 3, '#7be0b8', '#2f9c88', '#12483f']], SAND = ['#f3cfa8', '#d39c7c', '#a86d66'];
+const pearl = (c, x, y, r, a = 1) => { c.globalAlpha = a; c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = ball(c, x, y, r, '#ffffff', '#fdeef6', '#d9b9dc', '#a78cc4'); c.fill(); c.lineWidth = 1.8; c.strokeStyle = '#5b3f7c'; c.stroke(); dot(c, x - r * .36, y - r * .4, r * .22, '#fff'); c.globalAlpha = 1; };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);
