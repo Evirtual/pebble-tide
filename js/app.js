@@ -164,7 +164,7 @@ function drawMap(came) {   // came: where Nook has just arrived through the gate
   AREAS.forEach((a, n) => {
     if (a.world !== world) return;
     const lv = LEVELS.filter(l => l.area === n), got = lv.reduce((t, l) => t + (S.best[l.id]?.stars || 0), 0);
-    const z = el('zone', `${Ocean.life(n, !openAfter(n))}<h2>${a.name}</h2><p>${a.note}</p><p class="zst" aria-label="${got} of ${lv.length * 3} stars here"><img src="${Art.star(true)}" alt="">${got} / ${lv.length * 3}</p><div class="trail"></div>`), tr = z.querySelector('.trail'); z.dataset.z = n;
+    const z = el('zone', `${Ocean.life(n, !openAfter(n))}<h2>${a.name}</h2><p>${a.note}</p><p class="zst" aria-label="${got} of ${lv.length * 3} stars here"><img src="${Art.star(true)}" alt="">${got} / ${lv.length * 3}</p><div class="trail"></div>`), tr = z.querySelector('.trail'); z.dataset.z = n; z.style.setProperty('--own', 1 + n % 4 * .09);
     // the dots go from the first level of a place to its opponent, and leave room for the stars under a cleared level
     const room = LEVELS.filter(l => l.area === n).map((l, i) => S.best[l.id] ? `<rect x="${Ocean.NODES[n][i][0] - 10}" y="${Ocean.NODES[n][i][1] + (l.boss ? 56 : 35)}" width="20" height="31"/>` : '').join('');
     tr.innerHTML = `<svg class="way" viewBox="0 0 100 ${Ocean.TRAIL_H}" preserveAspectRatio="none" aria-hidden="true"><mask id="way${n}" maskUnits="userSpaceOnUse" x="-50" y="-100" width="200" height="1000"><path fill="#fff" d="M-50-100H150V900H-50Z"/>${room}</mask><path d="${Ocean.trail(n)}" mask="url(#way${n})" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" vector-effect="non-scaling-stroke"/></svg>`;
@@ -406,7 +406,7 @@ function build() {   // the ground: places, sand and the shore line; it stays pu
     if (LV().goal.bottle && E.shore(st, x) === i) d.classList.add('shore');
     at(d, i); b.append(d); cells[i] = { d, sand: null, over: null, sn: 0, on: 0, nn: 0 };
   });
-  pits.clear(); E.holes(LV()).forEach(i => { const h = el('pit', `<i><img src="${Art.hole()}" alt=""></i>`); at(h, i); b.append(h); pits.set(i, h.firstChild); });
+  pits.clear(); E.holes(LV()).forEach((i, k) => { const h = el('pit', `<i><img src="${Art.hole()}" alt="" style="--n:${[144, 176, 128, 160, 192][k % 5]};--q:${k * 29}"></i>`); at(h, i); b.append(h); pits.set(i, h.firstChild); });
   pads.clear(); E.pads(LV()).forEach(i => { const h = el('pad', `<i><img alt=""><img class="ship" src="${Art.shuttle()}" alt=""></i>`), [pad, ship] = h.querySelectorAll('img'); at(h, i); b.append(h); pads.set(i, { pad, ship, n: -1 }); });
   doors = (st.doors || []).map((d, n) => d.map(i => { const h = el('door', `<i><img src="${Art.door(n)}" alt=""></i>`); at(h, i); b.append(h); return h; }));
   mark = null; if (st.star) { mark = { ring: el('mark', `<i><img src="${Art.mark()}" alt=""></i>`), n: el('markn', '<b></b>'), at: -1, wait: -1 }; b.append(mark.ring, mark.n); ring(st.star); }
