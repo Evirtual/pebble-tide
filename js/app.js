@@ -171,33 +171,29 @@ function drawMap() {
     tr.innerHTML = `<svg class="way" viewBox="0 0 100 ${Ocean.TRAIL_H}" preserveAspectRatio="none" aria-hidden="true"><mask id="way${n}" maskUnits="userSpaceOnUse" x="-50" y="-100" width="200" height="1000"><path fill="#fff" d="M-50-100H150V${openAfter(n) ? 900 : Ocean.EDGE}H-50Z"/>${room}</mask><path d="${n ? Ocean.trail(n) : Ocean.trail(n).replace(/^M[^C]*C\S+ \S+ \S+ \S+ /, 'M')}" mask="url(#way${n})" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" vector-effect="non-scaling-stroke"/></svg>`;
     LEVELS.filter(l => l.area === n).forEach((l, i) => {
       const b = document.createElement('button'), best = S.best[l.id], ok = open(l.id), [x, y] = Ocean.NODES[n][i];
-      b.className = 'lvl' + (l.boss ? ' boss' : '') + (ok ? '' : ' lock') + (l.id === now && ok && !best ? ' now' : ''); b.dataset.id = l.id;
-      b.style.left = x + '%'; b.style.top = y - (l.boss ? 52 : 31) + 'px';
-      b.innerHTML = `<span class="stone"${l.boss && best ? ' data-mood="sleep"' : ''}>${l.boss ? Ocean.boss(n) : l.id}</span><span class="st">${best ? [1, 2, 3].map(q => `<img src="${Art.star(q <= best.stars)}" alt="">`).join('') : ''}</span>`;
-      b.setAttribute('aria-label', `${full(l)}${best ? `, ${plural(best.stars, 'star')}` : ok ? '' : ', not open yet'}`);
+      const way = l.boss && world && best && l === here.at(-1);   // the last one in space has become the way on
+      b.className = 'lvl' + (l.boss ? ' boss' : '') + (way ? ' hole' : '') + (ok ? '' : ' lock') + (l.id === now && ok && !best ? ' now' : ''); b.dataset.id = l.id;
+      b.style.left = x + '%'; b.style.top = way ? Ocean.HOLE + 'px' : y - (l.boss ? 52 : 31) + 'px';
+      b.innerHTML = `<span class="stone"${l.boss && best && !way ? ' data-mood="sleep"' : ''}>${way ? Ocean.hole() : l.boss ? Ocean.boss(n) : l.id}</span><span class="st">${best ? [1, 2, 3].map(q => `<img src="${Art.star(q <= best.stars)}" alt="">`).join('') : ''}</span>`;
+      b.setAttribute('aria-label', `${full(l)}${best ? `, ${plural(best.stars, 'star')}` : ok ? '' : ', not open yet'}${way ? '. The way to the next world. Nothing is behind it yet' : ''}`);
       b.onclick = () => { SND.tap(); ok ? askLevel(l.id) : lockedNote(l.id); };
+      if (way) { const e = el('life round', Ocean.art.bent); e.dataset.a = 'bent'; e.style.cssText = `left:50%;top:${Ocean.HOLE}px;width:600px`; tr.prepend(e); }
       tr.append(b);
       if (l.id === stand) { const d = el('', Ocean.own(Art.nook())); d.id = 'sub'; d.style.left = x + '%'; d.style.top = y + 'px'; tr.append(d); }
     });
     box.append(z); seen.observe(z); z.querySelectorAll('.life:not(.swim),.lvl').forEach(e => near.observe(e));
     if (n === area(here.at(-1).id)) {
       const p = document.createElement('p'), there = openAfter(n); p.className = 'mapend';
-      p.textContent = !there ? (world ? 'The last guardian of space.' : 'The last guardian of the sea.') : !world ? 'The gate is open. Tap it to go through.' : LEVELS.every(l => S.best[l.id]) ? 'You have cleared every level.\nNothing is behind the gate yet.' : 'A gate to the next world.\nNothing is behind it yet.';
-      z.append(!there ? el('nogate') : world ? nextGate() : gateButton()); z.append(p);   // its room is there from the start, so that the map never changes its length
+      p.textContent = !there ? (world ? 'The last guardian of space.' : 'The last guardian of the sea.') : !world ? 'The gate is open. Tap it to go through.' : LEVELS.every(l => S.best[l.id]) ? 'You have cleared every level.\nThe next world is not here yet.' : 'The way to the next world.\nNothing is behind it yet.';
+      z.append(there && !world ? gateButton() : el('nogate')); z.append(p);   // its room is there from the start, so that the map never changes its length
     }
     if (world && a === AREAS.find(q => q.world === world)) z.prepend(gateButton());
   });
   // what moves is marked, so that holding it still restyles those few parts and not every shape on the map
   box.getAnimations({ subtree: true }).forEach(a => a.effect.target.classList.add('mv'));
 }
-// Where space ends there is a gate to the next world. It stays closed for now, and says why
-function nextGate() {
-  const b = document.createElement('button'); b.id = 'gate2'; b.innerHTML = Ocean.gate(false, true); b.setAttribute('aria-label', 'Gate to the next world, closed. Nothing is behind it yet');
-  b.onclick = () => { SND.tap(); card({ kick: 'The end of space', head: 'The gate is closed', scene: `<div class="who">${Ocean.gate(false, true)}</div>`, at: 7, note: 'It leads to the next world. Nothing is behind it yet.', yes: 'OK' }); };
-  return b;
-}
 function gateButton() {
-  const b = document.createElement('button'); b.id = 'gate'; b.className = 'open'; b.innerHTML = Ocean.gate(true);
+  const b = document.createElement('button'); b.id = 'gate'; b.className = 'open'; b.innerHTML = Ocean.gate();
   b.setAttribute('aria-label', world ? 'Gate back to the sea' : 'Gate to space');
   b.onclick = () => { SND.tap(); travel(); };
   return b;
@@ -242,7 +238,7 @@ function breakOpen(n) {
   const last = z === document.querySelector('.zone:last-child'), over = el(last ? 'life floor brk end' : 'life join cross brk'), list = Ocean.pieces(n, innerWidth), runs = [];
   const run = (e, frames, o) => runs.push(e.animate(frames, { fill: 'both', ...o }));
   list.forEach(q => { const e = el('', q.html); e.style.cssText = q.style; over.append(e); });
-  z.insertBefore(over, z.querySelector('[data-a="hill"],[data-a="knoll"],h2'));
+  z.insertBefore(over, z.querySelector('[data-a="hill"],h2'));
   list.forEach((q, i) => { const [x, y, turn, size] = q.to; run(over.children[i], [{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .45 }, { transform: `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) rotate(${turn.toFixed(0)}deg) scale(${size})`, opacity: 0 }], { duration: q.time, delay: 120 + q.wait, easing: 'cubic-bezier(.5,0,.8,.6)' }); });
   // the way draws on, dot by dot, where its own dots will be
   const path = z.querySelector('.way > path'), tr = z.querySelector('.trail'), hide = document.createElementNS('http://www.w3.org/2000/svg', 'path'), wide = tr.clientWidth / 100, dots = el('dots');
@@ -252,10 +248,26 @@ function breakOpen(n) {
   for (const [bx, by, cx, cy, ex, ey] of bends) { for (let i = 1; i <= 150; i++) { const u = i / 150, v = 1 - u, k = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u], x = k[0] * ax + k[1] * bx + k[2] * cx + k[3] * ex, y = k[0] * ay + k[1] * by + k[2] * cy + k[3] * ey;
     gone += Math.hypot((x - lx) * wide, y - ly); lx = x; ly = y; if (gone < due) continue; due += 14.1; if (y > Ocean.EDGE + 2) { const d = el(''); d.style.cssText = `left:${(x * wide).toFixed(1)}px;top:${y.toFixed(1)}px`; dots.append(d); } } ax = ex; ay = ey; }
   tr.append(dots); [...dots.children].forEach((d, i) => run(d, [{ opacity: 0, transform: 'scale(.2)' }, { opacity: .75, transform: 'none' }], { duration: 160, delay: 560 + i * 80 }));
-  // at the end of a world the gate comes up behind it
-  if (last) { run(z.querySelector('#gate,#gate2'), [{ opacity: 0, transform: 'translateY(26px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: 640, easing: 'ease-out' }); for (const e of z.querySelectorAll('.mapend,[data-a="hill"],[data-a="knoll"],[data-a="bent"]')) run(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 500 }); }
+  // at the end of the sea the gate comes up behind it
+  if (last && !world) run(z.querySelector('#gate'), [{ opacity: 0, transform: 'translateY(26px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: 640, easing: 'ease-out' });
+  if (last && world) yawn(z, tr, run);
+  if (last) for (const e of z.querySelectorAll('.mapend,[data-a="hill"],[data-a="bent"]')) run(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 700 });
   SND.open();
-  return Promise.all(runs.map(a => a.finished)).catch(() => {}).then(() => { runs.forEach(a => a.cancel()); over.remove(); dots.remove(); hide.remove(); });
+  return Promise.all(runs.map(a => a.finished)).catch(() => {}).then(() => { runs.forEach(a => a.cancel()); over.remove(); dots.remove(); z.querySelector('.ghost')?.remove(); hide.remove(); });
+}
+// Lord Gulp yawns, so wide that he becomes the way on. A copy of him as he was lies exactly over him as he is now; while both grow together the copy fades, and the
+// tunnel opens out of his mouth
+function yawn(z, tr, run) {
+  const b = z.querySelector('.hole'), body = b.firstChild, W = body.querySelector('svg').clientWidth, n = +z.dataset.z, i = Ocean.NODES[n].length - 1, up = Ocean.NODES[n][i][1] - Ocean.HOLE, small = 96 / W, o = { duration: 1250, delay: 150, easing: 'cubic-bezier(.5,0,.3,1)' };
+  const g = el('lvl boss ghost', `<span class="stone" data-mood="hurt">${Ocean.boss(n)}</span>`); g.style.cssText = `left:50%;top:${Ocean.NODES[n][i][1] - 52}px`; tr.append(g);
+  const was = { transform: `translateY(${up}px) scale(${small})` };
+  run(body, [was, { ...was, offset: .2 }, { transform: 'none' }], o);
+  run(g.firstChild, [{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: .2 }, { transform: `translateY(${-up}px) scale(${1 / small})`, opacity: 1 }], o);
+  run(g, [{ opacity: 1 }, { opacity: 1, offset: .3 }, { opacity: 0, offset: .62 }, { opacity: 0 }], { duration: 1250, delay: 150 });
+  run(body.querySelector('.deep'), [{ transform: `translateY(${W * .16}px) scale(.05)` }, { transform: `translateY(${W * .16}px) scale(.05)`, offset: .3 }, { transform: 'none', offset: .85 }, { transform: 'none' }], { duration: 1250, delay: 150, easing: 'ease-in-out' });
+  run(z.querySelector('[data-a="swirl"]').firstChild, [{ transform: `translateY(${up}px)` }, { transform: `translateY(${up}px)`, offset: .2 }, { transform: 'none' }], o);
+  run(b.lastChild, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 1100 });
+  const s = z.querySelector('#sub'); if (s) { const y = -112 - parseFloat(getComputedStyle(s).marginTop); run(s, [{ transform: `translateY(${y}px)` }, { transform: `translateY(${y}px)`, offset: .2 }, { transform: 'none' }], o); }
 }
 // Nook walks the last stretch of the trail to a level that has just opened
 function walk(id) {
@@ -289,8 +301,8 @@ function goMap(at) {
   if (b) $('map').scrollTop += b.getBoundingClientRect().top - $('map').getBoundingClientRect().top - $('map').clientHeight * .42;
   const n = won; won = -1; opening = null;
   if (n >= 0 && openAfter(n)) {
-    const e = document.querySelector(`.zone[data-z="${n}"] .lvl.boss`);
-    if (e && !calm()) $('map').scrollTop += e.getBoundingClientRect().top - $('map').getBoundingClientRect().top - Math.min(150, $('map').clientHeight * .18);   // the opponent high up, so that the ground below it is seen, and on most screens the next level too
+    const e = document.querySelector(`.zone[data-z="${n}"] .trail`);
+    if (e && !calm()) $('map').scrollTop += e.getBoundingClientRect().top + Ocean.NODES[n].at(-1)[1] - 52 - $('map').getBoundingClientRect().top - Math.min(150, $('map').clientHeight * .18);   // the opponent high up, so that the ground below it is seen, and on most screens the next level too
     const run = breakOpen(n); if (run) { const now = opening = { n, run }; run.then(() => { if (opening === now) opening = null; }); }
   }
   tint(); save();

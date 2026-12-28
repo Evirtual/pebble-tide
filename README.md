@@ -58,7 +58,7 @@ player, not a measurement of people.
 The four places of a theme are four stops of one journey, in an order the player understands at a glance. In the sea it is: from the
 beach at sunset it goes deeper and deeper, down to the reef at night. In space it is one trip, each stop further from home: the grey
 Moon with home still large in its sky, the icy Ringed Planet with small ships between its rings, the Giant Star, the brightest place, and
-the Black Hole, the darkest, who is himself the last guardian. Behind him stands a gate, as at the end of the sea: a gate leads into every new world, and it is not to be seen before the last guardian is beaten.
+the Black Hole, the darkest, who is himself the last guardian. The last guardian of a world opens the way to the next one, each in a way of its own: in the sea a stone gate rises, in space the Black Hole yawns until he is the way himself. Nothing hints at it before he is beaten.
 Every place ends in whole ground. Beating its guardian breaks it open, once, and the way goes on through the gap.
 
 - Settle the journey in one sentence before drawing anything. If the order needs explaining, it is not the right one yet.
@@ -91,7 +91,7 @@ These are computer players. The numbers compare battles with each other, they do
 ## Files
 
 - `js/engine.js`: the rules, no DOM; every move returns the steps to play back. `js/levels.js`: the levels as text maps
-- `js/art.js`: every picture, drawn as SVG in code. `js/ocean.js`: the places of the map, the trail, the guardians, the gate. `js/app.js`: map, board, motion, sounds, menu, saving
+- `js/art.js`: every picture, drawn as SVG in code. `js/ocean.js`: the places of the map, the trail, the guardians, the ways to the next world. `js/app.js`: map, board, motion, sounds, menu, saving
 - `tools/icons.html` draws the icons (`?save` with `npm run serve` running). `tools/tune.mjs` is the bot, `tools/battles.mjs` compares the battles
 - `privacy.html`: the privacy policy, linked from the menu and needed by Google Play
 - `app/`: the Android app, made from these same files (see `app/README.md`)

@@ -9,7 +9,7 @@ Match shells and sea stars, beat the guardians, and ride the tide into space.
 **Full description** (4,000 at most)
 Slide shells, sea stars and fish into lines of three or more and let the tide do the rest.
 
-Pebble Tide is a match-3 puzzle that starts in a tide pool at sunset and ends among the stars. Travel from place to place, meet a guardian with a temper at the end of every place, and find out what is behind the last gate.
+Pebble Tide is a match-3 puzzle that starts in a tide pool at sunset and ends among the stars. Travel from place to place, meet a guardian with a temper at the end of every place, and go through the gate that leads into space.
 
 WHAT YOU DO
 - Match four or five to make tides, bubbles and black pearls, then swap two of them for something bigger.

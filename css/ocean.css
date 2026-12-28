@@ -122,13 +122,19 @@
 .nogate{width:190px;aspect-ratio:160/140;margin:0 auto}
 /* the pieces of the ground that breaks open, and the dots of the way that come with it: there for a second, then gone */
 .brk{aspect-ratio:400/420;pointer-events:none}.brk.end{width:412px;left:50%;top:100%;aspect-ratio:412/296}.brk>div{position:absolute}.brk svg{display:block;width:100%}.dots{position:absolute;inset:0;pointer-events:none}.dots>div{position:absolute;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fff;opacity:0}
-#gate,#gate2{position:relative;z-index:2;display:block;width:190px;margin:0 auto}#gate svg,#gate2 svg{display:block;width:100%;overflow:visible}#gate.open svg+svg,#gate.open i+svg{position:absolute;left:0;top:0}#gate.open i{position:absolute;left:41.9%;top:46.4%;width:16.2%;aspect-ratio:1;border-radius:50%;background:#fff;animation-timing-function:steps(78)}
+#gate{position:relative;z-index:2;display:block;width:190px;margin:0 auto}#gate svg{display:block;width:100%;overflow:visible}#gate.open svg+svg,#gate.open i+svg{position:absolute;left:0;top:0}#gate.open i{position:absolute;left:41.9%;top:46.4%;width:16.2%;aspect-ratio:1;border-radius:50%;background:#fff;animation-timing-function:steps(78)}
 /* the light around the open gate is a still picture behind it. As a filter it was worked out anew for every frame of the swirl, a third of all the graphics work on a phone */
 #gate.open::before{content:"";position:absolute;z-index:-1;inset:-32% -24% -26%;background:radial-gradient(closest-side at 50% 52%,#a877eec8 48%,#a877ee86 57%,#a877ee48 67%,#a877ee20 78%,#a877ee0a 89%,#a877ee00)}
-/* the gate at the top of space stands on a rock that floats with it; the other two stand on a hill (ART.hill) */
+/* the gate at the top of space stands on a rock that floats with it; the one in the sea stands on a hill (ART.hill) */
 .zone>#gate:first-child::after{content:"";position:absolute;z-index:-1;left:-3%;top:90%;width:106%;height:25px;clip-path:polygon(5% 0,95% 0,100% 20%,86% 58%,66% 72%,52% 100%,38% 74%,15% 60%,0 22%);background:linear-gradient(#7084ab,#39436f)}
 .zone>#gate:first-child{width:112px;margin:0 auto 20px}
 .whirl{transform-origin:50% 55.7%;animation:whirl 7s steps(210) infinite}@keyframes whirl{to{transform:rotate(360deg)}}
+/* Lord Gulp as the way on: --w is as wide as his ring. The button is as large as his glowing edge, and his stars are under it */
+.lvl.boss.hole{--w:min(350px,96vw);width:calc(var(--w)*.7);height:auto;margin:calc(var(--w)*-.35) 0 0 calc(var(--w)*-.35)}.lvl.boss.hole .stone{width:calc(var(--w)*.7);height:calc(var(--w)*.7);border-radius:50%;background:none;box-shadow:none}
+.lvl.boss.hole .stone>svg{position:absolute;left:50%;top:50%;width:var(--w);height:auto;margin:calc(var(--w)*-.414) 0 0 calc(var(--w)*-.5);overflow:visible;pointer-events:none}
+.deep{position:absolute;left:50%;top:50%;width:calc(var(--w)*.505);height:calc(var(--w)*.505);margin:calc(var(--w)*-.2525);border-radius:50%;overflow:hidden}.lvl.boss.hole .deep svg{position:absolute;left:0;top:0;width:100%;height:100%}.deep .whirl{transform-origin:50% 50%;animation-duration:16s;animation-timing-function:steps(400)}
+.ghost{pointer-events:none}.life.round{transform:translate(-50%,-50%)}
+.lvl.hole+#sub{margin-top:calc(110px - min(350px,96vw)*.35 - 60px)}
 #warp{position:fixed;inset:0;z-index:25;overflow:hidden;background:#1a0b4e}/* the swirl is only as large as it must be to fill the screen while it turns: 142 of the long side, 112 on a long narrow screen */
 #warp i{--w:142vmax;position:absolute;left:50%;top:50%;width:var(--w);height:var(--w);margin:calc(var(--w)/-2);background:radial-gradient(circle,#fff 0 4.24vmax,#c78bff 12.73vmax,transparent 59.4vmax),repeating-conic-gradient(#7a4df0 0 9deg,#1a0b4e 22deg 36deg,#7a4df0 45deg);-webkit-mask:linear-gradient(transparent calc(50% - 36vmax),#000 calc(50% - 8vmax));mask:linear-gradient(transparent calc(50% - 36vmax),#000 calc(50% - 8vmax));animation:whirl0 1.6s linear infinite}@media (max-aspect-ratio:1/2),(min-aspect-ratio:2/1){#warp i{--w:112vmax}}@keyframes whirl0{to{transform:rotate(360deg)}}
 #sky{position:absolute;inset:0;overflow:hidden}#sky svg{position:absolute;inset:0;width:100%;height:100%}#sky svg:first-child{height:60%;opacity:.7;overflow:visible}
@@ -158,7 +164,7 @@
 /* Android's navigation bar below the page has one fixed colour (--nav), so the map sinks into it instead of stopping at its edge */
 #map::after{content:"";position:sticky;z-index:4;bottom:0;display:block;height:124px;margin-top:-124px;pointer-events:none;--foot:var(--nav);transition:--foot .5s;background:linear-gradient(transparent,color-mix(in srgb,var(--foot) 12%,transparent) 25%,color-mix(in srgb,var(--foot) 42%,transparent) 50%,color-mix(in srgb,var(--foot) 80%,transparent) 75%,var(--foot) 96%)}
 #mapIn{padding-bottom:max(84px,calc(48px + var(--safe-bottom)))}   /* the floor of the map stands clear of the phone's buttons */
-:is([data-z="3"],[data-z="7"]) .mapend{padding:18px 34px 190px}[data-z="7"] .mapend{white-space:pre-line}   /* in open water under the gate: the floor, pinned to the bottom, stays clear below it */
+:is([data-z="3"],[data-z="7"]) .mapend{padding:18px 34px 190px}[data-z="7"] .mapend{white-space:pre-line;box-sizing:border-box;min-height:calc(208px + 2lh)}@media (max-width:305px){[data-z="3"] .mapend{box-sizing:border-box;min-height:calc(208px + 2lh)}}   /* under the way on: the floor, pinned to the bottom, stays clear below it */
 /* Space has no sea colour in it: popups end in its violet, and the bottom of the map in the dark of the stop you are at. Only installed from
    the browser on a phone Android keeps its strip under the page in the one colour of the manifest, so there everything still sinks into that */
 @property --foot{syntax:"<color>";inherits:false;initial-value:#0000}
