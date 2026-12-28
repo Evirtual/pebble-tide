@@ -116,5 +116,26 @@ root.Stages = {
     fell: 'What falls into line by itself brings points. Your own lines bring warmth.',
     rule: ['Warm Station', 'Every piece you clear with your own line warms the station, dome by dome. Every gem you clear brings frost back.'],
   },
+  sail: {
+    aim: 'Sail through the gate', foe: 'The sun pulls you back', won: 'Through the gate!',
+    open: q => ({ n: q.n }), signs: ['', 'Pulls in'], now: 'It pulls!', soon: s => s.wait,
+    lost: n => n <= 14 ? 'The gate was very close' : n <= 33 ? 'More than half of the way is done' : 'The gate was still far away',
+    told: (s, q, K) => `The boat has sailed ${Math.round(s.at / q.n * 100)}% of the way to the gate`,
+    act: ev => ['gust', 'gust', ev.hot],
+    say: (did, s, q, K) => s.at >= q.n - 10 && s.at < q.n ? 'The gate is close!' : did[0].hot ? 'Full sail!' : `The sail shows ${K[s.seq[s.turn]].many}. They push three times as hard.`,
+    back: (ev, s) => ['pull', 'flare', ev.by ? 'The sun pulls the boat back. Now the sail shows another piece.' : 'The sail shows another piece now.', 1350],
+    fell: 'What falls into line by itself brings points. Your own lines fill the sail.',
+    rule: ['Sun Sail', 'Every piece of your own line pushes the boat on. The piece on the sail pushes three times as hard. Every second move the sun pulls the boat back, and the sail shows another piece.'],
+  },
+  tanks: {
+    aim: 'Fill both tanks', foe: 'The fuller tank can shut', won: 'Full tanks and lift-off!',
+    open: q => ({ n: q.n, tip: q.tip }),
+    lost: n => n <= 3 ? 'The tanks were almost full' : 'The tanks were not full yet',
+    told: (s, q) => `The left tank is ${Math.round(s.l / q.n * 100)}% full, the right one ${Math.round(s.r / q.n * 100)}%`,
+    act: ev => ['load', ev.ok ? 'fuel' : 'spill'],
+    say: (did, s, q) => did.some(e => !e.ok) ? `The ${s.l > s.r ? 'left' : 'right'} tank is shut. Fill the ${s.l > s.r ? 'right' : 'left'} one first.` : s.l + s.r === q.n * 2 - 1 ? 'One last drop!' : s.l === q.n ? 'The left is full. Now the right.' : s.r === q.n ? 'The right is full. Now the left.' : '',
+    none: (s, q) => s.l >= q.n ? 'The left is full. Clear pieces on the right.' : 'The right is full. Clear pieces on the left.',
+    rule: ['Two Tanks', 'Pieces cleared on the left half of the board fill the left tank, those on the right half the right one. Watch the needle: past the red mark the fuller tank shuts until the other one has caught up.'],
+  },
 };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

@@ -53,6 +53,15 @@ const Side = {
     have: (s, q) => s.at * 5 + s.has.length, need: q => q.n * 5, shown: ['at', 'has'], some: () => ({ at: 1, has: [0, 3] }), near: q => ({ at: q.n - 1, has: [0, 1, 2, 3] }),
     mend(s, q) { const at = whole(s?.at, 0, q.n - 1, 0), has = Array.isArray(s?.has) ? [...new Set(s.has)].filter(k => q.kinds.includes(k)) : []; return { at, has: has.length < q.kinds.length ? has : [] }; },
   },
+  // Sun Sail: every piece of your own line fills the sail and pushes the boat on, the piece on the sail three times as hard. Every few moves the sun pulls
+  // the boat back, and then another piece is on the sail
+  sail: {
+    start(q, dice) { const seq = []; while (seq.length < 12) { const l = q.kinds.filter(k => k !== seq.at(-1) && (seq.length < 11 || k !== seq[0])); seq.push(l[dice(l.length)]); } return { at: 0, wait: q.every, turn: 0, seq }; },
+    line(s, q, c) { if (!c.own) return []; const hot = c.n[s.seq[s.turn]] || 0, by = Math.min(q.n - s.at, c.all + hot * 2); if (by <= 0) return []; s.at += by; return [{ by, at: s.at, hot }]; },
+    after(s, q) { if (--s.wait > 0) return; s.wait = q.every; const by = Math.min(s.at, q.back); s.at -= by; s.turn = (s.turn + 1) % s.seq.length; return { by, at: s.at, turn: s.turn }; },
+    have: s => s.at, need: q => q.n, shown: ['at', 'turn', 'seq'], some: q => ({ at: q.n >> 1, wait: 1 }), near: q => ({ at: q.n - 1, wait: q.every }),
+    mend: (s, q) => ({ at: whole(s?.at, 0, q.n - 1, 0), wait: whole(s?.wait, 1, q.every, q.every), turn: whole(s?.turn, 0, 11, 0), seq: Array.isArray(s?.seq) && s.seq.length === 12 && s.seq.every(k => q.kinds.includes(k)) ? s.seq : null }),
+  },
   // Runway Lights: two lights wait at the same time, each for another piece. Which one comes first is up to the player
   runway: {
     start(q, dice) { const seq = []; while (seq.length < q.n * 2) { const l = q.kinds.filter(k => k !== seq.at(-1) && (seq.length < q.n * 2 - 1 || k !== seq[0])); seq.push(l[dice(l.length)]); } const s = { at: 0, lit: Array(q.n).fill(0), want: [], next: 0, seq }; Side.runway.fill(s, q); return s; },

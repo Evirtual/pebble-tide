@@ -154,9 +154,9 @@ const LEVELS = [
   { name: 'Crossed Wires', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { door: 3, rock: 1 }, stars: [7750, 11750],
     tip: 'Two pairs of doors. Each leads only to the one that looks the same.',
     map: ['#......#', '.D....E.', '........', '.r.rr.r.', '........', '.E....D.', '#......#'] },
-  { name: 'Revolving Doors', kinds: [0, 1, 2, 3, 4], moves: 15, goal: { door: 3, k: { 4: 28 } }, stars: [8750, 11750],
-    tip: 'The whirl carries pieces past the doors.',
-    map: ['##...##', '.......', '.D...E.', '...o...', '.E...D.', '.......', '##...##'] },
+  { name: 'Two Tanks', kinds: [0, 1, 2, 3, 4], moves: 11, goal: {}, medium: 1, side: { rule: 'raft', scene: 'tanks', n: 12, tip: 2 }, stars: [6000, 8750],
+    tip: 'Clear pieces on the left to fill the left tank, on the right to fill the right.',
+    map: ['........', '........', '........', '........', '........', '#..##..#'] },
 
   // fall: a star comes down every so many moves
   { name: 'First Wish', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { nova: 7 }, stars: [10500, 13250], fall: 3,
@@ -197,6 +197,9 @@ const MINIS = [
   { id: 206, area: 5, name: 'Runway Lights', kinds: [0, 1, 2, 3, 4], moves: 10, goal: {}, side: { rule: 'runway', scene: 'runway', n: 8, kinds: [0, 1, 2, 3, 4] }, stars: [4250, 7500],
     tip: 'Clear the piece over one of the two lights to switch it on.',
     map: ['##....##', '........', '........', '........', '........', '........'] },
+  { id: 207, area: 6, name: 'Sun Sail', kinds: [0, 1, 2, 3, 4], moves: 12, goal: {}, side: { rule: 'sail', scene: 'sail', n: 66, every: 2, back: 10, kinds: [0, 1, 2, 3, 4] }, stars: [5750, 8500],
+    tip: 'The piece on the sail pushes three times as hard.',
+    map: ['##....##', '........', '........', '........', '........', '##....##'] },
 ];
 MINIS.forEach(l => { l.mini = 1; LEVELS.splice(LEVELS.findIndex(q => q.id === l.area * 5 + 5), 0, l); });
 // The number a player sees is the stone's place on the way, all stones counted. The ids stay as they were, because the saves know the levels by them

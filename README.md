@@ -126,6 +126,9 @@ picture moves for what). A new one needs an entry in each and a level with `side
 - Turtle Trail (20): 48 strokes, 14 moves. Every piece is one stroke, every snail takes two back.
 - Big Telescope (205): 3 lenses, 14 moves, by the rule of the Pearl Clam. Moon Buggy (25): 13 parts of the way, 12 moves, by the rule of the Stone Steps.
 - Runway Lights (206): 8 lights, 10 moves. Two lights wait at the same time, each for its own piece; the player chooses which comes first. Warm Station (30): 48 of warmth, 14 moves, by the rule of the Turtle Trail with gems for snails.
+- Sun Sail (207): 66 steps to the gate, 12 moves. Every piece of the player's own line is one step, the piece on the sail three. Every second move the sun
+  takes ten back and shows another piece.
+- Two Tanks (35): 12 on each side, 11 moves, by the rule of Load the Raft.
 
 | | careful | casual | random | biggest line |
 | --- | --- | --- | --- | --- |
@@ -139,6 +142,8 @@ picture moves for what). A new one needs an entry in each and a level with `side
 | Moon Buggy | 100% | 86% | 1% | 5% |
 | Runway Lights | 98% | 87% | 7% | 41% |
 | Warm Station | 95% | 82% | 14% | 67% |
+| Sun Sail | 90% | 77% | 8% | 76% |
+| Two Tanks | 92% | 83% | 14% | 64% |
 
 `moves` and the numbers of `tug`, `build` and `side` are the ones to change; the stars follow from the scores.
 

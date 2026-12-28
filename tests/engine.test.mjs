@@ -377,3 +377,11 @@ test('the runway: two lights wait at the same time for different pieces, and eit
     for (let n = 0; n < q.n; n++) { const [a, b] = s.want; assert.ok(!b || a[1] !== b[1] && a[0] < b[0], 'two pieces, two lights'); assert.equal(s.want.length, Math.min(2, q.n - n)); assert.ok(s.want.every(w => !s.lit[w[0]])); const w = b && g % 2 ? b : a, none = q.kinds.find(k => !s.want.some(v => v[1] === k)); assert.deepEqual(R.line(s, q, c(none)), []); assert.deepEqual(R.line(s, q, c(w[1], { own: false })), [], 'what falls lights none'); const out = R.line(s, q, c(w[1])); assert.equal(out.length, 1); assert.equal(out[0].lamp, w[0]); assert.equal(s.lit[w[0]], 1); if (b && w === b) assert.ok(s.want.some(v => v[0] === a[0] && v[1] === a[1]), 'the other one goes on waiting'); const back = R.mend(JSON.parse(JSON.stringify(s)), q); if (s.at < q.n) assert.deepEqual(back, s, 'a saved game comes back as it was'); } assert.equal(R.have(s), q.n); assert.deepEqual(s.want, []); }
   const s = R.start(q, () => 0), [a, b] = s.want; assert.equal(R.line(s, q, { n: { [a[1]]: 3, [b[1]]: 3 }, all: 6, own: true }).length, 2, 'both at once');
 });
+test('the sail: the piece on the star pushes three times as hard, every second move it pulls back and shows another one', () => {
+  const q = { n: 40, every: 2, back: 10, kinds: [0, 1, 2, 3, 4] }, R = Side.sail, s = R.start(q, () => 0), c = o => ({ n: {}, all: 3, own: true, made: 0, big: 0, pair: false, gone: [], W: 8, ...o }), [a, b] = s.seq;
+  assert.ok(s.seq.every((k, i) => k !== s.seq[(i + 1) % s.seq.length]), 'never the same twice in a row, not even when it starts over');
+  assert.deepEqual(R.line(s, q, c({ n: { [b]: 3 } })), [{ by: 3, at: 3, hot: 0 }]); assert.deepEqual(R.line(s, q, c({ n: { [a]: 3 }, own: false })), [], 'what falls does not push');
+  assert.equal(R.after(s, q), undefined); assert.deepEqual(R.after(s, q), { by: 3, at: 0, turn: 1 }, 'not further back than the start');
+  assert.deepEqual(R.line(s, q, c({ n: { [b]: 4 }, all: 4 })), [{ by: 12, at: 12, hot: 4 }]); R.after(s, q); assert.deepEqual(R.after(s, q), { by: 10, at: 2, turn: 2 });
+  s.at = 38; assert.deepEqual(R.line(s, q, c({ n: { [s.seq[2]]: 5 }, all: 5 })), [{ by: 2, at: 40, hot: 5 }], 'not past the gate'); assert.deepEqual(R.line(s, q, c()), []);
+});

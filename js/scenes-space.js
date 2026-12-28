@@ -220,6 +220,108 @@ const FIRE = ['#ffd98a', '#f28a3c', '#a83a2c'];
 // a star close by: its edge is never still
 const sun = (c, x, y, r, t, near) => { if (!near) halo(c, x, y, r * 2, '255,190,90', .5); halo(c, x, y, r * 1.45, '255,226,140', .6); for (const [far, col, v] of [[.17, 'rgba(255,150,60,.5)', 1], [.09, 'rgba(255,206,96,.75)', -1.3]]) { const f = new Path2D(); for (let i = 0; i <= 90; i++) { const a = i / 90 * 6.2832, q = r * (1 + far * (.62 + .24 * Math.sin(a * 6 + t * v) + .2 * Math.sin(a * 9 - t * v * 1.4))); f.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } put(c, f, col); } const e = new Path2D(); e.arc(x, y, r, 0, 7); put(c, e, ball(c, x, y, r, '#fffbe0', '#ffd257', '#f58a2c'), '#8a3418', 2.6); c.save(); c.clip(e); for (let i = 0; i < 7; i++) { const a = rnd(i) * 6.28 + t * .05, q = r * (.25 + .6 * rnd(i + 5)); c.globalAlpha = .28; dot(c, x + Math.cos(a) * q, y + Math.sin(a) * q, r * (.1 + .12 * rnd(i + 9)), i % 2 ? '#fff6c8' : '#e8642a'); } c.globalAlpha = 1; c.restore(); };
 
+// ---------- Sun Sail: every line fills the sail and carries the boat on. Every second move the sun draws a deep breath and pulls it back ----------
+{
+const SX = 40, SY = 86, R = 37, tx = v => 131 + v * 158, GX = 352, MX = SX + 24, MY = SY + 15;
+// The sun: a cousin of Captain Flare without a hat. suck: its cheeks are hollow; tired: 0 to 1, how much it has given up
+function face(c, t, suck, tired) {
+  const asleep = tired > .97;
+  const x = SX, y = SY, look = 1.6, shut = tired > .97 ? 1 : cl(.18 + tired * .62 + ((t * .31) % 1 > .97 ? 1 : 0)) * (1 - suck);
+  if (suck > .02) { c.globalAlpha = .5 * suck; for (const [a, b, q] of [[-15, 12, .5], [28, 4, -.35]]) { c.beginPath(); c.ellipse(x + a, y + b, 4.8, 10.5, q, 0, 7); c.fillStyle = '#c4481e'; c.fill(); } c.globalAlpha = 1; } else for (const a of [-15, 31]) { c.globalAlpha = .45; dot(c, x + a, y + 10, 5.2, '#ff7a4c'); c.globalAlpha = 1; }
+  for (const [a, r] of [[-3, 8.6], [19, 7.8]]) { const ex = x + a, ey = y - 6; dot(c, ex, ey, r, '#fff', '#8a3418', 2.1); dot(c, ex + look + suck, ey + mix(1, 2.4, suck), r * .5, '#3a140c'); dot(c, ex + look - 1.4 + suck, ey - 1, r * .18, '#fff'); if (asleep) { dot(c, ex, ey, r + 1, '#ffc04c'); put(c, `M${ex - r} ${ey}Q${ex} ${ey + r * .9} ${ex + r} ${ey}`, null, '#8a3418', 3); } else if (shut > .02) { c.save(); c.beginPath(); c.arc(ex, ey, r, 0, 7); c.clip(); c.fillStyle = '#ffb347'; c.fillRect(ex - r, ey - r, r * 2, r * 2 * shut); put(c, `M${ex - r} ${ey - r + r * 2 * shut}H${ex + r}`, null, '#8a3418', 2); c.restore(); dot(c, ex, ey, r, null, '#8a3418', 2.1); } }
+  const b = mix(3.4, -3.6, tired); put(c, `M${x - 12} ${y - 19 - b * .2}Q${x - 5} ${y - 21} ${x + 4} ${y - 17 + b}M${x + 13} ${y - 16 + b}Q${x + 20} ${y - 20} ${x + 27} ${y - 18 - b * .2}`, null, '#8a3418', 3.4);
+  if (suck > .1) { dot(c, MX - 8, MY + 1, 3.4 + 2.4 * suck, '#5e140a', '#8a3418', 2.2); put(c, `M${MX - 17} ${MY - 3}Q${MX - 14.5} ${MY + 1} ${MX - 17} ${MY + 5}M${MX + 1} ${MY - 3}Q${MX - 1.5} ${MY + 1} ${MX + 1} ${MY + 5}`, null, '#8a3418', 1.9); }
+  else if (tired > .55) { c.beginPath(); c.ellipse(MX - 9, MY + 2, 5.6, mix(3, 5.4, .5 + .5 * Math.sin(t * 1.3)), 0, 0, 7); c.fillStyle = '#5e140a'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#8a3418'; c.stroke(); } else put(c, `M${MX - 18} ${MY - 1}Q${MX - 8} ${MY + 6} ${MX + 1} ${MY - 4}`, null, '#8a3418', 2.8);
+  if (tired > .97) for (let i = 0; i < 3; i++) { const u = (t * .33 + i / 3) % 1; c.save(); c.globalAlpha = Math.sin(u * Math.PI); c.translate(x + 30 + u * 20, y - 34 - u * 24); c.scale(.6 + u * .7, .6 + u * .7); put(c, 'M-5 -5H5L-5 5H5', null, INK, 5.4); put(c, 'M-5 -5H5L-5 5H5', null, '#fff6d8', 2.4); c.restore(); }
+}
+function boat(c, x, y, t, full, k = 1, im, flip = 1, pulse = 0) {   // full: 1 a round sail, 0 a slack one, -1 drawn back
+  c.save(); c.translate(x, y); c.scale(k, k); c.rotate(.04 * Math.sin(t * 1.1) - (full < 0 ? full * .1 : 0)); const b = 21 * full + 1.4 * Math.sin(t * 2.1);
+  put(c, 'M-1 24V-53', null, INK, 6); put(c, 'M-1 24V-52', null, '#c98a52', 2.8); const f = Math.sin(t * 5) * 1.6; put(c, `M0 -53Q${full < 0 ? 9 : -9} ${-55 + f} ${full < 0 ? 19 : -19} ${-50 + f}Q${full < 0 ? 9 : -9} ${-47 - f} 0 -44Z`, '#ff8f74', INK, 1.7);
+  put(c, 'M-24 10L-30 24M27 10L31 24', null, INK, 1.8);
+  const d = new Path2D(`M-21 -43Q3 -48 24 -43Q${27 + b} -17 28 11Q3 6 -25 11Q${-24 + b} -17 -21 -43Z`); put(c, d, shade(c, -22, -40, 34, 14, '#fffdf2', '#ffe9b4', '#f0b060')); c.save(); c.clip(d); for (const q of [-19, 0, 19]) put(c, `M${q - 1} -48Q${q + b * .9} -17 ${q * 1.15} 14`, null, 'rgba(214,110,50,.2)', 2); put(c, `M-17 -39Q${-19 + b * .85} -17 -20 6`, null, 'rgba(255,255,255,.9)', 2.6); c.restore(); put(c, d, null, INK, 2.5);
+  for (const [a, w, q] of [[-43, 24, 0], [11, 28, 1]]) { put(c, `M${-w} ${a}H${w + 3}`, null, INK, 5.6); put(c, `M${-w} ${a}H${w + 3}`, null, '#d99a5e', 2.6); }
+  // the piece on the sail
+  if (im) { c.save(); c.translate(2 + b * .62, -16.5); c.scale((1 + .2 * pulse) * Math.max(.05, flip), 1 + .2 * pulse); if (pulse) halo(c, 0, 0, 30, '255,214,90', .8 * pulse); dot(c, 0, 0, 16.6, 'rgba(94,44,96,.9)', GOLD, 2.4); image(c, im, 0, 0, 14); c.restore(); }
+  put(c, 'M-37 22H36Q41 22 39 27Q29 45 0 45Q-27 45 -37 22Z', shade(c, 0, 22, 0, 45, '#ffffff', '#cfd6f2', '#7078ac'), INK, 2.5); put(c, 'M-34 28.500H37', null, '#e8543e', 4); put(c, 'M-27 25H-6', null, 'rgba(255,255,255,.95)', 2); for (const q of [-14, 1, 16]) dot(c, q, 36, 3.3, '#ffe27a', INK, 1.6); put(c, 'M-37 22L-45 13L-33 22', '#e8543e', INK, 2); c.restore();
+}
+const gate = (c, x, y, on, t, front) => { const n = 12; if (!front && on > .02) halo(c, x, y, 58, '140,255,226', .5 * on); const a0 = front ? -Math.PI / 2 : Math.PI / 2; for (const [w, col] of [[14, INK], [9.5, '#8d95c6'], [3, 'rgba(255,255,255,.6)']]) { c.beginPath(); c.ellipse(x - (w === 3 ? 2 : 0), y, 16, 41, 0, a0, a0 + Math.PI); c.lineWidth = w; c.strokeStyle = col; c.stroke(); } for (let i = 0; i < n; i++) { const a = (i + .5) / n * 6.2832; if ((Math.cos(a) > 0) !== front) continue; dot(c, x + Math.cos(a) * 16, y + Math.sin(a) * 41, 3.1, on > .3 || (t * 1.5 + i * .5) % 6 < 1 ? '#8fffe0' : '#3f5a7c', INK, 1.3); } };
+Scenes.add('sail', {
+  box: [398, 168, 0],
+  start: o => ({ n: o.n, pics: o.pics, seq: [], turn: 0, was: 0, flip: 1, hot: 0, at: 0, x: 0, pull: 0, gust: 0, full: .2, drops: [], done: false, go: 0, open: 0, tired: 0, call: 0 }),
+  set(s, d) { s.seq = [...d.seq]; s.turn = s.was = d.turn; s.flip = 1; s.hot = 0; s.at = d.at; s.x = d.at / s.n; s.pull = s.gust = 0; s.full = .2; s.drops = []; s.done = d.at >= s.n; s.go = s.open = +s.done; s.tired = s.done ? 1 : sm(.5, 1, s.x) * .6; },
+  spot: s => [tx(s.x) + 4, SY - 15],
+  act: {
+    gust(s, e) { s.at = e.at; s.done = e.at >= s.n; s.gust = 1; s.hot = e.hot ? 1 : 0; const x = tx(s.x) + 4; for (let i = 0, n = e.hot ? 20 : 9; i < n; i++) s.drops.push({ x: x + (rnd(i + s.t) - .5) * 30, y: SY - 15 + (rnd(i * 3 + s.t) - .5) * 40, vx: -26 - 40 * rnd(i + 8), vy: (rnd(i + 5) - .5) * 40, r: 1.2 + 1.7 * rnd(i + 2), c: i % 2 ? '#fff6d0' : GOLD, l: .9 }); return 420; },
+    pull(s, e) { s.at = e.at; s.pull = 1; s.was = s.turn; s.turn = e.turn; s.flip = 0; return 700; }, call(s) { s.call = 1; return 600; },
+  },
+  won(s) { s.done = true; },
+  icon(c, done) { if (done === 'foe') { c.save(); c.translate(50, 50); c.scale(.98, .98); c.translate(-SX, -SY); sun(c, SX, SY, 36, .4, true); face(c, .4, 0, 0); c.restore(); return; } c.save(); c.translate(50, 54); c.scale(.94, .94); boat(c, 0, 0, .3, done ? .8 : .1); c.restore(); if (done) for (const [x, y] of [[88, 20], [13, 32]]) put(c, star5(x, y, 9), GOLD, INK, 2.2); },
+  step(s, dt) {
+    s.t += dt; float(s, dt, 190); const was = s.x, to = s.at / s.n; if (!(s.gust > .82 || s.pull > .74)) s.x = near(s.x, to, dt, s.pull ? 3.4 : 2.8); s.open = near(s.open, +(s.done && s.x > .955), dt, 7); s.gust = Math.max(0, s.gust - dt / 1.2); s.pull = Math.max(0, s.pull - dt / 1.35); s.full = near(s.full, s.pull > .2 ? -.85 : s.done || s.gust > .12 ? 1 : .2, dt, s.pull ? 7 : 5); s.call = Math.max(0, s.call - dt / .7); s.hot = Math.max(0, s.hot - dt / 1.1); if (s.flip < 1 && s.pull < .3) s.flip = Math.min(1, s.flip + dt / .5); s.tired = near(s.tired, s.done ? 1 : sm(.5, 1, s.x) * .6, dt, 1.8);
+    if (s.done && s.x > .985 && s.go < 1) { const g = s.go; s.go = Math.min(1, s.go + dt / 1.5); if (g < .35 && s.go >= .35) for (let i = 0; i < 16; i++) s.drops.push({ x: GX, y: SY, vx: Math.cos(i * .393) * 60, vy: Math.sin(i * .393) * 74, r: 1.8, c: i % 2 ? '#c8fff2' : '#ffe27a', l: .9 }); }
+    return Math.abs(was - s.x) > .0004 || s.gust || s.pull || s.drops.length || s.call || s.hot || s.flip < 1 || s.done && s.go < 1;
+  },
+  draw(s, c, { l, r, sky }) {
+    const t = s.t, f = s.go * s.go * (3 - 2 * s.go), x = tx(s.x) + f * 66, y = SY + 3 * Math.sin(t * 1.2), k = mix(.98, .6, f), p = 1 - s.pull, suck = s.pull ? sm(0, .16, p) * (1 - sm(.8, 1, p)) : 0;
+    for (let i = 0; i < 26; i++) { c.globalAlpha = .3 + .5 * (.5 + .5 * Math.sin(t * (.7 + rnd(i + 9)) + i * 2)); dot(c, l + rnd(i) * (r - l), 4 + rnd(i + 30) * 156, .7 + rnd(i + 5) * .9, '#fff3d8'); } c.globalAlpha = 1;
+    c.save(); c.translate(SX, SY); const z = 1 + .05 * suck * Math.sin(p * 40) * .3 - .05 * suck; c.scale(z, 2 - z); c.translate(-SX, -SY); sun(c, SX, SY, R, t); face(c, t, suck, s.tired); c.restore();
+    for (let q = 0; q < 14; q++) { const a = GX - 28 - q * 15; if (a < x + 52) break; c.globalAlpha = .5; dot(c, a, SY + 2 * Math.sin(t * 1.6 + q), 1.9, '#ffe9b8'); } c.globalAlpha = 1; gate(c, GX, SY, s.open, t, false);
+    // bows of light run from the boat into its mouth, narrower and narrower
+    const bows = front => { if (suck < .02) return; const far = x - MX + 30; for (let i = 0; i < 7; i++) { const u = (p * 2.6 + i / 7) % 1, d = mix(far, 6, u), a = mix(.3, .62, u) * Math.min(1, 34 / Math.max(20, d * .3)); if ((d > far - 34) !== front) continue; c.lineCap = 'round'; c.globalAlpha = suck * Math.sin(Math.min(1, u * 1.15) * Math.PI) * .95; for (const [w, col] of [[7, 'rgba(255,150,60,.45)'], [3, '#fff0b0']]) { c.beginPath(); c.arc(MX - 6, MY, d, -a - .12, a - .12); c.lineWidth = w; c.strokeStyle = col; c.stroke(); } } c.globalAlpha = 1; };
+    bows(false); const u = s.flip, im = s.pics[s.seq[u < .5 ? s.was : s.turn]], tilt = suck ? Math.sin(t * 38) * .8 * suck : 0; boat(c, x + tilt + (s.call ? 2 * Math.sin(s.call * 25) * s.call : 0), y, t, s.full, k, im, u < .5 ? 1 - u * 2 : out((u - .5) * 2), Math.max(Math.sin(Math.min(1, s.hot * 1.5) * Math.PI), .6 * s.call * Math.abs(Math.sin(s.call * 9)))); bows(true); gate(c, GX, SY, s.open, t, true); drops(s);
+  },
+});
+}
+
+// ---------- Two Tanks: the left of the board fills the left tank, the right the right one. A tank that is too far ahead spills over ----------
+{
+const CX = 199, PAD = 133, TW = 50, TH = 92, tk = sd => sd * 66, level = v => -9 - v * (TH - 19);
+function tank(c, sd, v, t, sway, shut) {   // shut: its valve is closed
+    // v: how full, 0 to 1; the foot of the pad is y = 0
+  const x = tk(sd), a = x - TW / 2; c.save(); rr(c, a, -TH - 4, TW, TH, 13); c.fillStyle = shade(c, a, 0, a + TW, 0, '#4d3a68', '#2e2450', '#1c1638'); c.fill(); c.save(); c.clip();
+  if (v > .004) { const y = level(v), q = new Path2D(); q.moveTo(a - 2, 4); for (let i = 0; i <= 10; i++) { const u = i / 10; q.lineTo(a + u * TW, y + (1.5 * Math.sin(u * 7 + t * 3 + sd) + (u - .5) * sway * 26)); } q.lineTo(a + TW + 2, 4); q.closePath(); put(c, q, shade(c, 0, y, 0, 0, '#ffe27a', '#ff9f3c', '#e0503c')); const e = new Path2D(); for (let i = 0; i <= 10; i++) { const u = i / 10; e.lineTo(a + u * TW, y + (1.5 * Math.sin(u * 7 + t * 3 + sd) + (u - .5) * sway * 26)); } put(c, e, null, '#fff8d8', 2.4); for (let i = 0; i < 5; i++) { const p = (t * (.22 + .1 * rnd(i)) + rnd(i + 4)) % 1, by = mix(-8, y + 6, p); if (by > y + 3) { c.globalAlpha = .55; dot(c, a + 9 + rnd(i + 8) * (TW - 18) + 2 * Math.sin(t * 3 + i), by, 1.4 + rnd(i) * 1.6, '#fff3c4'); } } c.globalAlpha = 1; }
+  c.restore(); c.lineWidth = 1.5; for (let i = 1; i < 12; i++) { const y = level(i / 12); c.strokeStyle = i % 3 ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.8)'; c.beginPath(); c.moveTo(a + (sd < 0 ? 4 : TW - 4), y); c.lineTo(a + (sd < 0 ? (i % 3 ? 9 : 14) : TW - (i % 3 ? 9 : 14)), y); c.stroke(); }
+  put(c, 'M' + (a + 8) + ' ' + (-TH + 9) + 'V-18', null, 'rgba(255,255,255,.4)', 3.4); rr(c, a, -TH - 4, TW, TH, 13); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); const ring = y => { rr(c, a - 3, y, TW + 6, 7, 3); c.fillStyle = shade(c, a, 0, a + TW, 0, ...METAL); c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); }; ring(-13); ring(-TH + 6);
+  rr(c, x - 9, -TH - 14, 18, 11, 3); c.fillStyle = shade(c, x - 9, 0, x + 9, 0, ...METAL); c.fill(); c.lineWidth = 2.1; c.strokeStyle = INK; c.stroke(); if (shut > .02) { c.save(); c.translate(x, -TH - 14); c.scale(mix(.2, 1, shut), 1); rr(c, -14, -6, 28, 7.5, 3); c.fillStyle = shade(c, 0, -6, 0, 1, '#ff9a86', '#e0382e'); c.fill(); c.lineWidth = 2.2; c.stroke(); c.restore(); } dot(c, x + sd * 17, -TH - 8, 3.9, shut > .5 ? '#ff5a4a' : '#7df0b0', INK, 1.6); put(c, 'M' + (x - sd * 25) + ' -24H' + sd * 16, null, INK, 9); put(c, 'M' + (x - sd * 25) + ' -24H' + sd * 16, null, v > .02 ? '#ffb34d' : '#5a628f', 4.6); c.restore();
+}
+function rocket(c, t, happy) {
+  for (const d of [-1, 1]) put(c, 'M' + d * 13 + ' -34Q' + d * 31 + ' -22 ' + d * 30 + ' -1L' + d * 13 + ' -9Z', shade(c, -28, -30, 28, 0, '#ff9f84', '#e8543e', '#9c2f3a'), INK, 2.4);
+  put(c, 'M-9 -9L-13 -1H13L9 -9Z', '#5a628f', INK, 2.2); put(c, 'M0 -114C21 -94 25 -48 16 -8H-16C-25 -48 -21 -94 0 -114Z', shade(c, -20, 0, 20, 0, '#ffffff', '#d2daf5', '#7c86bd'), INK, 2.7); put(c, 'M0 -114C11 -103.500 17 -91 19 -78H-19C-17 -91 -11 -103.500 0 -114Z', shade(c, -18, 0, 18, 0, '#ff9f84', '#e8543e', '#9c2f3a'), INK, 2.5);
+  dot(c, 0, -58, 10.5, '#ffd98a', INK, 2.3); dot(c, 0, -58, 7.2, ball(c, 0, -58, 7.5, '#e6fbff', '#74c6f2', '#2a6ca8'), INK, 1.8); dot(c, -2.4, -60.6, 1.9, '#fff'); put(c, 'M-18.500 -30H18.500', null, '#e8543e', 4.4); put(c, 'M-12 -72Q-16 -48 -11 -16', null, 'rgba(255,255,255,.85)', 3);
+}
+// what stands in the middle: a gauge. Past the red mark the fuller tank shuts
+function gauge(c, x, y, v, t) {   // v: -1 all on the left to 1
+  c.save(); c.translate(x, y); put(c, 'M-29 7V0A29 29 0 0 1 29 0V7Q29 10 26 10H-26Q-29 10 -29 7Z', shade(c, -29, -29, 29, 10, ...METAL), INK, 2.5); put(c, 'M-24 3V0A24 24 0 0 1 24 0V3Z', '#fff8e6', INK, 1.7);
+  for (const [a, b, col] of [[-2.94, -2.25, '#e8463c'], [-2.25, -.89, '#58cf98'], [-.89, -.2, '#e8463c']]) { c.beginPath(); c.arc(0, 0, 19.5, a, b); c.lineWidth = 6.5; c.strokeStyle = col; c.stroke(); } for (const a of [-2.25, -.89]) put(c, `M${Math.cos(a) * 15.5} ${Math.sin(a) * 15.5}L${Math.cos(a) * 23.5} ${Math.sin(a) * 23.5}`, null, INK, 1.8);
+  c.rotate(cl(v, -1.2, 1.2) * .98 + .02 * Math.sin(t * 5)); put(c, 'M-3 2L0 -21L3 2Z', INK, INK, 1.4); c.restore(); dot(c, x, y + 1, 4.6, '#ffc64a', INK, 1.8);
+}
+Scenes.add('tanks', {
+  box: [398, 168, 0],
+  start: o => ({ n: o.n, tip: o.tip, l: 0, r: 0, L: 0, R: 0, sl: 0, sr: 0, ang: 0, va: 0, jets: [], spill: 0, lift: 0, off: false, drops: [], call: 0 }),
+  set(s, d) { s.l = d.l; s.r = d.r; s.L = d.l; s.R = d.r; s.ang = (s.r - s.l) * .022; s.va = 0; s.sl = +(s.l - s.r >= s.tip && s.l < s.n); s.sr = +(s.r - s.l >= s.tip && s.r < s.n); s.jets = []; s.drops = []; s.off = s.l + s.r >= s.n * 2; s.lift = 0; },
+  spot: (s, i, ev) => [CX + tk(ev?.side === 'l' ? -1 : 1), 24],
+  act: { load(s, e) { const sd = e.side === 'l' ? -1 : 1; s.jets.push({ sd, ok: e.ok, t: 0 }); if (e.ok) s[e.side]++; return 420; }, call(s) { s.va += .4; return 600; } },
+  won(s) { s.off = true; s.lift = .001; },
+  icon(c, done) {
+    if (done === 'foe') { c.save(); c.translate(50, 98); c.scale(1, .86); c.rotate(-.16); c.translate(66 + 4, 0); c.restore(); c.save(); c.translate(50, 64); c.scale(1.62, 1.62); gauge(c, 0, 0, -1.05, 0); c.restore(); return; }
+    c.save(); c.translate(50, 95); c.scale(.56, .78); tank(c, -1, done ? 1 : .22, .5, 0); tank(c, 1, done ? 1 : .22, .8, 0); c.restore(); c.save(); c.translate(50, 95); c.scale(.8, .8); rocket(c, 0); c.restore();
+  },
+  step(s, dt) {
+    s.t += dt; float(s, dt, 190); for (const d of s.drops) if (d.g) d.vy += 170 * dt; const wait = sd => s.jets.filter(j => j.ok && j.sd === sd && j.t < .3).length, L = s.l - wait(-1), R = s.r - wait(1); s.L = near(s.L, L, dt, 7); s.R = near(s.R, R, dt, 7); s.sl = near(s.sl, +(L - R >= s.tip && L < s.n), dt, 9); s.sr = near(s.sr, +(R - L >= s.tip && R < s.n), dt, 9); for (let i = 0; i < 2; i++) { const h = dt / 2; s.va += ((R - L) * .022 - s.ang) * 60 * h - s.va * 5 * h; s.ang += s.va * h; }
+    for (const j of s.jets) { const was = j.t; j.t += dt; if (was < .3 && j.t >= .3) s.va += j.sd * (j.ok ? .07 : .2); if (!j.ok && j.t > .3 && j.t < .95) for (let i = 0; i < 2; i++) s.drops.push({ x: CX + tk(j.sd) + (Math.random() - .5) * 22, y: 20, vx: (Math.random() - .5) * 110, vy: -30 - Math.random() * 50, r: 1.6 + Math.random() * 2.4, c: Math.random() < .5 ? '#ffe27a' : '#ff9f3c', l: 1.1, g: 1 }); } s.jets = s.jets.filter(j => j.t < 1);
+    if (s.lift && s.lift < 1) { s.lift = Math.min(1, s.lift + dt / 2.1); for (let i = 0; i < 2; i++) { const a = (Math.random() - .5) * 2; s.drops.push({ x: CX + a * 14, y: PAD - 4, vx: a * 90, vy: -12 - Math.random() * 20, r: 3 + Math.random() * 5, c: Math.random() < .5 ? 'rgba(255,240,220,.75)' : 'rgba(255,196,150,.7)', l: .8 }); } }
+    return s.jets.length || s.drops.length || Math.abs(s.va) > .02 || Math.abs(s.L - L) > .01 || Math.abs(s.R - R) > .01 || s.lift && s.lift < 1;
+  },
+  draw(s, c, { l, r }) {
+    const t = s.t, u = s.lift, up = 260 * sm(.18, 1, u) ** 1.7, shake = u && u < .5 ? Math.sin(t * 70) * 1.1 : 0; sun(c, r - 34, 34, 21, t); put(c, 'M' + (l - 6) + ' 130Q' + (l + 50) + ' 98 ' + (l + 106) + ' 118T' + (l + 216) + ' 106T' + (r + 8) + ' 114V170H' + (l - 6) + 'Z', 'rgba(120,40,44,.42)'); ground(c, l, r, PAD + 6, ['#e08a58', '#a84f3c', '#6c2c3c'], INK, 1.4);
+    // the pad stands on a spring in the middle and leans to the heavy side
+    put(c, 'M' + (CX - 26) + ' ' + (PAD + 17) + 'L' + (CX - 13) + ' ' + (PAD + 3) + 'H' + (CX + 13) + 'L' + (CX + 26) + ' ' + (PAD + 17) + 'Z', shade(c, CX - 20, 0, CX + 20, 0, ...METAL), INK, 2.4); c.save(); c.translate(CX, PAD); c.rotate(s.ang); if (u) { const f = sm(.02, .16, u); c.save(); c.translate(shake, -up); const h = (34 + 10 * Math.sin(t * 40)) * f; put(c, 'M-11 -2Q-15 ' + h * .6 + ' 0 ' + h + 'Q15 ' + h * .6 + ' 11 -2Z', '#ffa53c'); put(c, 'M-6 -2Q-8 ' + h * .35 + ' 0 ' + h * .6 + 'Q8 ' + h * .35 + ' 6 -2Z', '#fff6d0'); rocket(c, t); c.restore(); } else rocket(c, t);
+    tank(c, -1, s.L / s.n * (1 - sm(.05, .5, u)), t, -s.ang * 2, s.sl); tank(c, 1, s.R / s.n * (1 - sm(.05, .5, u)), t, -s.ang * 2, s.sr); rr(c, -108, -4, 216, 9, 4); c.fillStyle = shade(c, 0, -4, 0, 5, ...METAL); c.fill(); c.lineWidth = 2.4; c.strokeStyle = INK; c.stroke(); for (let i = -6; i <= 6; i++) dot(c, i * 16, .5, 1.5, '#4d568a');
+    for (const j of s.jets) if (j.t < .4) { const p = cl(j.t / .3), y = mix(-128, -TH - 8, p * p); c.globalAlpha = 1 - sm(.3, .4, j.t); put(c, 'M' + tk(j.sd) + ' ' + (y - 11) + 'Q' + (tk(j.sd) + 8) + ' ' + y + ' ' + tk(j.sd) + ' ' + (y + 6) + 'Q' + (tk(j.sd) - 8) + ' ' + y + ' ' + tk(j.sd) + ' ' + (y - 11) + 'Z', shade(c, 0, y - 10, 0, y + 6, '#fff3b0', '#ff9f3c'), INK, 1.9); c.globalAlpha = 1; } c.restore(); gauge(c, CX, PAD + 12, (s.R - s.L) / s.tip, t); drops(s);
+  },
+});
+}
+
 const HOLE = (c, x, y, k, t) => { halo(c, x, y, 40 * k, '190,120,255', .45); c.save(); c.translate(x, y); c.rotate(-.35); c.scale(k, k); const arm = (u, v) => { for (const [q, w, col] of [[30, 7, 'rgba(255,150,120,.55)'], [25, 4, '#ffd08a'], [21, 2.2, '#fff4d2']]) { c.beginPath(); c.ellipse(0, 0, q, q * .28, 0, u, v); c.lineWidth = w; c.strokeStyle = col; c.stroke(); } }; arm(Math.PI, 6.2832); dot(c, 0, 0, 13, '#0b0820', '#ffb98a', 1.8); arm(0, Math.PI); c.rotate(t * .9); c.restore(); };
 const star5 = (x, y, r, a = 0, q = .46) => { const p = new Path2D(); for (let i = 0; i < 10; i++) { const u = i * .62832 - 1.5708 + a, d = i % 2 ? r * q : r; p.lineTo(x + Math.cos(u) * d, y + Math.sin(u) * d); } p.closePath(); return p; };
 
