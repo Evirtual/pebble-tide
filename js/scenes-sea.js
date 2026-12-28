@@ -116,8 +116,8 @@ Scenes.add('cage', {
     const t = s.t, gone = ORDER.slice(0, s.at), e = s.free * s.free * (3 - 2 * s.free), up = Math.sin(e * Math.PI);
     // light from the surface, and the sea floor
     rays(c, t, l, r);
-    const ground = new Path2D(); ground.moveTo(l - 4, 190); for (let x = l - 4; x <= r + 4; x += 6) ground.lineTo(x, FLOOR + 3 + 3 * Math.sin(x * .021 + 1) + 1.4 * Math.sin(x * .06)); ground.lineTo(r + 4, 190); put(c, ground, shade(c, 0, FLOOR, 0, 172, '#f0cf8c', '#cf9f58', '#b17f3e'), '#8a5a26', 2.2);
-    for (let i = 0; i < 24; i++) dot(c, l + rnd(i) * (r - l), FLOOR + 11 + rnd(i + 9) * 17, .8 + rnd(i + 3) * .8, 'rgba(120,74,30,.45)');
+    const ground = new Path2D(); ground.moveTo(l - 8, 190); for (let x = l - 8; x <= r + 14; x += 6) ground.lineTo(x, FLOOR + 3 + 3 * Math.sin(x * .021 + 1) + 1.4 * Math.sin(x * .06)); ground.lineTo(r + 14, 190); put(c, ground, shade(c, 0, FLOOR, 0, 172, '#f0cf8c', '#cf9f58', '#b17f3e'), '#8a5a26', 2.2);
+    for (let i = 0; i < 24; i++) dot(c, l + rnd(i) * (r - l), FLOOR + 11 + rnd(i + 9) * 14, .8 + rnd(i + 3) * .8, 'rgba(120,74,30,.45)');
     for (const [x, h, k] of [[42, 58, 0], [58, 40, 1], [346, 48, 2], [362, 66, 3]]) { const q = new Path2D(), sway = y => Math.sin(t * .9 + k * 1.3 + y * .035) * y * .1; q.moveTo(x - 4.5, FLOOR + 7); for (let y = 0; y <= h; y += 6) q.lineTo(x - 4.5 * (1 - y / h) + sway(y) + 2.4 * Math.sin(y * .32), FLOOR + 7 - y); for (let y = h; y >= 0; y -= 6) q.lineTo(x + 5 * (1 - y / h) + sway(y) + 2.4 * Math.sin(y * .32), FLOOR + 7 - y); put(c, q, shade(c, x - 6, 0, x + 6, 0, '#74d48c', '#2f9c5c', '#1f7343'), '#12482b', 2); }
     c.fillStyle = 'rgba(90,50,16,.3)'; c.beginPath(); c.ellipse(204, FLOOR + 9, 116, 6.5, 0, 0, 7); c.fill();
     // the back of the cage, dark behind its guest
@@ -302,14 +302,20 @@ Scenes.add('steps', {
 }
 
 // the floor of the sea with a few weeds, and light that falls in from above
-const seabed = (c, t, l, r, y, col, line, weeds) => {
+const seabed = (c, t, l, r, y, col, line, weeds, grains = 17) => {
   rays(c, t, l, r);
   for (const [x, h, k, a, b, d] of weeds) { const q = new Path2D(), sway = v => Math.sin(t * .9 + k * 1.3 + v * .035) * v * .1; q.moveTo(x - 4.5, y + 7); for (let v = 0; v <= h; v += 6) q.lineTo(x - 4.5 * (1 - v / h) + sway(v) + 2.4 * Math.sin(v * .32), y + 7 - v); for (let v = h; v >= 0; v -= 6) q.lineTo(x + 5 * (1 - v / h) + sway(v) + 2.4 * Math.sin(v * .32), y + 7 - v); put(c, q, shade(c, x - 6, 0, x + 6, 0, a, b), d, 2); }
-  const ground = new Path2D(); ground.moveTo(l - 4, 190); for (let x = l - 4; x <= r + 4; x += 6) ground.lineTo(x, y + 3 * Math.sin(x * .021 + 1) + 1.4 * Math.sin(x * .06)); ground.lineTo(r + 4, 190); put(c, ground, shade(c, 0, y, 0, y + 32, ...col), line, 2.2);
-  for (let i = 0; i < 24; i++) dot(c, l + rnd(i) * (r - l), y + 9 + rnd(i + 9) * 17, .8 + rnd(i + 3) * .8, 'rgba(90,50,70,.4)');
+  const ground = new Path2D(); ground.moveTo(l - 8, 190); for (let x = l - 8; x <= r + 14; x += 6) ground.lineTo(x, y + 3 * Math.sin(x * .021 + 1) + 1.4 * Math.sin(x * .06)); ground.lineTo(r + 14, 190); put(c, ground, shade(c, 0, y, 0, y + 32, ...col), line, 2.2);
+  for (let i = 0; i < 24; i++) dot(c, l + rnd(i) * (r - l), y + 9 + rnd(i + 9) * grains, .8 + rnd(i + 3) * .8, 'rgba(90,50,70,.4)');
 };
 const REEF = [[34, 62, 0, '#7be0b8', '#2f9c88', '#12483f'], [52, 40, 1, '#7be0b8', '#2f9c88', '#12483f'], [350, 44, 2, '#7be0b8', '#2f9c88', '#12483f'], [367, 68, 3, '#7be0b8', '#2f9c88', '#12483f']], SAND = ['#f3cfa8', '#d39c7c', '#a86d66'];
 const pearl = (c, x, y, r, a = 1) => { c.globalAlpha = a; c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = ball(c, x, y, r, '#ffffff', '#fdeef6', '#d9b9dc', '#a78cc4'); c.fill(); c.lineWidth = 1.8; c.strokeStyle = '#5b3f7c'; c.stroke(); dot(c, x - r * .36, y - r * .4, r * .22, '#fff'); c.globalAlpha = 1; };
+
+// ---------- the ground of the tug of war. Who pulls stands on it as pictures of their own (beside.js); 36 wide, so that it is always as high as they are ----------
+Scenes.add('tug', {
+  box: [36, 130, 0], start: () => ({ drops: [] }), set() {}, spot: () => [18, 60], act: {}, step(s, dt) { s.t += dt; return false; },
+  draw(s, c, { l, r }) { seabed(c, s.t, l, r, 107, ['#f3d08c', '#d9a75e', '#bd8848'], '#8a5520', [[-154, 40, 0, '#7be0b8', '#2f9c88', '#12483f'], [190, 46, 2, '#7be0b8', '#2f9c88', '#12483f']], 11); c.fillStyle = 'rgba(96,56,20,.3)'; for (const [x, w] of [[-114, 44], [150, 48]]) { c.beginPath(); c.ellipse(x, 117, w, 4.5, 0, 0, 7); c.fill(); } },
+});
 
 // ---------- Pearl Clam: one of each piece in front of its mouth, then it swallows them and makes a pearl ----------
 {

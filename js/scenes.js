@@ -88,6 +88,8 @@ SCENES.castle = {
   start: o => ({ up: [0, 0, 0], T: 0, tg: -1, drops: [], falls: [], broke: false, hit: false, pics: o.pics }),
   set(s, d) { s.up = [...d.up]; s.T = 0; s.falls = []; },
   spot: (s, i) => [TX[i] + TW / 2, FOOT - (Math.min(HI, s.up[i] + 1) - .5) * FH],
+  // under the picture the slope goes on down, as steep as it left it
+  deep(c, y) { let x = 280; while (sand(x) < y) x += .5; const dy = sand(x + 1) - sand(x - 1), far = 900; c.fillStyle = 'rgb(211,160,85)'; c.beginPath(); c.moveTo(280, y - 2); c.lineTo(x, y - 2); c.lineTo(x, y); c.lineTo(x + far, y + far * dy / 2); c.lineTo(280, y + far * dy / 2); c.fill(); },
   act: {
     storey(s, i) { s.up[i]++; s.falls.push({ i, k: s.up[i] - 1, t: 0 }); return 380; },
     call(s) { s.call = 1; return 700; },   // a line that builds nothing: the towers that wait show what they want
@@ -109,7 +111,7 @@ SCENES.castle = {
     X.fillStyle = shade(0, FOOT, 0, H, '#f2cf86', '#cf9a4e'); X.beginPath(); X.moveTo(L0 - 2, FOOT + 2); for (let x = L0 - 2; x <= 352; x += 4) X.lineTo(x, sand(x)); X.lineTo(352, H); X.lineTo(L0 - 2, H); X.closePath(); X.fill();
     X.strokeStyle = '#8a5520'; X.lineWidth = 2; X.beginPath(); for (let x = L0 - 2; x <= shore(lv) + 2; x += 3) X.lineTo(x, sand(x)); X.stroke();
     // where water has been the sand is dark, and dries slowly
-    const reach = f && f.up ? f.x : stop, dark = !T || T < M.crash ? 0 : 1 - sm(M.calm, L - .2, T); if (dark > 0) { X.fillStyle = `rgba(120,74,30,${.42 * dark})`; X.beginPath(); X.moveTo(reach, FOOT + 8); X.quadraticCurveTo(reach - 6, FOOT + 16, reach + 6, FOOT + 20); for (let x = reach + 8; x <= 320; x += 4) X.lineTo(x, Math.max(sand(x) + 1, mix(FOOT + 20, H, sm(214, 320, x)))); for (let x = 320; x >= reach; x -= 4) X.lineTo(x, sand(x) + 1); X.fill(); }
+    const reach = f && f.up ? f.x : stop, dark = !T || T < M.crash ? 0 : 1 - sm(M.calm, L - .2, T); if (dark > 0) { X.fillStyle = `rgba(120,74,30,${.42 * dark})`; X.beginPath(); X.moveTo(reach, FOOT + 8); X.quadraticCurveTo(reach - 6, FOOT + 16, reach + 6, FOOT + 20); for (let x = reach + 8; x <= 320; x += 4) X.lineTo(x, Math.max(sand(x) + 1, mix(FOOT + 20, 186, sm(214, 304, x)))); for (let x = 320; x >= reach; x -= 4) X.lineTo(x, sand(x) + 1); X.fill(); }
     if (lv > SEA + 1.6) { const a = shore(SEA), b = shore(lv); X.fillStyle = `rgba(120,74,30,${.36 * sm(1.6, 4, lv - SEA)})`; X.beginPath(); for (let x = a - 3; x <= b + 14; x += 3) X.lineTo(x, sand(x) + 1); for (let x = b + 14; x >= a - 3; x -= 3) X.lineTo(x, sand(x) + 1 + 9 * Math.sin(Math.PI * cl((x - a + 3) / (b + 14 - a + 3))) ** .7); X.fill(); }
     for (let i = 0; i < 3; i++) tower(i, s.up[i], i === tg ? melt : 0, i >= tg ? wet * (s.up[i] >= HI ? .55 : 1) : 0, t, s.falls);
     if (T && tg >= 0 && T < M.hit) { X.strokeStyle = `rgba(255,120,108,${.55 + .35 * Math.sin(t * 7)})`; X.lineWidth = 2.6; rr(TX[tg] - 1, FOOT - FH - 1, TW + 2, FH + 2, 4); X.stroke(); }
@@ -121,20 +123,22 @@ SCENES.castle = {
 
 // ---------- the stage they all share ----------
 function open(host, name, o) {   // o: calm() no motion, held() keep still for a moment, seen() in sight, and what the scene itself wants
-  const S = SCENES[name], [bw, bh, by] = S.box; host.innerHTML = '<i class="air"></i><canvas class="under" width="8" height="32" aria-hidden="true"></canvas><canvas class="paint" aria-hidden="true"></canvas>'; const [air, under, c] = host.children, g = c.getContext('2d'), u = under.getContext('2d'); air.className += ' ' + name;
+  const S = SCENES[name], [bw, bh, by] = S.box; host.innerHTML = '<i class="air"></i><canvas class="under" aria-hidden="true"></canvas><canvas class="paint" aria-hidden="true"></canvas>'; const [air, under, c] = host.children, g = c.getContext('2d'), u = under.getContext('2d'); air.className += ' ' + name;
   const pic = src => { const i = new Image(); i.onload = () => wake(); i.src = src; return i; }, s = Object.assign(S.start({ ...o, pics: (o.pics || []).map(pic) }), { t: 0 });
-  let id = 0, last = 0, drawn = 0, k = 1, d = 1, left = 0, right = 0, sky = 0, until = 0, over = false;
+  let id = 0, last = 0, drawn = 0, k = 1, d = 1, left = 0, right = 0, sky = 0, fade = null, stale = true, until = 0, over = false;
   // The scene keeps its shape: as large as fits, on the ground. The canvas itself is as wide as the screen and begins at its upper edge, so nothing of the
-  // picture ends before the screen does. Below it the last row of the picture goes on behind the board and fades there (under)
+  // picture ends before the screen does. Below it the last row of the picture goes on behind the board and fades there (under), so that row
+  // holds nothing but ground, water or sky. Where the ground is not level there, the scene draws how it goes on itself (deep)
   const fit = () => {
     const w = host.clientWidth, h = host.clientHeight, full = document.documentElement.clientWidth, r = host.getBoundingClientRect(), high = Math.round(r.top + h); d = Math.min(2.5, devicePixelRatio || 1); if (!w || !h) return false; const W = Math.round(full * d), H = Math.round(high * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     k = Math.min(w / bw, h / bh); left = (r.left + (w - bw * k) / 2) / k; right = full / k - left; s.top = h / k - bh; sky = by - s.top - r.top / k;
-    c.style.cssText = `left:${-r.left}px;top:${-r.top}px;width:${full}px;height:${high}px`; under.style.cssText = `left:${-r.left}px;top:${h - 1}px;width:${full}px;height:${Math.max(0, innerHeight - high + 1)}px`; air.style.left = -r.left + 'px'; air.style.top = -r.top + 'px'; return true;
+    c.style.cssText = `left:${-r.left}px;top:${-r.top}px;width:${full}px;height:${high}px`; under.style.cssText = `left:${-r.left}px;top:${h - 1}px;width:${full}px;height:${Math.max(0, innerHeight - high + 1)}px`; air.style.left = -r.left + 'px'; air.style.top = -r.top + 'px';
+    const uh = S.deep ? Math.max(2, innerHeight - high + 1) : 64; if (under.width !== full || under.height !== uh) { under.width = full; under.height = uh; stale = true; fade = u.createLinearGradient(0, 0, 0, uh); for (const [at, a] of [[0, 1], [.05, .9], [.16, .56], [.3, .28], [.55, .09], [.9, 0]]) fade.addColorStop(at, `rgba(0,0,0,${a})`); } return true;
   };
   const paint = () => { if (!c.width || c.width < 2) { if (!fit()) return; } X = g; L0 = -left; R0 = right; kit.sky = sky; X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, c.width, c.height); X.setTransform(d * k, 0, 0, d * k, left * d * k, -sky * d * k); X.lineCap = 'butt'; X.lineJoin = 'round'; X.globalAlpha = 1; S.draw(s, X, { l: L0, r: R0, top: by - s.top, sky }); drawn++; c.dataset.n = drawn;
     if (S.air) { const a = S.air(s).toFixed(2); if (air.style.opacity !== a) air.style.opacity = a; }
-    if (drawn % 3 === 1 || o.calm()) { u.globalCompositeOperation = 'copy'; u.drawImage(c, 0, c.height - 2, c.width, 1, 0, 0, 8, 32); u.globalCompositeOperation = 'destination-in'; u.fillStyle = fade; u.fillRect(0, 0, 8, 32); } };
-  const fade = u.createLinearGradient(0, 0, 0, 32); for (const [at, a] of [[0, 1], [.05, .9], [.16, .56], [.3, .28], [.55, .09], [.9, 0]]) fade.addColorStop(at, `rgba(0,0,0,${a})`);
+    if (!stale && (s.T || drawn % 24)) return; stale = false;   // the ground hardly changes, and what a wave does stays in the picture
+    const uw = under.width, uh = under.height; u.setTransform(1, 0, 0, 1, 0, 0); u.globalCompositeOperation = 'copy'; u.drawImage(c, 0, c.height - 1, c.width, 1, 0, 0, uw, uh); if (S.deep) { u.globalCompositeOperation = 'source-over'; u.setTransform(k, 0, 0, k, left * k, -(by + bh) * k); S.deep(u, by + bh); u.setTransform(1, 0, 0, 1, 0, 0); } u.globalCompositeOperation = 'destination-in'; u.fillStyle = fade; u.fillRect(0, 0, uw, uh); };
   const loop = now => {
     id = 0; if (over || !host.contains(c) || !o.seen()) return; if (o.calm()) { S.skip?.(s); s.drops = []; paint(); return; }
     const dt = Math.min(.25, (now - last) / 1000), busy = now < until; if (!busy && (dt < .031 || o.held())) { if (o.held()) last = now; id = requestAnimationFrame(loop); return; }

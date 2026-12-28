@@ -445,8 +445,9 @@ function setStage(lv) {
   side = null; b.style.setProperty('--rh', S.game.H / S.game.W); b.hidden = !own; b.dataset.on = lv.boss ? 'boss' : lv.tug ? 'tug' : 'paint'; delete pic.dataset.mood; if (!own) return;
   [$('weakLbl').textContent, $('soonLbl').textContent] = own; $('soon').textContent = ''; $('weak').dataset.k = ''; $('weak').innerHTML = lv.tug ? `<img class="dots" src="${Beside.dots()}" alt="five or more in a row">` : lv.side && sayOf(lv).mark ? (k => `<img src="${Art.piece({ k, s: 0 })}" alt="${K[k].many}">`)(sayOf(lv).mark(lv.side)) : '';
   $('hp').innerHTML = '<i></i>';
-  if (lv.boss) pic.innerHTML = Ocean.boss(lv.area); else if (lv.tug) side = Beside.open(pic, lv, { nook: Art.nook() });
-  else side = Scenes.open(pic, lv.side ? lv.side.scene : 'castle', { ...sayOf(lv)?.open?.(lv.side), calm, held: () => $('play').classList.contains('moving') || $('menu').open, seen: () => screen === 'play' && !!S.game, pics: (lv.build?.kinds || [0, 1, 2, 3, 4, 5]).map(k => Art.piece({ k, s: 0 })) });
+  const live = { calm, held: () => $('play').classList.contains('moving') || $('menu').open, seen: () => screen === 'play' && !!S.game };
+  if (lv.boss) pic.innerHTML = Ocean.boss(lv.area); else if (lv.tug) side = Beside.open(pic, lv, { nook: Art.nook(), ground: bed => Scenes.open(bed, 'tug', live).set({}) });
+  else side = Scenes.open(pic, lv.side ? lv.side.scene : 'castle', { ...sayOf(lv)?.open?.(lv.side), ...live, pics: (lv.build?.kinds || [0, 1, 2, 3, 4, 5]).map(k => Art.piece({ k, s: 0 })) });
 }
 function fit() {
   spot = null;

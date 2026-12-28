@@ -184,6 +184,7 @@
 #boss:not([data-on="boss"]) #bossPic{height:calc(var(--sh) + 12px)}
 /* a painted stage shows by itself how far things are: no bar, and its room goes to the picture. Its canvas is as wide as the screen (js/scenes.js) */
 #boss[data-on="paint"] #hp{visibility:hidden;grid-row:3}#boss[data-on="paint"] #bossPic{grid-area:1/1/4/4;height:auto;align-self:stretch;margin:0 -6px;width:auto;min-height:0}.paint,.under,.air{position:absolute;z-index:-1;pointer-events:none}.air{z-index:-3;width:100vw;height:100vh;opacity:0;transition:opacity .9s}.under{z-index:-2}.air.pier{background:linear-gradient(#050b26,#0a1640 34%,#0b2350 52%,#061a38)}.air.steps{background:linear-gradient(#0c1436,#1a2350 34%,#15345c 52%,#0a2140)}#boss[data-on="paint"] #bossPic{position:relative;display:block}#boss[data-on="paint"] .bchip:has(small:empty){display:none}
+#boss[data-on="tug"] #bossPic{position:relative}.bed{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .scene{position:relative;height:100%;aspect-ratio:36/13}.scene>div,.scene .load,.scene img[class]{position:absolute}.scene img{display:block;width:100%;height:100%}
 .scene .ropes{overflow:hidden}.scene .load{transition:transform .55s cubic-bezier(.3,1.25,.5,1)}
 /* Nook and the crab lean into it when they pull and are dragged forward when the other one does. In between both sway, each in its own time */
