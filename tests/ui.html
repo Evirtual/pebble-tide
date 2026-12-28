@@ -10,6 +10,7 @@ table{border-collapse:collapse;width:100%;max-width:980px}td{padding:4px 8px;bor
 <h1>Pebble Tide &mdash; UI tests</h1>
 <p>Plays the real app in a frame through its <code>?test</code> hook. Your saved game is put back when the run ends. Serve the folder (<code>npm run serve</code>) and open <code>/tests/ui.html</code>.</p>
 <div id="sum">Running&hellip;</div><table id="out"></table><iframe id="stage" title="app under test"></iframe>
+<script>const newPage = window.open.bind(window);   // the tests have an open of their own</script>
 <script>
 const KEY = 'pebbleTide3', backup = localStorage.getItem(KEY);
 const restore = () => backup == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, backup);
@@ -62,21 +63,77 @@ function same(m) {   // the screen shows exactly what the game holds
   eq(qa('#board .over').length, g.c.filter(c => c.rock || c.net).length, m + ': barnacles and kelp'); eq(qa('#board .sand').length, g.c.filter(c => c.sand).length, m + ': sand');
   eq($('vMoves').textContent, String(g.moves), m + ': moves'); eq($('vScore').textContent, g.score.toLocaleString('en-US'), m + ': score');
 }
-const results = [];
-const only = new URLSearchParams(location.search).get('only');   // ?only=layout runs the tests with that in their name
-// GitHub gives the whole page ten minutes and shows nothing of a run that is not over by then. So every test has a limit; past it the test has
-// failed, by name, and the next one starts in a new frame. After nine and a half minutes the run ends by itself, and what was not reached has failed too
-const LIMIT = 90, WHOLE = 570, begun = performance.now(), secs = t0 => (performance.now() - t0) / 1000;
-async function t(name, fn, limit = LIMIT) {
+const [only, part, run, mail] = ['only', 'part', 'run', 'mail'].map(k => new URLSearchParams(location.search).get(k));   // ?only=layout runs the tests with that in their name
+// GitHub gives the whole page ten minutes and shows nothing of a run that is not over by then. So every test has a limit, the whole run has one,
+// and what is stuck or was not reached has failed, by name.
+// By hand the tests run in this page, one after the other. A runner (navigator.webdriver) gets them side by side: this page only conducts, and up to
+// four pages do the work. Each has an address of its own (p1.localhost and so on), so it has its own saved game and history. It is opened with
+// noopener, so it has its own process too: only then do they really run at the same time, and a page that hangs for good, even in the middle of a
+// calculation, cannot stop this one. They talk through a channel; as that needs the same address, each page holds a small frame (?mail) that passes
+// everything on. The pages take the next free test from the list.
+// The fourth argument of t: 'after' goes on where the test before it stopped, so both run in the same page; 'alone' measures time or what the
+// browser draws, so it runs when all others are over, with nothing beside it.
+const LIMIT = 90, WHOLE = 570, SPARE = 10, begun = performance.now(), secs = t0 => (performance.now() - t0) / 1000;
+const list = []; let mode = 'here', at_ = -1, ask = null;
+const show = (row, name, good, why, s) => { row.className = good ? 'ok' : 'bad'; row.innerHTML = '<td class="' + (good ? 'pass' : 'fail') + '">' + (good ? 'pass' : 'FAIL') + '</td><td>' + name + '</td><td>' + why.replace(/</g, '&lt;') + ' ' + s.toFixed(1) + ' s</td>'; };
+async function t(name, fn, limit = LIMIT, how = '') {
+  if (mode === 'list') return void list.push({ name, limit, how });
   if (only && !name.includes(only)) return;
-  const row = out.insertRow(), t0 = performance.now(), left = WHOLE - secs(begun), max = Math.min(limit, left), end = (good, why = '') => { row.innerHTML = `<td class="${good ? 'pass' : 'fail'}">${good ? 'pass' : 'FAIL'}</td><td>${name}</td><td>${why.replace(/</g, '&lt;')} ${secs(t0).toFixed(1)} s</td>`; results.push(good); };
+  at_++; if (mode === 'part' && !await ask({ may: at_, name })) return;
+  if (how !== 'after' && W) fresh();   // nothing is left over from another test: who needs that says so
+  const row = out.insertRow(), left = mode === 'part' ? Infinity : WHOLE - secs(begun), t0 = performance.now(), max = Math.min(limit, left);
+  const end = (good, why = '') => { show(row, name, good, why, secs(t0)); if (mode === 'part') tell({ over: at_, good, why, s: secs(t0) }); };
   if (left < 1) return end(false, `not run: the page has used up its ${WHOLE} s`);
-  let n; last = 'none'; until = t0 + max * 1000;
+  let n; last = 'none'; errors = []; until = t0 + max * 1000;
   try {
     await Promise.race([fn(), new Promise((_, no) => { n = setTimeout(() => no(late(`not over after ${Math.round(max)} s. The last check was: ${last}`)), max * 1000 + 50); })]);
     if (errors.length) throw new Error('page error: ' + errors.join(' | ')); if (secs(t0) > max) throw late(`over only after its limit of ${Math.round(max)} s`); end(true);
   } catch (e) { end(false, String(e?.message ?? e)); if (e?.late) fresh(); }
   finally { clearTimeout(n); until = Infinity; }
+}
+// ---------- a page that works for the conductor ----------
+let tell = null;
+async function work() {
+  mode = 'part'; const wait = new Map(), post = document.createElement('iframe'); post.hidden = true; post.src = 'http://127.0.0.1:' + location.port + location.pathname + '?mail=' + part + '&run=' + run;
+  await new Promise(r => { post.onload = r; document.body.append(post); });
+  tell = m => post.contentWindow.postMessage({ part, ...m }, '*');
+  addEventListener('message', ({ source, data: d }) => { if (source !== post.contentWindow) return; if (d.stop) return close(); if (wait.has(d.may)) { wait.get(d.may)(d.yes); wait.delete(d.may); } });
+  ask = m => new Promise(r => { wait.set(m.may, r); tell(m); });
+  addEventListener('error', e => tell({ broken: e.message })); addEventListener('unhandledrejection', e => tell({ broken: String(e.reason) }));
+  tell({ hello: true }); await tests(); tell({ end: at_ + 1 });
+}
+function passOn() { const c = new BroadcastChannel('tests ' + run); addEventListener('message', e => { if (e.source === parent) c.postMessage(e.data); }); c.onmessage = e => { if (e.data.to === mail) parent.postMessage(e.data, '*'); }; addEventListener('pagehide', () => c.postMessage({ part: mail, gone: true })); }
+// ---------- the conductor ----------
+// Returns false when no page answers, because the browser opens none or keeps them apart: then the tests run here after all
+async function conduct() {
+  mode = 'list'; await tests(); mode = 'here';
+  const many = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)), pages = new Map(), id_ = Math.random().toString(36).slice(2), c = new BroadcastChannel('tests ' + id_); let born = 0, lost = 0, alone = false, heard = false, done;
+  const send = (to, m) => c.postMessage({ to, ...m });
+  list.forEach((q, i) => { q.state = 'free'; q.group = q.how === 'after' ? list[i - 1].group : i; q.row = out.insertRow(); q.row.innerHTML = '<td>-</td><td>' + q.name + '</td><td>waits</td>'; });
+  const free = () => list.filter(q => q.state === 'free' && (q.how === 'alone') === alone), over = (q, good, why, s) => { if (q.state === 'over') return; q.state = 'over'; q.good = good; show(q.row, q.name, good, why, s); };
+  const start = () => { const id = String(++born); pages.set(id, { since: performance.now() }); newPage(`http://p${id}.localhost:${location.port}${location.pathname}?part=${id}&run=${id_}`, '_blank', 'noopener'); };
+  // a page that is gone or does not answer: its test has failed, and so has what would have gone on from it. One lost between two tests is a failure too. Another page does the rest
+  const drop = (id, why) => { pages.delete(id); send(id, { stop: true }); if (!list.some(q => q.by === id && q.state === 'runs')) show(out.insertRow(), 'test page ' + id + ', between two tests', false, why, 0); for (const q of list) if (q.by === id && q.state !== 'over') over(q, false, q.state === 'runs' ? why : 'not run: it goes on from a test that got stuck', q.state === 'runs' ? secs(q.t0) : 0); lost++; if (free().length && lost < 9) start(); };
+  const finish = why => { for (const q of list) if (q.state !== 'over') over(q, false, q.state === 'runs' ? why + ', in the middle of this test' : why + ', not run', q.state === 'runs' ? secs(q.t0) : 0); for (const id of pages.keys()) send(id, { stop: true }); pages.clear(); done(true); };
+  c.onmessage = ({ data: d }) => {
+    const p = pages.get(d.part); if (!p) return; p.since = performance.now(); heard = true; if (d.gone) return drop(d.part, 'its page closed in the middle of it');
+    if (d.broken) return drop(d.part, 'the test page broke: ' + d.broken);
+    if ('may' in d) {
+      const q = list[d.may], yes = q?.name === d.name && (q.by ? q.by === d.part && q.state === 'free' : q.state === 'free' && (q.how === 'alone') === alone);
+      if (q?.name !== d.name) return drop(d.part, 'the list of tests is not the same in every page: ' + d.name);
+      if (yes) { list.forEach(o => { if (o.group === q.group) o.by = d.part; }); q.state = 'runs'; q.t0 = performance.now(); q.row.lastChild.textContent = 'runs'; } send(d.part, { may: d.may, yes });
+    }
+    if ('over' in d && list[d.over]?.by === d.part) over(list[d.over], d.good === true, String(d.why), +d.s);
+    if ('end' in d) { pages.delete(d.part); send(d.part, { stop: true }); if (d.end !== list.length) finish(`a page saw ${d.end} tests instead of ${list.length}`); }
+  };
+  for (let i = 0; i < many; i++) start();
+  const ran = await new Promise(r => { done = r; const look = setInterval(() => {
+    if (!heard && secs(begun) > 30) done(false); if (secs(begun) > WHOLE - 20) finish(`the ${WHOLE - 20} s of the whole run are over`);
+    for (const [id, p] of [...pages]) { const q = list.find(o => o.by === id && o.state === 'runs'), s = q ? secs(q.t0) - q.limit : secs(p.since) - 40; if (heard && s > SPARE) drop(id, `stuck: not over after ${q ? Math.round(secs(q.t0)) : 50} s, and its page does not answer any more`); }
+    if (!pages.size && list.some(q => q.state !== 'over')) { if (!free().length && !alone) alone = true; if (free().length && lost < 9) start(); else if (free().length || lost >= 9) finish('too many test pages got stuck'); }
+    if (list.every(q => q.state === 'over') && !pages.size) done(true);
+  }, 100); done = v => { clearInterval(look); r(v); }; });
+  c.close(); if (!ran) out.replaceChildren(); return ran;
 }
 // no text ends with one short word alone on its last line
 function lone(root, label) {
@@ -95,7 +152,7 @@ const ALL = () => P().LEVELS.length, SPACE = () => ALL() - 24;
 const won = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, { score: 9000, stars: 2 }]));
 const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, last: 1, game: null, ...o });
 
-(async () => {
+async function tests() {
   await t('a first visit: the sea with twenty levels and four bosses, only the first open, and nothing to be seen of a gate', async () => {
     await open(412, 883); eq(qa('.lvl').length, 24, 'levels'); eq(qa('.lvl.boss').length, 4, 'bosses'); eq(qa('.lvl:not(.lock)').length, 1, 'open levels'); eq($('tSub').textContent, '', 'the header is the name alone'); eq(qa('.zone .zst').map(e => e.textContent).join(' '), '0 / 18 0 / 18 0 / 18 0 / 18', 'each place counts its own stars'); ok(!q('#gate,#gate2') && !/gate/i.test($('map').textContent), 'no gate'); eq(qa('.lvl').length, 24, 'still the sea');
     await click(q('.lvl[data-id="4"]')); ok(/Clear level 3/.test($('cNote').textContent), 'says what opens it'); await click($('cYes')); ok(!$('card').open && !$('map').hidden, 'back on the map');
@@ -104,8 +161,8 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
   await t('the level card names the goals and the moves; Play starts the level', async () => {
     await click(q('.lvl.now')); eq($('cTitle').textContent, 'First Splash', 'name'); ok(/2,000/.test($('cGoals').textContent) && /12 moves/.test($('cNote').textContent), 'goal and moves'); eq($('cNote').querySelectorAll('.sign').length, 1, 'no best score before the first win');
     await click($('cYes')); eq(P().screen, 'play', 'screen'); same('start'); eq(P().S.tries, 1, 'tries');
-  });
-  await t('sliding a piece makes a line; the screen matches the game after every move', async () => { for (let i = 0; i < 4 && !game().over; i++) { const m = best(), used = game().used; await slide(m.a, m.b); if (!game()) return; eq(game().used, used + 1, 'one move'); same('move ' + i); } });
+  }, LIMIT, 'after');
+  await t('sliding a piece makes a line; the screen matches the game after every move', async () => { for (let i = 0; i < 4 && !game().over; i++) { const m = best(), used = game().used; await slide(m.a, m.b); if (!game()) return; eq(game().used, used + 1, 'one move'); same('move ' + i); } }, LIMIT, 'after');
   await t('tapping two neighbours swaps them; a swap that makes no line costs nothing', async () => {
     await open(412, 883); P().begin(2, 11); const m = best(); await tap(m.a); ok(q('.pc.sel'), 'picked up'); await tap(m.b); await idle(); eq(game().used, 1, 'swapped');
     const g = game(), bad = g.c.findIndex((c, i) => i % g.W < g.W - 1 && c.p && g.c[i + 1].p && !P().E.moves(g).some(q => q.a === i && q.b === i + 1)), was = JSON.stringify(g);
@@ -229,8 +286,8 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     ok(/still full when you win\s*It goes off by itself/i.test($('rPowers').textContent), 'the rules say so');
   });
   // each of these once made the end of a level stutter on a phone
-  await t('the busiest ending stays light: only movements the phone does without laying the page out, the board measured now and then, nothing going on behind the celebration', async () => {
-    for (const id of [17, 24, 104, 30, 106, 34, 107, 40, 108]) {
+  for (const ids of [[17, 24, 104], [30, 106, 34], [107, 40, 108]]) await t(`the busiest endings stay light, levels ${ids.join(', ')}: only movements the phone does without laying the page out, the board measured now and then, nothing going on behind the celebration`, async () => {
+    for (const id of ids) {
       await open(412, 915, st({ best: won(20) }), false); P().S.through = true; quick(3); P().begin(id, 7); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; if (calm) return;
       for (let i = 0; i < 100 && P().ready < 20; i++) await sleep(50); ok(P().ready >= 20, 'the pieces are drawn ahead: ' + P().ready);
       const g = game(), m = best(); for (const q of P().E.goals(P().byId(id))) q.t === 'k' ? g.got.k[q.k] = q.n : g.got[q.t] = q.n; g.moves = 9; g.charge.gold = 50; g.charge.swim = 70; P().sync(); P().hud();
@@ -240,7 +297,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       ok(looks > 20 && kinds.has('transform'), id + ': watched'); eq(odd.join(), '', id + ': what moves in a way that lays the page out'); ok(measured < 60, id + ': the board was measured ' + measured + ' times'); const plain = [...came.values()].filter(Boolean).length; ok(came.size > 20 && plain > came.size * .9, `${id}: ${plain} of ${came.size} new pieces are ready-made pictures`);
       ok(!$('cel').hidden, id + ': won'); await sleep(100); eq(W.document.getAnimations().filter(a => !$('cel').contains(a.effect.target)).length, 0, id + ': nothing moves behind the celebration'); eq($('app').getClientRects().length, 0, id + ': the level is put away'); eq(css(q('.rays')).maskImage + W.getComputedStyle(q('.rays'), '::before').maskImage, 'nonenone', id + ': no mask over the turning rays');
       await click($('celMap')); ok($('app').getClientRects().length && rect($('map')).height > 300 && qa('.lvl').length, id + ': the map is back'); }
-  }, 150);   // nine whole endings
+  }, LIMIT, 'alone');
   await t('the first explosion does not stick: its drawing is prepared behind the level card, too faint to see, and cleared away; the score bar keeps its layer', async () => {
     await open(412, 915, st({ best: won(20) }), false); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; P().goMap(17); P().askLevel(17); eq(!!$('warm'), false, 'not while the card opens');
     let e = null; for (let i = 0; i < 40 && !(e = $('warm')); i++) await sleep(25);
@@ -428,11 +485,14 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       for (const [i, z] of zs.slice(1).entries()) { const h = z.querySelector('h2'), over = rect(h).top - rect(zs[i].querySelector('.lvl.boss .st')).bottom, under = rect(z.querySelector('.lvl .stone')).top - rect(z.querySelector('.zst')).bottom, name = w + ': ' + h.textContent; ok(under > 60 && under < 100 && over > 105 && over > under * 1.4, name + ' is close to its levels: ' + [over, under].map(Math.round)); near(rect(h).top - rect(z).top, 96, name + ' at one height'); near(rect(h).left + rect(h).width / 2, rect(z).left + rect(z).width / 2, name + ' across'); }
     }
   });
-  await t('through the gate you arrive where that way ends: at the top of space, or at the last opponent of the sea; anything else shows the level that is next', async () => {
+  const gateSaves = async () => {   // the three saves, and going through
     await open(412, 883); const all = Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }])), half = { ...won(28), ...Object.fromEntries([101, 102, 103, 104, 105].map(i => [i, { score: 1, stars: 1 }])) }, first = { ...won(20), ...Object.fromEntries([101, 102, 103, 104].map(i => [i, { score: 1, stars: 1 }])) };
     const nook = () => q('.lvl + #sub')?.previousElementSibling.dataset.id, go = async calm => { await click($('gate')); for (let i = 0; i < 120 && (!$('warp').hidden || (!calm && i < 40)); i++) await sleep(50); await sleep(380); };
     const seen = (e, what) => { const r = rect(e), top = rect(q('.top')).bottom; ok(r.top >= top - 3 && r.bottom <= W.innerHeight, what + ' is in view: ' + [r.top, r.bottom, top, W.innerHeight].map(Math.round)); };
-    for (const [w, h] of [[280, 653], [320, 568], [412, 883], [1280, 800], [640, 360]]) for (const [name, best, next] of [['for the first time', first, '21'], ['halfway through space', half, '29'], ['everything cleared', all, null]]) {
+    return { all, half, first, nook, go, seen };
+  };
+  for (const [w, h] of [[280, 653], [320, 568], [412, 883], [1280, 800], [640, 360]]) await t(`through the gate at ${w} x ${h} you arrive where that way ends: at the top of space, or at the last opponent of the sea; anything else shows the level that is next`, async () => {
+    const { all, half, first, nook, go, seen } = await gateSaves(); for (const [name, best, next] of [['for the first time', first, '21'], ['halfway through space', half, '29'], ['everything cleared', all, null]]) {
       await open(w, h, st({ openTo: 0, best, through: name !== 'for the first time' })); const tag = w + ' x ' + h + ', ' + name + ': '; P().goMap(104);
       for (let k = 0; k < 2; k++) {
         await go(true); eq(q('.lvl').dataset.id, '21', tag + 'in space'); eq(nook(), '21', tag + 'Nook arrives at the beginning'); seen(q('.lvl[data-id="21"] .stone'), tag + 'level 21'); seen(q('.zone h2'), tag + 'the name'); if (h > 600) { seen($('gate'), tag + 'the gate'); ok($('map').scrollTop < 2, tag + 'at the top'); } eq(qa('.lvl.now').map(e => e.dataset.id).join(), next || '', tag + 'only what is next looks like it');
@@ -440,11 +500,14 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       }
       await go(true); P().begin(23, 5); await click($('backBtn')); await sleep(40); eq(nook(), next || '108', tag + 'after a level he stands at what is next'); P().goMap(); await sleep(30); eq(nook(), next || '108', tag + 'and when the map opens');
     }
+  });
+  await t('a quick double tap on the gate goes through once; leaving for a level on the way, there is no arrival afterwards', async () => {
+    const { all, half, nook } = await gateSaves();
     // a quick double tap goes through once, and opens nothing on the other side
     for (const calm of [true, false]) { await open(412, 883, st({ openTo: 0, best: all, through: true }), calm); P().goMap(104); $('gate').click(); $('gate').click(); $('gate').click(); q('.lvl[data-id="21"]')?.click(); for (let i = 0; i < 100 && (q('.lvl').dataset.id !== '21' || !$('warp').hidden); i++) await sleep(50); eq(q('.lvl').dataset.id, '21', 'once through'); ok(!$('card').open, 'no card'); await sleep(400); eq(nook(), '21', 'and there he stays'); await click(q('.lvl[data-id="21"]')); ok($('card').open, 'then a tap counts again'); await click($('cNo')); }
     // left for a level on the way: no arrival afterwards
     await open(412, 883, st({ openTo: 0, best: half, through: true }), false); P().goMap(104); $('gate').click(); await sleep(200); P().begin(3, 5); await sleep(2600); eq(P().screen, 'play', 'the level goes on'); ok($('warp').hidden, 'with nothing in front of it'); W.history.back(); for (let i = 0; i < 40 && P().screen !== 'map'; i++) await sleep(25); eq(P().screen, 'map', 'Back leads to the map'); eq(q('.lvl').dataset.id, '1', 'of the sea');
-  }, 120);
+  });
   await t('until its opponent is beaten the ground of a place is whole, and at the end of a world there is no gate; then it is open, and nothing has moved', async () => {
     for (const w of [280, 412, 768, 1280]) for (const n of [0, 1, 2, 3, 4, 5, 6, 7]) {
       const at = n > 3 ? 21 : 1, places = () => [$('map').scrollHeight, ...qa('.lvl:not([data-id="108"]),.zone h2,.trail').map(e => { const r = rect(e), m = $('map').scrollTop; return [r.left, r.top + m, r.width, r.height].map(Math.round).join(' '); })].join(), o = st({ openTo: 0, best: upTo(n), through: n > 3 });
@@ -456,8 +519,8 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       eq(places(), shut, w + ': every level, name and the length of the map stay, place ' + n); ok(!q('.brk'), 'opened without a victory just now, nothing breaks');
     }
   });
-  await t('a victory breaks the ground open once, by transform and opacity alone, and leaves nothing behind', async () => {
-    for (const n of [0, 1, 2, 3, 4, 5, 6, 7]) for (const how of [0, 3, 4].includes(n) ? ['map', 'next'] : ['map']) {
+  for (const [where, places] of [['sea', [0, 1, 2, 3]], ['space', [4, 5, 6, 7]]]) await t(`a victory breaks the ground open once, by transform and opacity alone, and leaves nothing behind: ${where}`, async () => {
+    for (const n of places) for (const how of [0, 3, 4].includes(n) ? ['map', 'next'] : ['map']) {
       await open(412, 883, st({ openTo: 0, best: upTo(n), through: n > 3 }), false); const keys = Object.keys(P().S).sort().join(); await beat(101 + n); ok(!$('cel').hidden, 'won ' + n); const kept = localStorage.getItem(KEY); 
       const was = W.Element.prototype.animate, moved = new Set(); W.Element.prototype.animate = function (f, ...x) { if (this.closest?.('#map')) for (const k of f) for (const p in k) if (!['offset', 'easing', 'composite'].includes(p)) moved.add(p); return was.call(this, f, ...x); };
       const G = W.SVGGeometryElement.prototype, ask = G.getPointAtLength; let asked = 0; G.getPointAtLength = function (l) { asked++; return ask.call(this, l); };
@@ -467,7 +530,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       if (how === 'next') { for (let i = 0; i < 90 && !(n === 3 ? q('.lvl')?.dataset.id === '21' : $('card').open); i++) await sleep(50); ok(n === 3 ? q('.lvl').dataset.id === '21' : $('card').open, 'and on it goes to what is next'); }
       else { P().goMap(); await sleep(30); ok(!q('.brk'), 'only once'); }
     }
-  }, 120);
+  }, LIMIT, 'alone');
   await t('on his way down into the next place Nook is in front of the opponent and behind the name, and not for long', async () => {
     for (const n of [1, 4]) {
       await open(412, 883, st({ openTo: 0, best: upTo(n), through: n > 3 }), false); await beat(101 + n); await click($('celNext')); const d = $('sub'), a = d.getAnimations().find(x => x.effect.getTiming().iterations === 1); if (!a) { ok(W.matchMedia('(prefers-reduced-motion: reduce)').matches, 'he is on his way'); continue; }
@@ -577,7 +640,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     P().begin(3, 7); eq(look(), sea, 'back in the sea everything is as it was');
     // with motion on, both powers and every special play out and end in the right places
     await open(412, 919, st({ best: won(25), through: true }), false); let seeds = 0, rings = 0; const was = W.Element.prototype.animate; W.Element.prototype.animate = function (...x) { if (this.matches('#app > .drift')) this.matches('.seed') ? seeds++ : rings++; return was.apply(this, x); };
-    P().begin(24, 7); await landed(); game().charge.swim = 70; game().charge.gold = 50; P().hud(); await P().power('swim'); if (!W.matchMedia('(prefers-reduced-motion: reduce)').matches) { eq(seeds, 3, 'three seeds'); eq(rings, 0, 'no bubbles'); } same('Star seeds'); await P().power('gold'); same('Solar wind');
+    quick(3); P().begin(24, 7); await landed(); game().charge.swim = 70; game().charge.gold = 50; P().hud(); await P().power('swim'); if (!W.matchMedia('(prefers-reduced-motion: reduce)').matches) { eq(seeds, 3, 'three seeds'); eq(rings, 0, 'no bubbles'); } same('Star seeds'); await P().power('gold'); same('Solar wind');
     for (const s of ['h', 'v', 'o', 'k', 'p']) { P().begin(24, 7); await landed(); const g = game(), m = best(), p = g.c[m.a].p; p.s = s; if (s === 'p') p.k = -1; P().sync(); const n = g.moves; await P().tryMove(m.a, m.b); eq(game().moves, n - 1, s + ' was played'); await landed(); same('special ' + s); eq(qa('#app > .hop,#app > .drift').length, 0, 'nothing left flying'); }
   });
   await t('nothing shows through the header: signs fade away whole, dots leave room for stars, the panel is not shaded', async () => {
@@ -695,7 +758,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
         ok(n > 20, 'enough moments seen: ' + n); for (const i of [0, 1]) ok(hi[i] > .9 && lo[i] < -.5, (i ? 'near' : 'rear') + ' wing goes up and down: ' + lo[i].toFixed(2) + ' to ' + hi[i].toFixed(2)); ok(apart < .3, 'they go together, at most ' + apart.toFixed(2) + ' apart');
       }));
     }
-  });
+  }, LIMIT, 'alone');
   await t('at the top of the map the sky runs up through the header, and the title stays readable all the way down', async () => {
     const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), lum = c => rgb(c).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0), ink = lum('#fff8ec');
     for (const from of [1, 21]) for (const [w, h] of [[360, 640], [412, 883], [1280, 800]]) {
@@ -756,7 +819,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
   await t('no zoom, no text selection, no copy menu, dialogs included', async () => {
     ok(/user-scalable=no/.test(q('meta[name=viewport]').content), 'viewport'); eq(css($('board')).touchAction, 'none', 'board'); await click($('menuBtn')); W.getSelection().selectAllChildren($('menu')); eq(String(W.getSelection()).trim(), '', 'nothing selected in the menu'); for (const e of [$('menu'), W.document.documentElement, $('card')]) eq(css(e).userSelect, 'none', e.id || 'page');
     const ev = new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true }); q('#menu h2').dispatchEvent(ev); ok(ev.defaultPrevented, 'no menu'); await click($('menuClose'));
-  });
+  }, LIMIT, 'after');
   await t('popups never scroll, not even while they open', async () => {
     const still = (e, m) => ok(!/auto|scroll/.test(css(e).overflowY) || e.scrollHeight <= e.clientHeight, `${m} scrolls: ${e.scrollHeight} in ${e.clientHeight}`);
     for (const [w, h] of [[355, 640], [412, 883]]) {
@@ -913,8 +976,13 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     for (const id of [5, 10, 15, 20, 25, 104]) { P().goMap(id); P().celebrate(P().byId(id), 88888, 2, null); if ([5, 10, 15, 20, 25].includes(id)) eq($('celNext').textContent, 'Next', 'button before the fight'); for (const e of ['celStars', 'celTitle', 'celPlace', 'celScore', 'celSub', 'celMap', 'celNext']) inside($(e), 'done, ' + e); ok($('celTitle').scrollWidth <= $('celTitle').clientWidth + 1, 'done, title fits'); soft(() => lone($('cel'), 'done')); const nx = $('celNext'), ln = W.document.createRange(); ln.selectNodeContents(nx); ok((w < 320 || ln.getClientRects().length === 1) && nx.scrollWidth <= nx.clientWidth + 1, `button "${nx.textContent}" fits on one line`); ok(!/boss/i.test($('cel').textContent), 'done says "boss"'); }
     if (bad.size) throw new Error([...bad].slice(0, 14).join('; ') + (bad.size > 14 ? `; and ${bad.size - 14} more` : ''));
   });
-  await load('about:blank', 'the empty page').catch(e => { results.push(false); out.insertRow().innerHTML = `<td class="fail">FAIL</td><td>leaving the game</td><td>${e.message}</td>`; }); restore();
-  const pass = results.filter(Boolean).length, sum = document.getElementById('sum');
-  sum.textContent = `${pass} / ${results.length} passed`; sum.className = pass === results.length ? 'pass' : 'fail'; document.title = sum.textContent;
+}
+(async () => {
+  if (mail) return passOn(); if (part) return work();
+  if (!navigator.webdriver || only || !['127.0.0.1', 'localhost'].includes(location.hostname) || !await conduct()) {
+    await tests(); await load('about:blank', 'the empty page').catch(e => show(out.insertRow(), 'leaving the game', false, e.message, 0)); restore();
+  }
+  const rows = out.rows.length, pass = out.querySelectorAll('tr.ok').length, sum = document.getElementById('sum');
+  sum.textContent = pass + ' / ' + rows + ' passed'; sum.className = pass === rows ? 'pass' : 'fail'; document.title = sum.textContent;
 })();
 </script></body></html>
