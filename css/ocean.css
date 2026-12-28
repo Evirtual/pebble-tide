@@ -182,8 +182,8 @@
 
 /* ---------- the tug of war and the castle, on the stage of a boss (js/beside.js, js/scenes.js) ---------- */
 #boss:not([data-on="boss"]) #bossPic{height:calc(var(--sh) + 12px)}
-/* a painted stage shows by itself how far things are: no bar, and its room goes to the picture. It fades at its edges */
-#boss[data-on="paint"] #hp{visibility:hidden;grid-row:3}#boss[data-on="paint"] #bossPic{grid-area:1/1/4/4;height:auto;align-self:stretch;margin:0 -6px;width:auto;min-height:0;overflow:hidden}.paint{display:block;width:100%;height:100%;position:absolute;inset:0;-webkit-mask:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000),linear-gradient(#000 88%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000),linear-gradient(#000 88%,#0000);mask-composite:intersect}#boss[data-on="paint"] #bossPic{position:relative;display:block}#boss[data-on="paint"] .bchip:has(small:empty){display:none}
+/* a painted stage shows by itself how far things are: no bar, and its room goes to the picture. Its canvas is as wide as the screen (js/scenes.js) */
+#boss[data-on="paint"] #hp{visibility:hidden;grid-row:3}#boss[data-on="paint"] #bossPic{grid-area:1/1/4/4;height:auto;align-self:stretch;margin:0 -6px;width:auto;min-height:0}.paint,.under,.air{position:absolute;z-index:-1;pointer-events:none}.air{z-index:-3;width:100vw;height:100vh;opacity:0;transition:opacity .9s}.under{z-index:-2}.air.pier{background:linear-gradient(#050b26,#0a1640 34%,#0b2350 52%,#061a38)}.air.steps{background:linear-gradient(#0c1436,#1a2350 34%,#15345c 52%,#0a2140)}#boss[data-on="paint"] #bossPic{position:relative;display:block}#boss[data-on="paint"] .bchip:has(small:empty){display:none}
 .scene{position:relative;height:100%;aspect-ratio:36/13}.scene>div,.scene .load,.scene img[class]{position:absolute}.scene img{display:block;width:100%;height:100%}
 .scene .ropes{overflow:hidden}.scene .load{transition:transform .55s cubic-bezier(.3,1.25,.5,1)}
 /* Nook and the crab lean into it when they pull and are dragged forward when the other one does. In between both sway, each in its own time */
@@ -205,3 +205,5 @@
 .lvl:is(.mini,.mid).lock .stone{background:radial-gradient(circle at 36% 26%,#6d93a3,#3f6c80 60%,#30566c);box-shadow:0 6px 0 #0000004d,0 0 0 4px #ffffff30}.lvl.lock:is(.mini,.mid) .stone img{filter:brightness(0) opacity(.4)}
 .lvl:is(.mini,.mid).now .stone{box-shadow:0 6px 0 #8a4a10,0 0 0 5px #ffd257,0 0 0 11px #ffd25750,0 0 34px #ffd257}
 .lvl:is(.mini,.mid)+#sub{margin-top:-100px}.lvl.boss .stone{width:108px;height:108px}.lvl.boss.hole .stone{width:calc(var(--w)*.7);height:calc(var(--w)*.7)}
+/* where the screen is high enough the stage takes the room that would stay empty over the board. --rh: how high the board is for its width, so that it keeps its size */
+@supports (height:1dvh){@media (orientation:portrait) and (max-width:600px){#boss{--sh:max(clamp(74px,min(13.4vh,30.7vw),140px),min(42vw,100dvh - 394px - var(--rh,1)*100vw,200px))}}}

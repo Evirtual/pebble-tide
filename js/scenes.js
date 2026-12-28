@@ -121,28 +121,34 @@ SCENES.castle = {
 
 // ---------- the stage they all share ----------
 function open(host, name, o) {   // o: calm() no motion, held() keep still for a moment, seen() in sight, and what the scene itself wants
-  const S = SCENES[name], [bw, bh, by] = S.box; host.innerHTML = '<canvas class="paint" aria-hidden="true"></canvas>'; const c = host.firstChild, g = c.getContext('2d');
+  const S = SCENES[name], [bw, bh, by] = S.box; host.innerHTML = '<i class="air"></i><canvas class="under" width="8" height="32" aria-hidden="true"></canvas><canvas class="paint" aria-hidden="true"></canvas>'; const [air, under, c] = host.children, g = c.getContext('2d'), u = under.getContext('2d'); air.className += ' ' + name;
   const pic = src => { const i = new Image(); i.onload = () => wake(); i.src = src; return i; }, s = Object.assign(S.start({ ...o, pics: (o.pics || []).map(pic) }), { t: 0 });
-  let id = 0, last = 0, drawn = 0, k = 1, left = 0, until = 0, over = false;
-  const fit = () => {   // the scene keeps its shape: as large as fits, on the ground, and what is beside it goes on to both edges
-    const w = host.clientWidth, h = host.clientHeight, d = Math.min(3, devicePixelRatio || 1); if (!w || !h) return false; const W = Math.round(w * d), H = Math.round(h * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-    k = Math.min(w / bw, h / bh); left = (w / k - bw) / 2; s.top = h / k - bh; return true;
+  let id = 0, last = 0, drawn = 0, k = 1, d = 1, left = 0, right = 0, sky = 0, until = 0, over = false;
+  // The scene keeps its shape: as large as fits, on the ground. The canvas itself is as wide as the screen and begins at its upper edge, so nothing of the
+  // picture ends before the screen does. Below it the last row of the picture goes on behind the board and fades there (under)
+  const fit = () => {
+    const w = host.clientWidth, h = host.clientHeight, full = document.documentElement.clientWidth, r = host.getBoundingClientRect(), high = Math.round(r.top + h); d = Math.min(2.5, devicePixelRatio || 1); if (!w || !h) return false; const W = Math.round(full * d), H = Math.round(high * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    k = Math.min(w / bw, h / bh); left = (r.left + (w - bw * k) / 2) / k; right = full / k - left; s.top = h / k - bh; sky = by - s.top - r.top / k;
+    c.style.cssText = `left:${-r.left}px;top:${-r.top}px;width:${full}px;height:${high}px`; under.style.cssText = `left:${-r.left}px;top:${h - 1}px;width:${full}px;height:${Math.max(0, innerHeight - high + 1)}px`; air.style.left = -r.left + 'px'; air.style.top = -r.top + 'px'; return true;
   };
-  const paint = () => { if (!c.width || c.width < 2) { if (!fit()) return; } const d = c.width / host.clientWidth; X = g; L0 = -left; R0 = bw + left; X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, c.width, c.height); X.setTransform(d * k, 0, 0, d * k, left * d * k, (s.top - by) * d * k); X.lineCap = 'butt'; X.lineJoin = 'round'; X.globalAlpha = 1; S.draw(s, X, { l: L0, r: R0, top: by - s.top }); drawn++; c.dataset.n = drawn; };
+  const paint = () => { if (!c.width || c.width < 2) { if (!fit()) return; } X = g; L0 = -left; R0 = right; kit.sky = sky; X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, c.width, c.height); X.setTransform(d * k, 0, 0, d * k, left * d * k, -sky * d * k); X.lineCap = 'butt'; X.lineJoin = 'round'; X.globalAlpha = 1; S.draw(s, X, { l: L0, r: R0, top: by - s.top, sky }); drawn++; c.dataset.n = drawn;
+    if (S.air) { const a = S.air(s).toFixed(2); if (air.style.opacity !== a) air.style.opacity = a; }
+    if (drawn % 3 === 1 || o.calm()) { u.globalCompositeOperation = 'copy'; u.drawImage(c, 0, c.height - 2, c.width, 1, 0, 0, 8, 32); u.globalCompositeOperation = 'destination-in'; u.fillStyle = fade; u.fillRect(0, 0, 8, 32); } };
+  const fade = u.createLinearGradient(0, 0, 0, 32); for (const [at, a] of [[0, 1], [.05, .9], [.16, .56], [.3, .28], [.55, .09], [.9, 0]]) fade.addColorStop(at, `rgba(0,0,0,${a})`);
   const loop = now => {
     id = 0; if (over || !host.contains(c) || !o.seen()) return; if (o.calm()) { S.skip?.(s); s.drops = []; paint(); return; }
     const dt = Math.min(.25, (now - last) / 1000), busy = now < until; if (!busy && (dt < .031 || o.held())) { if (o.held()) last = now; id = requestAnimationFrame(loop); return; }
     last = now; const more = S.step(s, dt); if (more) until = Math.max(until, now + 60); paint(); id = requestAnimationFrame(loop);
   };
   const wake = () => { if (!id && !over) { last = performance.now(); id = requestAnimationFrame(loop); } };
-  new ResizeObserver(() => { if (fit()) paint(); }).observe(host);
+  const sizes = new ResizeObserver(() => { if (!over && host.contains(c) && fit()) paint(); }); sizes.observe(host); sizes.observe(document.documentElement);
   return {
     set(d) { S.set(s, d); if (fit()) paint(); wake(); },
     act(what, d) { until = performance.now() + 100; const r = S.act[what](s, d); wake(); return r; },
     still(what, d) { S.act[what](s, d); if (S.still) { s.T = S.still; } s.hit = s.broke = true; if (fit()) paint(); },   // one clear picture of what happens
     // where it is on the page
-    spot(...a) { const [x, y] = S.spot(s, ...a), r = c.getBoundingClientRect(); return { left: r.left + (x + left) * k, top: r.top + (y - by + s.top) * k, width: 0, height: 0 }; },
-    won() { S.won?.(s); wake(); }, get state() { return s; }, close() { over = true; cancelAnimationFrame(id); },
+    spot(...a) { const [x, y] = S.spot(s, ...a); return { left: (x + left) * k, top: (y - sky) * k, width: 0, height: 0 }; },
+    won() { S.won?.(s); wake(); }, get state() { return s; }, close() { over = true; sizes.disconnect(); cancelAnimationFrame(id); },
   };
 }
 // what the scenes in the other files draw with. The canvas comes first in each of these

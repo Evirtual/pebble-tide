@@ -36,7 +36,7 @@ test('every start: full, no line already made, at least one move, the same for t
 });
 test('launch pads: what is cleared around a shuttle fills it, and never by more than was cleared there', () => {
   let filled = 0;
-  for (const id of [26, 27, 28, 29, 30, 106]) for (let seed = 1; seed <= 12; seed++) {
+  for (const id of [26, 27, 28, 29, 106]) for (let seed = 1; seed <= 12; seed++) {
     const lv = byId(id), st = E.start(lv, seed), pads = E.pads(lv); assert.deepEqual(st.fuel, pads.map(() => 0)); let fuel = [...st.fuel], lifts = 0;
     while (!st.over) {
       const m = E.moves(st).sort((a, b) => b.v - a.v)[0], r = E.swap(st, lv, m.a, m.b);
@@ -146,7 +146,7 @@ test('the end: goals met wins at once, moves used up loses, the spring tide spen
   st = E.start(LEVELS[1], 3); st.moves = 1; m = E.moves(st)[0]; E.swap(st, LEVELS[1], m.a, m.b); assert.equal(st.over, 'lost'); assert.equal(E.swap(st, LEVELS[1], m.a, m.b).ok, false);
 });
 test('the end: a helper that is full goes off once by itself, before the moves left over; one that is not full does nothing', () => {
-  for (const id of [1, 9, 21, 30, 35, 38, 40, 101, 105, 106, 107, 108]) for (const spare of [0, 4]) for (const [gold, swim] of [[0, 0], [49, 69], [50, 0], [0, 70], [50, 70]]) for (let seed = 1; seed <= 6; seed++) {
+  for (const id of [1, 9, 21, 29, 34, 38, 39, 101, 105, 106, 107, 108]) for (const spare of [0, 4]) for (const [gold, swim] of [[0, 0], [49, 69], [50, 0], [0, 70], [50, 70]]) for (let seed = 1; seed <= 6; seed++) {
     const st = E.start(byId(id), seed), at = `level ${id}, ${spare} moves, wave ${gold}, bubbles ${swim}, seed ${seed}`; st.over = 'won'; st.moves = spare; st.charge = { swim, gold };
     const s0 = st.score, steps = E.finale(st), fired = steps.filter(s => s.t === 'power').map(s => s.p), want = [...(swim === 70 ? ['swim'] : []), ...(gold === 50 ? ['gold'] : [])];
     assert.deepEqual(fired, want, at); assert.deepEqual(st.charge, { swim: swim === 70 ? 0 : swim, gold: gold === 50 ? 0 : gold }, at + ': nothing fills again');
@@ -257,7 +257,7 @@ test('art: every picture is clean SVG; the page colours agree with the manifest'
 });
 
 test('star doors: two far places are neighbours, each door leads to its own other half, and a swap through one is counted', () => {
-  for (const id of [31, 32, 33, 34, 35, 107]) for (let seed = 1; seed <= 12; seed++) {
+  for (const id of [31, 32, 33, 34, 107]) for (let seed = 1; seed <= 12; seed++) {
     const lv = byId(id), st = E.start(lv, seed); assert.deepEqual(st.doors, E.doors(lv));
     if (lv.show) assert.ok(E.moves(st).some(m => m.door), 'where the doors are new, the first board has a move through them');
     for (let n = 0; n < 30 && !st.over; n++) {
@@ -271,7 +271,7 @@ test('star doors: two far places are neighbours, each door leads to its own othe
 });
 
 test('falling stars: the ring counts down, the star falls where it said, and it makes a nova, knocks a rock or melts frost', () => {
-  for (const id of [36, 37, 38, 39, 40, 108]) for (let seed = 1; seed <= 12; seed++) {
+  for (const id of [36, 37, 38, 39, 108]) for (let seed = 1; seed <= 12; seed++) {
     const lv = byId(id), st = E.start(lv, seed); assert.equal(st.star.wait, lv.fall); assert.ok(st.c[st.star.at].p, 'it starts on a piece');
     for (let n = 0; n < 30 && !st.over; n++) {
       const was = { ...st.star }, m = E.moves(st)[0], r = E.swap(st, lv, m.a, m.b), fell = r.steps.filter(q => q.t === 'star');
@@ -364,7 +364,7 @@ test('beside the board: every stage goes on by its own rule only, says what happ
 test('beside the board: the hint shows a move that helps there when there is one', () => {
   for (const lv of beside) { const R = Side[lv.side.rule]; let n = 0, ok = 0; for (let seed = 1; seed <= 12; seed++) walk(lv.id, seed, any(seed), was => { const gain = m => { const s = structuredClone(was), x = E.swap(s, lv, m.a, m.b), q = clears(x).find(s => s.first); return R.have(q.stands, lv.side) - R.have(was.side, lv.side); }, l = E.moves(was).sort((a, b) => b.v - a.v); if (l.some(m => gain(m) > 0)) { n++; ok += gain(l[0]) > 0; } }); assert.ok(n > 40 && ok / n > .85, [lv.name, n, ok].join()); }
 });
-const doing = (rule, q, ...lines) => { const s = Side[rule].start(q, () => 0), out = lines.map(c => Side[rule].line(s, q, { n: {}, all: 3, own: true, made: 0, pair: false, gone: [], W: 8, ...c }).length); return [s, out]; };
+const doing = (rule, q, ...lines) => { const s = Side[rule].start(q, () => 0), out = lines.map(c => Side[rule].line(s, q, { n: {}, all: 3, own: true, made: 0, big: 0, pair: false, gone: [], W: 8, ...c }).length); return [s, out]; };
 test('the lamps: three of the piece in the bright one, in a line of your own; what falls lights none', () => {
   const q = { n: 3, own: 1, kinds: [0, 1, 2] }, s = Side.lamps.start(q, () => 0); assert.ok(s.seq.every((k, i) => k !== s.seq[i - 1]), 'never the same twice in a row');
   const [a, b, c] = s.seq; assert.deepEqual(doing('lamps', q, { n: { [b]: 5 } }, { n: { [a]: 2 } }, { n: { [a]: 3 }, own: false }, { n: { [a]: 3 } }, { n: { [b]: 3, [c]: 4 } })[1], [0, 0, 0, 1, 2]);

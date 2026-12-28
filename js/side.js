@@ -2,7 +2,7 @@
 // on the stage above it. Each rule has
 //   start(q, dice)       what stands there at first. q: lv.side, dice(n): a number from 0 to n - 1
 //   line(s, q, c)        what one clearing does. c: { n: how many of each kind, all, own: the player's own line and not what fell into place, made: the
-//                        specials it made, pair: two specials swapped, gone, W }. Changes s and returns what happened, for the picture, one entry each
+//                        specials it made, big: how many of them were five in a row or a corner, pair: two specials swapped, gone, W }. Changes s and returns what happened, for the picture, one entry each
 //   after(s, q)          what works against the player after a move that did not end the level, or nothing
 //   have(s), need(q)     how far it is, and how far it has to be
 //   mend(s, q)           a saved game that was damaged: the parts of it that can be trusted
