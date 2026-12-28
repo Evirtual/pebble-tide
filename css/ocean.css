@@ -190,5 +190,11 @@
 /* the chest under the sand, the castle, and the marks of the water */
 #board>.prize{pointer-events:none}.prize img{display:block;width:100%;height:100%}#board>.prize.castle{width:calc(var(--c)*2.08);height:calc(var(--c)*2.08);z-index:3}
 #board>.prize.chest{left:calc(var(--c)*2.1);top:calc(var(--c)*3);width:calc(var(--c)*3.8);height:calc(var(--c)*2.95)}#board>.prize.chest.open{z-index:3;top:calc(var(--c)*2.2);height:calc(var(--c)*3.7)}#board:has(.chest) .sand{z-index:1}
-.flood{z-index:1;pointer-events:none;padding:1.5px}.floodn{z-index:4;pointer-events:none}.flood img{display:block;width:100%;height:100%}.floodn img{position:absolute;right:-3%;top:-5%;width:42%;height:42%;rotate:var(--turn,0deg)}.floodn.near img{width:54%;height:54%;top:-12%;right:-8%}
-.floodn.near img{transform-origin:50% 60%;animation:warn .5s ease-in-out infinite alternate}@keyframes warn{to{transform:scale(1.22)}}
+.flood{z-index:1;pointer-events:none;padding:1px}.floodn{z-index:4;pointer-events:none;overflow:hidden;border-radius:16%}.floodn.back{opacity:.38}.floodn.near{overflow:visible}.flood img,.floodn img{display:block;width:100%;height:100%}
+.floodn img{rotate:var(--turn,0deg)}.floodn.near img{rotate:none;position:absolute;width:62%;height:62%;top:-16%;right:-12%;transform-origin:50% 60%;animation:warn .5s ease-in-out infinite alternate}@keyframes warn{to{transform:scale(1.22)}}
+/* at the castle the panel tells what to keep: a shield and three small towers that stand or lie broken. The end of the count is the win */
+.goal.keep{gap:clamp(2px,1vw,5px)}.goal.keep img:first-child{margin-right:clamp(2px,1.2vw,7px)}#vMoves.good{color:#8ff0b8}
+/* the first move at the castle: all but the line is dimmed, and a hand shows the way */
+#board>.veil{width:auto;height:auto;inset:0;z-index:5;pointer-events:none;background:#04162bb8}#board>.hand{z-index:7;pointer-events:none;width:calc(var(--c)*.95);height:calc(var(--c)*.95);transform:translate(var(--hx),var(--hy))}#board>.go{z-index:6;pointer-events:none}.go img{display:block;width:100%;height:100%;transform:rotate(var(--way))}.hand img{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 3px #0007)}
+#board>.hand{animation:show 1.9s ease-in-out infinite}@keyframes show{0%,12%{transform:none;opacity:0}22%{transform:none;opacity:1}62%,80%{transform:translate(var(--hx),var(--hy));opacity:1}92%,100%{transform:translate(var(--hx),var(--hy));opacity:0}}
+#board>.skip{left:50%;top:0;width:auto;height:44px;min-width:92px;margin-left:-46px;z-index:8;border-radius:22px;border:2px solid #ffffffb0;background:#123a55;color:#fff;font:600 16px/1 Rubik,sans-serif;cursor:pointer}

@@ -85,6 +85,8 @@ const wet = st => st.c.flatMap((c, i) => c.sand && !c.h ? [i] : []);
 const reached = (st, i) => !st.c[i].h && !st.c[i].sand && (i >= (st.H - 1) * st.W || near(st, i).some(j => st.c[j].sand && far(st, i) <= far(st, j)));
 // the way the water comes to a place: up, right, left or down, as quarter turns from up
 const flow = (st, i) => { const [x, y] = xy(st, i), from = [[x, y + 1], [x - 1, y], [x, y - 1], [x + 1, y]].findIndex(([a, b]) => { const j = ix(st, a, b); return j < 0 ? b === st.H : st.c[j].sand && far(st, i) <= far(st, j); }); return Math.max(0, from); };
+// does the water at place i come nearer to the castle there, or does it only fill up a place behind its front?
+const front = (st, i) => !near(st, i).some(j => st.c[j].sand && far(st, j) < far(st, i));
 const threat = st => st.hold ? wet(st).filter(i => far(st, i) === 1) : [];
 function ahead(st, lv) {
   const all = st.c.flatMap((_, i) => reached(st, i) ? [i] : []), out = [];
@@ -559,5 +561,5 @@ function finale(st) {
   return steps;
 }
 
-root.Engine = { PTS, castle, threat, flow, reached, urge, doors, through, TANK, LIFT_HIT, HIT, pairHit, pads, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
+root.Engine = { PTS, castle, threat, front, flow, reached, urge, doors, through, TANK, LIFT_HIT, HIT, pairHit, pads, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

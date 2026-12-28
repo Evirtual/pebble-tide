@@ -71,7 +71,7 @@ const LEVELS = [
     tip: 'Two goals at once: the sand and the sand dollars.',
     map: ['##....##', '#.ssss.#', '.ss..ss.', '.s.SS.s.', '.s.SS.s.', '.ss..ss.', '#.ssss.#', '##....##'] },
   { name: 'Castle Walls', kinds: [0, 1, 2, 3, 4], moves: 18, goal: {}, hold: { up: 3, n: 7 }, stars: [19500, 25750],
-    tip: 'Blue arrows show where the water goes after your move.',
+    tip: 'Clear pieces in the water and it dries up there.',
     map: ['.#.##.#.', '........', '...CC...', '...CC...', '........', '........', 'ssssssss', 'ssssssss'] },
 
   { name: 'Drifting In', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { bottle: 2 }, atOnce: 2, stars: [8500, 13250],

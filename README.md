@@ -93,6 +93,8 @@ These are computer players. The numbers compare battles with each other, they do
 The water comes up from the bottom row, seven places after every move, and only where the board showed it before the move. A place cleared in that
 move stays dry, and clearing a piece that lies in the water dries its place. Water beside the castle does nothing at once: it has to be there for a
 whole move, with a warning sign on it, before one of the three towers falls. The level is won when the moves are used up and a tower stands.
+Light waves over the pieces show where the water comes next, from the side it comes from; they are faint where it only fills up places behind its front.
+The very first try starts on a chosen board, where a hand shows one move that dries the water under the castle (`tide` in the save: it was shown).
 How hard it is depends on one number, `hold.n`. Over 300 games the careful bot wins 99%, one that looks at six moves only 89%, random moves 1%.
 
 `tests/stops.html` (with `npm run serve`) starts any of these situations with one tap.

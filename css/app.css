@@ -120,7 +120,7 @@ dialog::backdrop{background:linear-gradient(#021420b8 calc(100% - 150px),#021420
 .card h2{margin:6px 0 0;font:400 25px/1.2 Bungee,sans-serif}
 .stars{display:flex;justify-content:center;gap:4px;margin:16px 0 0}.stars img{width:46px;height:46px}.stars img:nth-child(2){margin-top:-8px}
 #cGoals{display:grid;gap:12px;justify-content:center;margin:22px 0 0}
-.gline{display:flex;align-items:center;gap:12px;font-weight:600;font-size:17px;text-align:left}.gline img{width:38px;height:38px}
+.gline{display:flex;align-items:center;gap:12px;font-weight:600;font-size:17px;text-align:left}.gline img{flex:none;width:38px;height:38px}
 #cNote{margin:20px 0 0;color:var(--dim);font-size:15px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}.row2.one{grid-template-columns:1fr}
 .gold,.soft{min-height:52px;padding:8px 12px;border-radius:18px;font:400 16px/1.15 Bungee,sans-serif}
