@@ -40,14 +40,17 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 
 | Area | Levels | New |
 | --- | --- | --- |
-| Sunset Shallows | 1-4, Pier Lights and Seahorse Cage | lines, specials, points and pieces to clear; the last two are played beside the board |
-| Sandy Flats | 7-10, Tug of War and Castle Walls | sand; the last two are played beside the board |
-| Driftwood Bay | 11-14, Load the Raft and Stone Steps | bottles; the last two are played beside the board |
-| Barnacle Reef | 16-19, Pearl Clam and Turtle Trail | barnacles and kelp; the last two are played beside the board |
-| The Moon (space) | 21-25 | whirls |
-| Ringed Planet (space) | 26-30 | launch pads |
-| Giant Star (space) | 31-35 | doors that are neighbours |
-| Black Hole (space) | 36-40 | falling stars, and the earlier rules together |
+| Sunset Shallows | 1-4, Pier Lights and Seahorse Cage | lines, specials, points and pieces to clear |
+| Sandy Flats | 8-11, Tug of War and Castle Walls | sand |
+| Driftwood Bay | 15-18, Load the Raft and Stone Steps | bottles |
+| Barnacle Reef | 22-25, Pearl Clam and Turtle Trail | barnacles and kelp |
+| The Moon (space) | 29-32, Big Telescope and Moon Buggy | whirls |
+| Ringed Planet (space) | 36-39, Runway Lights and Warm Station | launch pads |
+| Giant Star (space) | 43-46, Sun Sail and Two Tanks | doors that are neighbours |
+| Black Hole (space) | 50-53, Star Picture and Last Beacon | falling stars, and the earlier rules together |
+
+Every place has seven stops: four levels, a mini and a medium stop played beside the board, and its guardian. That makes 56. Each stop counts, but only the
+four levels show their number. The numbers are what the player sees; the ids in `js/levels.js`, by which progress is saved, never change.
 
 Moves and stars were set by a bot (`npm run tune`): it looks one move ahead, uses powers as soon as they are full (counted as 4 and 5 moves) and cannot see what will fall in. Over 100
 games it wins between about 89% and 100% depending on the level. That is a rough estimate of the difficulty for a careful
@@ -99,7 +102,7 @@ These two use the stage of the battles. The board has nothing on it but pieces.
   sea that is begun and not finished; a finished tower holds. It comes after everything has fallen, and what it takes is settled then, so the player can go
   on while it is under way. A move that wins, and the last move, bring no wave. 15 moves.
 
-The castle is painted on a canvas (`js/scenes.js`): calm at 30 pictures a second or fewer, nothing out of sight, one still picture with reduced motion.
+The castle and all the others below are painted on a canvas as wide as the screen (`js/scenes.js`): calm at 30 pictures a second or fewer, nothing out of sight, one still picture with reduced motion.
 
 Over 300 games each, one bot looks at every move and values what the rule asks for, one looks at six moves only, one moves at random, one always takes the
 biggest line:
