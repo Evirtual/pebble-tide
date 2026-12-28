@@ -123,6 +123,8 @@ The ids in `js/levels.js` are older than these numbers, and the saves use the id
 `npm test` runs the rules and lets the bot play every level. `npm run test:ui` (or `npm run serve` and
 http://127.0.0.1:5196/tests/ui.html) plays the real page: every level, winning, losing, reload, damaged saves, sound,
 keyboard, and layout at 27 screen sizes, from a folded phone (280x653) and phones on their side to a 3440x1440 monitor.
-`/tests/ui.html?only=layout` runs just the tests with that word in their name. `css/fit.css` holds what differs on short,
-narrow, sideways and very big screens. A push to `main` runs both and deploys to GitHub Pages only if
-they pass.
+`/tests/ui.html?only=layout` runs just the tests with that word in their name. Opened by hand they run one after the
+other. `npm run test:ui` and GitHub run them in up to four pages side by side, each with its own process and saved game;
+what measures time runs last, alone. A page that hangs, breaks or closes is a failed test with its name. `css/fit.css`
+holds what differs on short, narrow, sideways and very big screens. A push to `main` runs both and deploys to GitHub
+Pages only if they pass.

@@ -61,7 +61,7 @@ const goals = lv => {   // what a level asks for, in the order it is shown
   const g = lv.goal, out = [];
   if (g.boss) out.push({ t: 'boss', n: g.boss });
   if (lv.tug) out.push({ t: 'tug', n: lv.tug.steps });
-  if (lv.build) out.push({ t: 'build', n: lv.build.reduce((a, n) => a + n, 0) });
+  if (lv.build) out.push({ t: 'build', n: lv.build.reduce((a, n) => a + n, 0), parts: [...lv.build] });
   if (g.nova) out.push({ t: 'nova', n: g.nova });
   if (g.door) out.push({ t: 'door', n: g.door });
   if (g.lift) out.push({ t: 'lift', n: g.lift });
