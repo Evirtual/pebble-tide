@@ -192,7 +192,7 @@ const DEPTH = [[[0, 0, '#6b4279', '#6b4279'], [0, 'head', '#9a5e80', '#9a5e80'],
 // 'hover' keeps its place and only sways a little, 'still' does not move. 'dist' is far away: pale, so that nobody takes it for something to tap
 const LIFE = [
   [['sun', 'shine', 50, 13, 190, 6, 0], ['glint', 'still', 50, 25.49, 190, 0, 0], ['gull', 'swim r fly', 16, 17.9, 48, 25, -9], ['gull', 'swim fly', 80, 15.8, 42, 34, -20], ['boat', 'rock afloat', 80, 25.5, 62, 5, 0], ['school', 'swim', 0, 35.4, 120, 26, -6], ['blues', 'swim r', 0, 68.3, 104, 31, -20], ],
-  [['rays', 'beams', 50, 0, 520, 0, 0], ['turtle', 'swim', 0, 47.4, 112, 38, -10], ['blues', 'swim r', 0, 29, 120, 29, -4], ['school', 'swim', 0, 70, 104, 24, -16]],
+  [['rays', 'beams', 50, 0, 520, 0, 0], ['turtle', 'swim', 0, 57.4, 112, 38, -10], ['blues', 'swim r', 0, 25.7, 120, 29, -4], ['school', 'swim', 0, 70, 104, 24, -16]],
   [['jelly', 'drift', 13, 20, 58, 8, 0], ['jelly', 'drift', 86, 63.4, 46, 10, -4], ['jelly', 'drift', 10, 53.5, 38, 9, -2], ['school', 'swim r', 0, 40, 96, 33, -12]],
   [['drop', 'floor', 50, 100, 412, 0, 0], ['jelly', 'drift', 86, 42.4, 54, 8.6, -5], ['plankton', '', 50, 0, 560, 0, 0], ['whale', 'swim', 0, 16.4, 250, 60, -22], ['jelly', 'drift', 88, 64, 40, 11, -3], ['hill', 'floor', 50, 100, 412, 0, 0], ['coral', 'stand raised', 11, 100, 90, 0, 0], ['coral', 'stand raised', 89, 100, 76, 0, 0], ['bed', 'floor', 50, 100, 412, 0, 0]],
   [['home', 'still dist', 87, 36.5, 90, 0, 0], ['satellite', 'swim r glide', 14, 27, 78, 46, -9], ['satellite', 'swim glide', 86, 63, 66, 58, -24]],
