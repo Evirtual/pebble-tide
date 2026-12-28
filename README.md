@@ -58,7 +58,8 @@ player, not a measurement of people.
 The four places of a theme are four stops of one journey, in an order the player understands at a glance. In the sea it is: from the
 beach at sunset it goes deeper and deeper, down to the reef at night. In space it is one trip, each stop further from home: the grey
 Moon with home still large in its sky, the icy Ringed Planet with small ships between its rings, the Giant Star, the brightest place, and
-the Black Hole, the darkest, who is himself the last opponent. Behind him stands a gate, as at the end of the sea: a gate leads into every new world.
+the Black Hole, the darkest, who is himself the last opponent. Behind him stands a gate, as at the end of the sea: a gate leads into every new world, and it is not to be seen before the last opponent is beaten.
+Every place ends in whole ground. Beating its opponent breaks it open, once, and the way goes on through the gap.
 
 - Settle the journey in one sentence before drawing anything. If the order needs explaining, it is not the right one yet.
 - Scenery, colours, name and opponent of a place belong to its stop, and would look wrong at another one.

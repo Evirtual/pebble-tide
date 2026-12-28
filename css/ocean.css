@@ -119,6 +119,9 @@
 @media (prefers-reduced-motion:reduce){.life.swim{left:16%}.life.swim.r{right:16%}.life.swim[style*='--x'],.life.swim.r[style*='--x']{left:var(--x);right:auto;transform:translateX(-50%)}.bub{opacity:.4;bottom:30%}}
 
 /* ---------- the gate, and space behind it ---------- */
+.nogate{width:190px;aspect-ratio:160/140;margin:0 auto}
+/* the pieces of the ground that breaks open, and the dots of the way that come with it: there for a second, then gone */
+.brk{aspect-ratio:400/420;pointer-events:none}.brk.end{width:412px;left:50%;top:100%;aspect-ratio:412/296}.brk>div{position:absolute}.brk svg{display:block;width:100%}.dots{position:absolute;inset:0;pointer-events:none}.dots>div{position:absolute;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fff;opacity:0}
 #gate,#gate2{position:relative;z-index:2;display:block;width:190px;margin:0 auto}#gate svg,#gate2 svg{display:block;width:100%;overflow:visible}#gate.open svg+svg,#gate.open i+svg{position:absolute;left:0;top:0}#gate.open i{position:absolute;left:41.9%;top:46.4%;width:16.2%;aspect-ratio:1;border-radius:50%;background:#fff;animation-timing-function:steps(78)}
 /* the light around the open gate is a still picture behind it. As a filter it was worked out anew for every frame of the swirl, a third of all the graphics work on a phone */
 #gate.open::before{content:"";position:absolute;z-index:-1;inset:-32% -24% -26%;background:radial-gradient(closest-side at 50% 52%,#a877eec8 48%,#a877ee86 57%,#a877ee48 67%,#a877ee20 78%,#a877ee0a 89%,#a877ee00)}

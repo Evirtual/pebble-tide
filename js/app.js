@@ -63,6 +63,10 @@ const LV = () => byId(S.game.lv);
 const area = id => byId(id).area, worldOf = id => AREAS[area(id)].world;
 const before = id => LEVELS[LEVELS.indexOf(byId(id)) - 1], after = id => LEVELS[LEVELS.indexOf(byId(id)) + 1];
 const open = id => !before(id) || !!S.best[id] || !!S.best[before(id).id] || id <= S.openTo;
+// Where a place ends the ground is whole, and it opens for the way to the next one when its opponent is beaten (or when the next place was open before
+// there were opponents). The gate at the end of a world is not shown before its last opponent is beaten. Nothing of this is saved: it follows from the levels
+const openAfter = n => { const next = LEVELS.find(l => l.area === n + 1); return next && AREAS[n + 1].world === AREAS[n].world ? open(next.id) : !!S.best[LEVELS.findLast(l => l.area === n).id] || (!AREAS[n].world && S.through); };
+let won = -1, opening = null;   // the place whose opponent was beaten just now, until the map has shown its ground break open;  opening: while it does
 const current = () => LEVELS[Math.min(LEVELS.length - 1, LEVELS.reduce((m, l, i) => S.best[l.id] ? i : m, -1) + 1)].id;   // the first one after the last one cleared
 
 // ---------- sound: made here, nothing downloaded ----------
@@ -96,6 +100,7 @@ function wash(t, dur, { from = 400, to = 2400, vol = .14, q = .8 } = {}) {
 }
 const SCALE = [392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319];
 const SND = {
+  open: () => voice('open', t => { wash(t, 1, { from: 1100, to: 180, vol: .2 }); tone(t + .05, 110, .4, { type: 'triangle', vol: .16, to: 55 }); tone(t + .25, 90, .5, { type: 'triangle', vol: .12, to: 45 }); }),
   tap: () => voice('tap', t => tone(t, 560, .05, { type: 'triangle', vol: .06 })),
   swap: () => voice('swap', t => tone(t, 300, .1, { to: 520, vol: .07 })),
   nope: () => voice('nope', t => { tone(t, 220, .1, { vol: .09, to: 180 }); tone(t + .1, 170, .13, { vol: .09, to: 140 }); }),
@@ -159,11 +164,11 @@ function drawMap() {
   AREAS.forEach((a, n) => {
     if (a.world !== world) return;
     const lv = LEVELS.filter(l => l.area === n), got = lv.reduce((t, l) => t + (S.best[l.id]?.stars || 0), 0);
-    const z = el('zone', `${Ocean.life(n)}<h2>${a.name}</h2><p>${a.note}</p><p class="zst" aria-label="${got} of ${lv.length * 3} stars here"><img src="${Art.star(true)}" alt="">${got} / ${lv.length * 3}</p><div class="trail"></div>`), tr = z.querySelector('.trail'); z.dataset.z = n;
+    const z = el('zone', `${Ocean.life(n, !openAfter(n))}<h2>${a.name}</h2><p>${a.note}</p><p class="zst" aria-label="${got} of ${lv.length * 3} stars here"><img src="${Art.star(true)}" alt="">${got} / ${lv.length * 3}</p><div class="trail"></div>`), tr = z.querySelector('.trail'); z.dataset.z = n;
     // the dots leave room for the stars under a cleared level
     const room = LEVELS.filter(l => l.area === n).map((l, i) => S.best[l.id] ? `<rect x="${Ocean.NODES[n][i][0] - 10}" y="${Ocean.NODES[n][i][1] + (l.boss ? 56 : 35)}" width="20" height="31"/>` : '').join('');
     // they start at level 1: nothing comes before it. Every other place is reached from an opponent or a gate
-    tr.innerHTML = `<svg class="way" viewBox="0 0 100 ${Ocean.TRAIL_H}" preserveAspectRatio="none" aria-hidden="true"><mask id="way${n}" maskUnits="userSpaceOnUse" x="-50" y="-100" width="200" height="1000"><path fill="#fff" d="M-50-100H150V900H-50Z"/>${room}</mask><path d="${n ? Ocean.trail(n) : Ocean.trail(n).replace(/^M[^C]*C\S+ \S+ \S+ \S+ /, 'M')}" mask="url(#way${n})" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" vector-effect="non-scaling-stroke"/></svg>`;
+    tr.innerHTML = `<svg class="way" viewBox="0 0 100 ${Ocean.TRAIL_H}" preserveAspectRatio="none" aria-hidden="true"><mask id="way${n}" maskUnits="userSpaceOnUse" x="-50" y="-100" width="200" height="1000"><path fill="#fff" d="M-50-100H150V${openAfter(n) ? 900 : Ocean.EDGE}H-50Z"/>${room}</mask><path d="${n ? Ocean.trail(n) : Ocean.trail(n).replace(/^M[^C]*C\S+ \S+ \S+ \S+ /, 'M')}" mask="url(#way${n})" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" vector-effect="non-scaling-stroke"/></svg>`;
     LEVELS.filter(l => l.area === n).forEach((l, i) => {
       const b = document.createElement('button'), best = S.best[l.id], ok = open(l.id), [x, y] = Ocean.NODES[n][i];
       b.className = 'lvl' + (l.boss ? ' boss' : '') + (ok ? '' : ' lock') + (l.id === now && ok && !best ? ' now' : ''); b.dataset.id = l.id;
@@ -176,26 +181,25 @@ function drawMap() {
     });
     box.append(z); seen.observe(z); z.querySelectorAll('.life:not(.swim),.lvl').forEach(e => near.observe(e));
     if (n === area(here.at(-1).id)) {
-      const p = document.createElement('p'); p.className = 'mapend';
-      p.textContent = !world ? (gateOpen() ? 'The gate is open. Tap it to go through.' : 'A gate on the sea floor. It opens when Old Lanternjaw is beaten.') : LEVELS.every(l => S.best[l.id]) ? 'You have cleared every level.\nNothing is behind the gate yet.' : 'A gate to the next world.\nNothing is behind it yet.';
-      z.append(world ? nextGate() : gateButton()); z.append(p);
+      const p = document.createElement('p'), there = openAfter(n); p.className = 'mapend';
+      p.textContent = !there ? (world ? 'The last opponent in space\nis a black hole.' : 'The last opponent in the sea.') : !world ? 'The gate is open. Tap it to go through.' : LEVELS.every(l => S.best[l.id]) ? 'You have cleared every level.\nNothing is behind the gate yet.' : 'A gate to the next world.\nNothing is behind it yet.';
+      z.append(!there ? el('nogate') : world ? nextGate() : gateButton()); z.append(p);   // its room is there from the start, so that the map never changes its length
     }
     if (world && a === AREAS.find(q => q.world === world)) z.prepend(gateButton());
   });
   // what moves is marked, so that holding it still restyles those few parts and not every shape on the map
   box.getAnimations({ subtree: true }).forEach(a => a.effect.target.classList.add('mv'));
 }
-const gateOpen = () => !!S.best[104];
-// Where space ends there is a gate to the next world. It stays closed for now, also when everything is beaten, and says why
+// Where space ends there is a gate to the next world. It stays closed for now, and says why
 function nextGate() {
   const b = document.createElement('button'); b.id = 'gate2'; b.innerHTML = Ocean.gate(false, true); b.setAttribute('aria-label', 'Gate to the next world, closed. Nothing is behind it yet');
   b.onclick = () => { SND.tap(); card({ kick: 'The end of space', head: 'The gate is closed', scene: `<div class="who">${Ocean.gate(false, true)}</div>`, at: 7, note: 'It leads to the next world. Nothing is behind it yet.', yes: 'OK' }); };
   return b;
 }
 function gateButton() {
-  const b = document.createElement('button'), ok = world || gateOpen(); b.id = 'gate'; b.className = ok ? 'open' : ''; b.innerHTML = Ocean.gate(ok);
-  b.setAttribute('aria-label', world ? 'Gate back to the sea' : ok ? 'Gate to space' : 'Gate, closed');
-  b.onclick = () => { SND.tap(); if (ok) travel(); else card({ kick: 'The sea floor', head: 'The gate is closed', scene: `<div class="who">${Ocean.gate(false)}</div>`, at: 3, note: 'Beat Old Lanternjaw to open it.', yes: 'OK' }); };
+  const b = document.createElement('button'); b.id = 'gate'; b.className = 'open'; b.innerHTML = Ocean.gate(true);
+  b.setAttribute('aria-label', world ? 'Gate back to the sea' : 'Gate to space');
+  b.onclick = () => { SND.tap(); travel(); };
   return b;
 }
 // Through the gate: it pulls Nook in, its light fills the window, and the other world's map is behind it
@@ -232,13 +236,47 @@ function barAt(y) {
   const [a, , p] = depth[i - 1], [b, , q] = depth[i], t = Math.max(0, Math.min(1, (y - a) / (b - a)));
   return '#' + p.map((v, k) => Math.round(v + (q[k] - v) * t).toString(16).padStart(2, '0')).join('');
 }
+// The ground behind place n breaks open. The map is drawn open already, so whatever ends this early (a level, the menu, a reload) leaves it as it should be
+function breakOpen(n) {
+  const z = document.querySelector(`.zone[data-z="${n}"]`); if (!z || calm()) return null;
+  const last = z === document.querySelector('.zone:last-child'), over = el(last ? 'life floor brk end' : 'life join cross brk'), list = Ocean.pieces(n, innerWidth), runs = [];
+  const run = (e, frames, o) => runs.push(e.animate(frames, { fill: 'both', ...o }));
+  list.forEach(q => { const e = el('', q.html); e.style.cssText = q.style; over.append(e); });
+  z.insertBefore(over, z.querySelector('[data-a="hill"],[data-a="knoll"],h2'));
+  list.forEach((q, i) => { const [x, y, turn, size] = q.to; run(over.children[i], [{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .45 }, { transform: `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) rotate(${turn.toFixed(0)}deg) scale(${size})`, opacity: 0 }], { duration: q.time, delay: 120 + q.wait, easing: 'cubic-bezier(.5,0,.8,.6)' }); });
+  // the way draws on, dot by dot, where its own dots will be
+  const path = z.querySelector('.way > path'), tr = z.querySelector('.trail'), hide = document.createElementNS('http://www.w3.org/2000/svg', 'path'), wide = tr.clientWidth / 100, dots = el('dots');
+  hide.setAttribute('d', `M-50 ${Ocean.EDGE}H150V900H-50Z`); z.querySelector('.way mask').append(hide);
+  // reckoned here and not asked of the path: a phone needs a second for a thousand questions
+  const [from, ...bends] = path.getAttribute('d').slice(1).split('C').map(q => q.trim().split(/[ ,]+/).map(Number)); let [ax, ay] = from, [lx, ly] = from, gone = 0, due = 0;
+  for (const [bx, by, cx, cy, ex, ey] of bends) { for (let i = 1; i <= 150; i++) { const u = i / 150, v = 1 - u, k = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u], x = k[0] * ax + k[1] * bx + k[2] * cx + k[3] * ex, y = k[0] * ay + k[1] * by + k[2] * cy + k[3] * ey;
+    gone += Math.hypot((x - lx) * wide, y - ly); lx = x; ly = y; if (gone < due) continue; due += 14.1; if (y > Ocean.EDGE + 2) { const d = el(''); d.style.cssText = `left:${(x * wide).toFixed(1)}px;top:${y.toFixed(1)}px`; dots.append(d); } } ax = ex; ay = ey; }
+  tr.append(dots); [...dots.children].forEach((d, i) => run(d, [{ opacity: 0, transform: 'scale(.2)' }, { opacity: .75, transform: 'none' }], { duration: 160, delay: 560 + i * 80 }));
+  // at the end of a world the gate comes up behind it
+  if (last) { run(z.querySelector('#gate,#gate2'), [{ opacity: 0, transform: 'translateY(26px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: 640, easing: 'ease-out' }); for (const e of z.querySelectorAll('.mapend,[data-a="hill"],[data-a="knoll"],[data-a="bent"]')) run(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 500 }); }
+  SND.open();
+  return Promise.all(runs.map(a => a.finished)).catch(() => {}).then(() => { runs.forEach(a => a.cancel()); over.remove(); dots.remove(); hide.remove(); });
+}
 // Nook walks the last stretch of the trail to a level that has just opened
 function walk(id) {
+  if (opening) { const w = walkOn(id); if (w) return w; }
   const d = $('sub'), b = document.querySelector(`.lvl[data-id="${id}"]`); if (calm() || !d || !b || d.parentNode !== b.parentNode) return Promise.resolve();
   const n = area(id), i = LEVELS.filter(l => l.area === n).findIndex(l => l.id === id), seg = Ocean.trail(n).slice(1).split('C'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   p.setAttribute('d', `M${i ? seg[i].split(' ').slice(-2).join(' ') : seg[0]}C${seg[i + 1]}`);
   const L = p.getTotalLength(), w = d.parentNode.clientWidth, end = p.getPointAtLength(L);
   return d.animate([...Array(17).keys()].map(q => { const o = p.getPointAtLength(L * q / 16); return { transform: `translate(${(o.x - end.x) / 100 * w}px,${o.y - end.y}px)` }; }), { duration: 1000, easing: 'ease-in-out' }).finished.catch(() => {});
+}
+// out of one place into the next: from the opponent just beaten through the opening, and on to the first level behind it
+function walkOn(id) {
+  const d = $('sub'), n = area(id), was = document.querySelector(`.zone[data-z="${n - 1}"] .trail`); if (n - 1 !== opening.n || !was || !d || d.parentNode.closest('.zone').dataset.z !== String(n) || LEVELS.find(l => l.area === n).id !== id) return null;
+  const A = was.getBoundingClientRect(), B = d.parentNode.getBoundingClientRect(), end = [B.left + parseFloat(d.style.left) / 100 * B.width, B.top + parseFloat(d.style.top)], pts = [];
+  const along = (from, q, skip) => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', q); const L = p.getTotalLength(); for (let i = 0; i <= 14; i++) { const o = p.getPointAtLength(L * i / 14); if (o.y >= skip) pts.push([from.left + o.x / 100 * from.width - end[0], from.top + o.y - end[1]]); } };
+  const parts = k => Ocean.trail(k).slice(1).split('C'), a = parts(n - 1), b = parts(n), tail = a.length - 1;
+  along(A, `M${a[tail - 1].split(' ').slice(-2).join(' ')}C${a[tail]}`, 0); along(B, `M${b[0]}C${b[1]}`, -99);
+  let far = 0; const at = pts.map((p, i) => far += i ? Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0);
+  // on a low screen the level lies below: the map follows, unless the player has moved it meanwhile
+  const m = $('map'), y = m.scrollTop, mine = epoch, off = d.getBoundingClientRect().bottom + 40 - innerHeight; if (off > 0) setTimeout(() => { if (mine === epoch && Math.abs(m.scrollTop - y) < 2) m.scrollBy({ top: off + m.clientHeight * .3, behavior: 'smooth' }); }, 1000);
+  return d.animate(pts.map((p, i) => ({ transform: `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`, offset: at[i] / far })), { duration: 1300, delay: 900, easing: 'ease-in-out', fill: 'backwards' }).finished.catch(() => {});
 }
 function goMap(at) {
   at ||= worldOf(current()) && !S.through ? 104 : current();   // the first time to space goes through the gate
@@ -249,6 +287,12 @@ function goMap(at) {
   drawMap(); paintSea();
   const b = document.querySelector(`.lvl[data-id="${at}"]`);
   if (b) $('map').scrollTop += b.getBoundingClientRect().top - $('map').getBoundingClientRect().top - $('map').clientHeight * .42;
+  const n = won; won = -1; opening = null;
+  if (n >= 0 && openAfter(n)) {
+    const e = document.querySelector(`.zone[data-z="${n}"] .lvl.boss`);
+    if (e && !calm()) $('map').scrollTop += e.getBoundingClientRect().top - $('map').getBoundingClientRect().top - Math.min(150, $('map').clientHeight * .18);   // the opponent high up, so that the ground below it is seen, and on most screens the next level too
+    const run = breakOpen(n); if (run) { const now = opening = { n, run }; run.then(() => { if (opening === now) opening = null; }); }
+  }
   tint(); save();
 }
 let tinted = [];   // the colours the header has now
@@ -788,6 +832,7 @@ async function playOut(st, lv, r, mine, first) {
   // The result is saved before it is shown, so closing the app half way through a cascade loses nothing
   let end = null, before = null;
   if (st.over === 'won') {
+    if (lv.boss && !openAfter(lv.area)) won = lv.area;
     before = S.best[lv.id] || null; due = { g: st }; for (const p in E.POWER) due[p] = st.charge[p] >= E.POWER[p].need;
     const fin = E.finale(st), stars = E.stars(lv, st.score);
     S.best[lv.id] = { score: Math.max(st.score, before?.score || 0), stars: Math.max(stars, before?.stars || 0) }; S.wins++;
@@ -838,7 +883,7 @@ function celebrate(lv, score, stars, before) {
   if (drops.length) still ? Promise.all(ims.map(i => i.decode().catch(() => {}))).then(() => rain(t0)) : requestAnimationFrame(rain);
   const leave = go => () => { SND.tap(); box.hidden = true; bar(topColour()); go(); };
   $('celMap').onclick = leave(() => { const far = next && worldOf(next.id) !== world; goMap((far ? lv : next || lv).id); if (!before && next && !far) walk(next.id); });
-  $('celNext').onclick = leave(async () => { if (last) return begin(lv.id); if (worldOf(next.id) !== world) { goMap(lv.id); return travel(); } goMap(next.id); const m = epoch; if (!before && !calm()) await walk(next.id); if (m === epoch && !document.querySelector('dialog[open]')) askLevel(next.id); });
+  $('celNext').onclick = leave(async () => { if (last) return begin(lv.id); if (worldOf(next.id) !== world) { goMap(lv.id); const m = epoch; await opening?.run; return m === epoch && !document.querySelector('dialog[open]') ? travel() : undefined; } goMap(next.id); const m = epoch; if (!before && !calm()) await walk(next.id); if (m === epoch && !document.querySelector('dialog[open]')) askLevel(next.id); });
   $('celNext').focus({ preventScroll: true });
 }
 
@@ -963,7 +1008,7 @@ $('restartNo').onclick = () => { $('restart').hidden = false; $('restartAsk').hi
 $('restartYes').onclick = () => { $('menu').close(); begin(S.game.lv); };
 $('reset').onclick = () => { $('reset').hidden = true; $('resetAsk').hidden = false; };
 $('resetNo').onclick = () => { $('reset').hidden = false; $('resetAsk').hidden = true; };
-$('resetYes').onclick = () => { S = { ...fresh(), sound: S.sound, hints: S.hints }; $('menu').close(); goMap(1); };
+$('resetYes').onclick = () => { won = -1; S = { ...fresh(), sound: S.sound, hints: S.hints }; $('menu').close(); goMap(1); };
 showVersion($('ver'));
 
 // ---------- the back gesture of a phone, and Back in a browser: one step, the same as the arrow ----------
