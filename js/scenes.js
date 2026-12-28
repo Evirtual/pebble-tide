@@ -179,6 +179,7 @@ const kit = { sign, cl, sm, mix, out, rnd, bez, burst, fall,
   // the surface of the sea across the whole stage
   sea(c, y, t, l, r, bottom, a = 1, col = ['#4fb4f2', '#1d6fb4'], top = '#d8f3ff') { const w = x => y + a * (1.8 * Math.sin(x * .045 + t * 1.5) + .9 * Math.sin(x * .1 - t * 2.1)); c.beginPath(); c.moveTo(l - 4, bottom); for (let x = l - 4; x <= r + 4; x += 4) c.lineTo(x, w(x)); c.lineTo(r + 4, bottom); c.closePath(); c.fillStyle = kit.shade(c, 0, y, 0, bottom, ...col); c.fill(); c.beginPath(); for (let x = l - 4; x <= r + 4; x += 4) c.lineTo(x, w(x)); c.lineWidth = 2; c.strokeStyle = top; c.stroke(); return w; } };
 // a small square picture of what a scene is about: done or not yet, or what works against the player. It is drawn once
-const small = {}, icon = (name, what = false) => small[name + what] ||= (() => { const e = document.createElement('canvas'), c = e.getContext('2d'); e.width = e.height = 240; c.scale(2.4, 2.4); c.lineJoin = 'round'; SCENES[name].icon(c, what); return e.toDataURL(); })();
+const small = {}, icon = (name, what = false) => small[name + what] ||= (() => { const e = document.createElement('canvas'), c = e.getContext('2d', { willReadFrequently: true }); e.width = e.height = 240;   // read back at once: without the graphics chip that is quicker, and the same picture every time
+  c.scale(2.4, 2.4); c.lineJoin = 'round'; SCENES[name].icon(c, what); return e.toDataURL(); })();
 root.Scenes = { open, icon, drawIcon: (name, c, what) => SCENES[name].icon(c, what), kit, add: (name, scene) => { SCENES[name] = scene; }, names: () => Object.keys(SCENES), size: name => SCENES[name].box };
 })(globalThis);

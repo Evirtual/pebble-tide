@@ -123,8 +123,8 @@ picture moves for what). A new one needs an entry in each and a level with `side
 `tests/ui.html` then play it without another line.
 
 - Pier Lights (201): 7 lamps, 14 moves. Three or more of the piece in the bright lamp, in the player's own line, light it.
-- Seahorse Cage (5): 10 bars, 14 moves. Every four or more together break one, two specials swapped break two.
-- Load the Raft (203): 12 crates on each side, 11 moves. What is cleared left of the middle column loads the left, right of it the right, and a line in the middle the side that has less, where the arrow in the gap of the board points: three pieces one crate, four two,
+- Seahorse Cage (5): 10 bars, 14 moves. Every match of four or more breaks one, also when it falls into place; two specials swapped break two. What a special or a power clears breaks none.
+- Load the Raft (203): 12 crates on each side, 11 moves. What is cleared left of the middle column loads the left, right of it the right, and a line in the middle the side that has less (that side and the middle have the light shade): three pieces one crate, four two,
   five or more three. From a side that is two crates ahead the next one slides off.
 - Stone Steps (15): 13 steps, 13 moves. The next step needs a line across or a line down; four or more build two if both fit.
 - Pearl Clam (204): 3 pearls, 16 moves. Three of a kind lay one of it ready; one of each of the five kinds makes a pearl.

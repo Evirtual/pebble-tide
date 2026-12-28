@@ -7,7 +7,7 @@
 //   told(s, q)          how it stands, in words for those who cannot see it
 //   act(ev)             what the scene does for one thing that happened, and the sound for it: [act, sound, number]
 //   from(ev, gone)      which of the cleared pieces fly over. All that were cleared if it does not say
-//   say(did, s, q)      what Nook says about it. s: how it stands afterwards. none(s, q): a line of your own that does nothing here
+//   say(did, s, q)      what Nook says about it. s: how it stands afterwards. none(s, q, K, burst): a line of your own that does nothing here. burst: a special or a power cleared it
 //   tip(s, q)           what Nook says while waiting, when that is more than the tip of the level
 //   rule                name and text for the Rules
 (function (root) {
@@ -15,7 +15,7 @@ const N = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight',
 // Stone Steps and Moon Buggy: first what the three dots mean, as they lie now. Once something is built, and the next two want the same line, that four of a kind build both
 const dots = (s, parts) => { const across = s.seq[s.at] === 'h'; return s.at && s.seq[s.at + 1] === s.seq[s.at] ? `Match four ${across ? 'side by side' : 'on top of each other'} now and build two ${parts}.` : `Three dots ${across ? 'side by side: match a line across.' : 'on top of each other: match a line down.'}`; };
 // Load the Raft and Two Tanks: after the first loads, what a line in the middle does
-const middle = (s, does) => s.l + s.r > 0 && s.l + s.r < 9 ? `A line in the middle ${does}, as the arrow shows.` : '';
+const middle = (s, does) => s.l + s.r > 0 && s.l + s.r < 9 ? `A line in the middle ${does}.` : '';
 const idle = s => `Nothing built. The dots want a line ${s.seq[s.at] === 'h' ? 'across' : 'down'}.`;
 root.Stages = {
   pier: {
@@ -35,8 +35,8 @@ root.Stages = {
     told: (s, q) => `${s.at} of ${q.n} bars are broken`,
     act: () => ['snap', 'snap'],
     say: (did, s, q) => did.length > 1 ? `${up(some(did.length, 'bar'))} at once!` : s.at === q.n - 1 ? 'Only one bar is left!' : '',
-    none: () => 'Three are too weak for a bar. It takes four or more.',
-    rule: ['Seahorse Cage', 'Every four or more together break one bar. Two specials swapped with each other break two.'],
+    none: (s, q, K, burst) => burst ? 'What specials and powers clear breaks no bar. Match four or more.' : 'Three are too weak for a bar. It takes four or more.',
+    rule: ['Seahorse Cage', 'Every match of four or more breaks one bar, also when it falls into place. Two specials swapped with each other break two. What a special or a power clears breaks none.'],
   },
   raft: {
     aim: 'Load both sides', foe: 'A side too heavy drops crates', won: 'Loaded and off she sails!',
@@ -47,7 +47,7 @@ root.Stages = {
     act: ev => ev.ok ? ['load', 'crate'] : ['load', 'slip'],
     say: (did, s, q) => did.some(e => !e.ok) ? `Too heavy on the ${s.l > s.r ? 'left' : 'right'}! Load the ${s.l > s.r ? 'right' : 'left'} side first.` : s.l + s.r === q.n * 2 - 1 ? 'One more crate!' : s.l === q.n ? 'The left is full. Now the right.' : s.r === q.n ? 'The right is full. Now the left.' : '',
     none: (s, q) => s.l >= q.n ? 'The left is full. Clear pieces on the right.' : 'The right is full. Clear pieces on the left.',
-    rule: ['Load the Raft', 'Pieces cleared on the left of the board load the left side, those on the right the right side. A line in the middle loads the lighter side, as the arrow shows. Keep both about even: from a side that is too heavy the next crate slides off.'],
+    rule: ['Load the Raft', 'Pieces cleared on the left of the board load the left side, those on the right the right side. A line in the middle loads the lighter side. The bright part of the board shows which one that is. Keep both about even: from a side that is too heavy the next crate slides off.'],
   },
   clam: {
     aim: 'Make three pearls', won: 'Three pearls, and a happy clam!',
@@ -144,7 +144,7 @@ root.Stages = {
     act: ev => ['load', ev.ok ? 'fuel' : 'spill'],
     say: (did, s, q) => did.some(e => !e.ok) ? `The ${s.l > s.r ? 'left' : 'right'} tank is shut. Fill the ${s.l > s.r ? 'right' : 'left'} one first.` : s.l + s.r === q.n * 2 - 1 ? 'One last drop!' : s.l === q.n ? 'The left is full. Now the right.' : s.r === q.n ? 'The right is full. Now the left.' : '',
     none: (s, q) => s.l >= q.n ? 'The left is full. Clear pieces on the right.' : 'The right is full. Clear pieces on the left.',
-    rule: ['Two Tanks', 'Pieces cleared on the left of the board fill the left tank, those on the right the right one. A line in the middle fills the emptier tank, as the arrow shows. Watch the needle: past the red mark the fuller tank shuts until the other one has caught up.'],
+    rule: ['Two Tanks', 'Pieces cleared on the left of the board fill the left tank, those on the right the right one. A line in the middle fills the emptier one. The bright part of the board shows which one that is. Watch the needle: past the red mark the fuller tank shuts until the other one has caught up.'],
   },
   stars: {
     aim: 'Light the star picture', won: 'It is Nook, made of stars!',
@@ -152,8 +152,8 @@ root.Stages = {
     told: (s, q) => `${s.at} of ${q.n} stars are lit`,
     act: () => ['star', 'star'],
     say: (did, s, q) => did.length > 1 ? `${up(some(did.length, 'star'))} at once!` : s.at === q.n - 1 ? 'Only one star is left!' : '',
-    none: () => 'Three are too weak for a star. It takes four or more.',
-    rule: ['Star Picture', 'Every four or more together light one star. Two specials swapped with each other light two.'],
+    none: (s, q, K, burst) => burst ? 'What specials and powers clear lights no star. Match four or more.' : 'Three are too weak for a star. It takes four or more.',
+    rule: ['Star Picture', 'Every match of four or more lights one star, also when it falls into place. Two specials swapped with each other light two. What a special or a power clears lights none.'],
   },
   beacon: {
     aim: 'Finish all three towers', foe: 'The Black Hole takes floors', won: 'The light shines out into the dark!',

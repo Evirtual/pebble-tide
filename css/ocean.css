@@ -196,7 +196,7 @@
 .puff{opacity:0}[data-pull="w"] .puff{animation:puff 2.7s .5s ease-out infinite both}@keyframes puff{0%{opacity:0;transform:translate(30%,20%) scale(.3)}25%{opacity:.9}60%,100%{opacity:0;transform:translate(-45%,-70%) scale(1.1)}}
 #play.moving .scene img,#play[hidden] .scene img{animation-play-state:paused}
 #boss:not([data-on="boss"]) #hp i{background:linear-gradient(#ffe9a0,#e8a93c);transform:scaleX(var(--full,0))}
-#board>.nothing{z-index:6;pointer-events:none}#board .cell.mid{background:#ffffff26}.toside{z-index:1;display:grid;place-items:center;pointer-events:none;transition:opacity .3s}.toside svg{width:74%;height:74%;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}.toside.r svg{transform:scaleX(-1)}.nothing img{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 3px #0009)}
+#board>.nothing{z-index:6;pointer-events:none}.cell:is(.l,.mid,.r){transition:background-color .35s}#board:is([data-low="l"],[data-low="r"]) .cell.mid,#board[data-low="l"] .cell.l,#board[data-low="r"] .cell.r{background-color:#ffffff24}.nothing img{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 3px #0009)}
 
 /* ---------- the stops on the map: every stone is a circle, the ones without a number are larger and carry a picture ---------- */
 .lvl:is(.mini,.mid){width:92px;height:120px;margin-left:-46px}.lvl:is(.mini,.mid) .stone{width:84px;height:84px}.lvl:is(.mini,.mid) .stone img{width:60px}.lvl.mini.won .stone img{width:58px;margin-top:-4px}

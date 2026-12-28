@@ -56,7 +56,7 @@ const LEVELS = [
     tip: 'Five in a row makes a black pearl. Swap it to clear one kind.',
     map: ['...##...', '...##...', '........', '........', '........', '........', '...##...', '...##...'] },
   { name: 'Seahorse Cage', kinds: [0, 1, 2, 3, 4], moves: 14, goal: {}, medium: 1, side: { rule: 'bars', scene: 'cage', n: 10 }, stars: [8500, 11250],
-    tip: 'Four or more together break a bar.',
+    tip: 'Match four or more to break a bar.',
     map: ['#.....#', '.......', '.......', '.......', '.......', '#.....#'] },
 
   { name: 'Sandbar', kinds: [0, 1, 2, 3, 4], moves: 12, goal: { sand: 1 }, stars: [6500, 11000],
@@ -201,7 +201,7 @@ const MINIS = [
     tip: 'The piece on the sail pushes three times as hard.',
     map: ['##...##', '.......', '.......', '.......', '.......', '##...##'] },
   { id: 208, area: 7, name: 'Star Picture', kinds: [0, 1, 2, 3, 4], moves: 15, goal: {}, side: { rule: 'bars', scene: 'stars', n: 10 }, stars: [7500, 10500],
-    tip: 'Only four or more light a star.',
+    tip: 'Match four or more to light a star.',
     map: ['...#...', '.......', '.......', '.......', '.......', '#.....#'] },
 ];
 MINIS.forEach(l => { l.mini = 1; LEVELS.splice(LEVELS.findIndex(q => q.id === l.area * 5 + 5), 0, l); });

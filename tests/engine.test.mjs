@@ -373,7 +373,7 @@ test('left, right and middle: the middle column goes to the side that has less, 
   const q = { n: 12, tip: 2 }, line = (...xs) => ({ W: 7, all: xs.length, gone: xs.map(x => ({ i: 7 + x, k: 1 })) }), to = (s, ...xs) => Side.raft.line({ ...s }, q, line(...xs))[0]?.side;
   for (const [l, r, side] of [[0, 0, 'l'], [3, 2, 'r'], [2, 3, 'l'], [12, 11, 'r'], [11, 12, 'l']]) { assert.equal(Side.raft.low({ l, r }), side); assert.equal(to({ l, r }, 3, 3, 3), side, 'a line down in the middle'); assert.equal(to({ l, r }, 2, 3, 4), side, 'a line across the middle'); }
   assert.equal(to({ l: 3, r: 2 }, 1, 2, 3), 'l'); assert.equal(to({ l: 2, r: 3 }, 3, 4, 5), 'r'); assert.equal(to({ l: 5, r: 5 }, 2, 3, 4, 5), 'r');
-  for (const lv of beside.filter(l => l.side.rule === 'raft')) assert.equal(lv.map.filter(r => r[3] === '#').length, 1, lv.name + ': the gap for the arrow');
+  for (const lv of beside.filter(l => l.side.rule === 'raft')) assert.equal(lv.map.filter(r => r[3] === '#').length, 1, lv.name + ': a gap over or under the middle column');
 });
 test('all that is played beside the board or against a guardian stands on seven columns and six rows', () => {
   const l = LEVELS.filter(l => l.boss || l.side || l.tug || l.build); assert.equal(l.length, 24); for (const lv of l) { assert.equal(lv.map.length, 6, lv.name); for (const r of lv.map) { assert.equal(r.length, 7, lv.name); assert.equal([...r].map(c => c === '#').join(), [...r].reverse().map(c => c === '#').join(), lv.name + ': the same on both sides'); } }
