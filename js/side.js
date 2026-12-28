@@ -46,6 +46,19 @@ const Side = {
     },
     have: s => s.at, need: q => q.n, mend: (s, q) => ({ at: whole(s?.at, 0, q.n - 1, 0), seq: Array.isArray(s?.seq) && s.seq.length === q.n && s.seq.every(d => d === 'h' || d === 'v') ? s.seq : null }),
   },
+  // Pearl Clam: three of a kind lay one of it on the clam's lip. One of each kind makes a pearl
+  clam: {
+    start: () => ({ at: 0, has: [] }),
+    line(s, q, c) { const out = []; if (!c.own) return out; for (const k of q.kinds) if (s.at < q.n && c.n[k] >= 3 && !s.has.includes(k)) { s.has.push(k); const pearl = s.has.length === q.kinds.length; out.push({ k, slot: s.has.length - 1, pearl }); if (pearl) { s.at++; s.has = []; } } return out; },
+    have: (s, q) => s.at * 5 + s.has.length, need: q => q.n * 5, shown: ['at', 'has'], some: () => ({ at: 1, has: [0, 3] }), near: q => ({ at: q.n - 1, has: [0, 1, 2, 3] }),
+    mend(s, q) { const at = whole(s?.at, 0, q.n - 1, 0), has = Array.isArray(s?.has) ? [...new Set(s.has)].filter(k => q.kinds.includes(k)) : []; return { at, has: has.length < q.kinds.length ? has : [] }; },
+  },
+  // Turtle Trail: every piece cleared lets the turtle swim on, but the pieces that hold its net pull it back
+  turtle: {
+    start: () => ({ at: 0 }),
+    line(s, q, c) { if (!c.own) return []; const bad = c.gone.filter(g => g.k === q.bad).length, good = c.all - bad, was = s.at; s.at = Math.max(0, Math.min(q.n, s.at + good - bad * q.hurt)); return s.at === was && !bad ? [] : [{ by: s.at - was, at: s.at, bad }]; },
+    have: s => s.at, need: q => q.n, some: q => ({ at: q.n >> 1 }), near: q => ({ at: q.n - 2 }), mend: (s, q) => ({ at: whole(s?.at, 0, q.n - 1, 0) }),
+  },
 };
 root.Side = Side;
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

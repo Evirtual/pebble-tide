@@ -299,4 +299,110 @@ const seabed = (c, t, l, r, y, col, line, weeds) => {
 };
 const REEF = [[34, 62, 0, '#7be0b8', '#2f9c88', '#12483f'], [52, 40, 1, '#7be0b8', '#2f9c88', '#12483f'], [350, 44, 2, '#7be0b8', '#2f9c88', '#12483f'], [367, 68, 3, '#7be0b8', '#2f9c88', '#12483f']], SAND = ['#f3cfa8', '#d39c7c', '#a86d66'];
 const pearl = (c, x, y, r, a = 1) => { c.globalAlpha = a; c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = ball(c, x, y, r, '#ffffff', '#fdeef6', '#d9b9dc', '#a78cc4'); c.fill(); c.lineWidth = 1.8; c.strokeStyle = '#5b3f7c'; c.stroke(); dot(c, x - r * .36, y - r * .4, r * .22, '#fff'); c.globalAlpha = 1; };
+
+// ---------- Pearl Clam: one of each piece in front of its mouth, then it swallows them and makes a pearl ----------
+{
+const CX = 199, LIP = 97, FLOOR = 132, L = '#561d52', sx = i => CX + (i - 2) * 30, sy = i => LIP + 5.5 - Math.abs(i - 2) ** 2 * 2.1, bowl = i => [CX + (i - 1) * 104 + (i === 1 ? 0 : 0), i === 1 ? 147 : 141];
+const fan = (c, up, h, w) => {   // one half of the shell: ribs that spread from the hinge
+  const d = new Path2D(), n = 7; if (up) { d.moveTo(-w, 0); d.bezierCurveTo(-w - 3, -h * .5, -w * .5, -h * .99, 0, -h); d.bezierCurveTo(w * .5, -h * .99, w + 3, -h * .5, w, 0); for (let i = 0; i < n; i++) { const x0 = w - i * w * 2 / n, x1 = x0 - w * 2 / n; d.quadraticCurveTo((x0 + x1) / 2, 9, x1, 0); } }
+  else { d.moveTo(-w, 0); for (let i = 0; i < n; i++) { const x0 = -w + i * w * 2 / n, x1 = x0 + w * 2 / n; d.quadraticCurveTo((x0 + x1) / 2, 10 - Math.abs(i - 3) * .5, x1, 0); } d.bezierCurveTo(w - 4, h * .72, w * .5, h, 0, h); d.bezierCurveTo(-w * .5, h, -w + 4, h * .72, -w, 0); }
+  if (up) { const e = new Path2D(`M-17 ${-h + 3}Q-13 ${-h - 9} 0 ${-h - 9}T17 ${-h + 3}Z`); put(c, e, shade(c, -14, -h - 8, 14, -h, '#ffe3f0', '#d877b2'), L, 2.6); }
+  d.closePath(); put(c, d, up ? shade(c, -w, -h, w * .6, 4, '#ffe3f0', '#f5a3cb', '#b9549b') : shade(c, -w, 0, w * .5, h, '#ffc4df', '#e07fb6', '#92408a')); c.save(); c.clip(d); c.lineWidth = 2; for (let i = 1; i < n; i++) { const x = -w + i * w * 2 / n; c.strokeStyle = 'rgba(110,34,96,.36)'; c.beginPath(); c.moveTo(x, up ? 6 : 0); c.quadraticCurveTo(x * .84, up ? -h * .6 : h * .6, x * .3, up ? -h : h); c.stroke(); c.strokeStyle = 'rgba(255,240,250,.5)'; c.beginPath(); c.moveTo(x + 2.4, up ? 6 : 0); c.quadraticCurveTo(x * .84 + 2.2, up ? -h * .6 : h * .6, x * .3 + 1, up ? -h : h); c.stroke(); } c.restore(); put(c, d, null, L, 2.8);
+};
+function clam(c, t, open, joy, look, wob = 0) {   // its lip is the line y = 0
+  const lift = 5 + 33 * open, hop = 1.5 * Math.sin(t * 1.4) * open; c.save(); c.scale(1 + wob, 1 - wob);
+  // inside the mouth
+  const m = new Path2D(`M-76 1Q-80 ${-lift * .7} -66 ${-lift - 2 - hop}H66Q80 ${-lift * .7} 76 1Q0 22 -76 1Z`); put(c, m, shade(c, 0, -lift, 0, 10, '#4a1038', '#8c2556', '#c94a72'), L, 2.4); c.save(); c.clip(m); c.beginPath(); c.ellipse(0, 11, 50, 7 + 11 * open, 0, 0, 7); c.fillStyle = ball(c, 0, 8, 50, '#ffb3bd', '#f77f95', '#d9546f'); c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(122,24,60,.6)'; c.stroke(); c.restore();
+  c.save(); c.translate(0, -lift - hop); fan(c, true, 47, 80);
+  // the face sits on the upper shell
+  const shut = (t * .31) % 1 > .96 ? .1 : 1; for (const s of [-1, 1]) { c.save(); c.translate(s * 20, -19); c.scale(1, shut); dot(c, 0, 0, 10.5, '#fff', L, 2.3); dot(c, look[0] * 3.4 + s * -.6, look[1] * 3 + .4, 5.9, '#2a1a3a'); dot(c, look[0] * 3.4 - 2.4, look[1] * 3 - 2, 2, '#fff'); dot(c, look[0] * 3.4 + 1.8, look[1] * 3 + 2.4, 1, '#fff'); const lid = .5 * (1 - joy); if (lid > .04) { c.beginPath(); c.arc(0, 0, 10.5, 0, 7); c.save(); c.clip(); c.fillStyle = '#e58cbd'; c.beginPath(); c.moveTo(-12, -12); c.lineTo(12, -12); c.lineTo(12, -10.5 + 21 * lid * (s < 0 ? .7 : 1.1)); c.lineTo(-12, -10.5 + 21 * lid * (s < 0 ? 1.1 : .7)); c.fill(); c.lineWidth = 2; c.strokeStyle = L; c.stroke(); c.restore(); } c.restore();
+    put(c, `M${s * 12} ${-33 - joy * 3 + (1 - joy) * 0}Q${s * 20} ${-37 - joy * 3} ${s * 29} ${-32 + (1 - joy) * 3}`, null, L, 2.6); c.globalAlpha = .3 + .5 * joy; c.fillStyle = '#ff6f6f'; c.beginPath(); c.ellipse(s * 41, -10, 7, 4.4, 0, 0, 7); c.fill(); c.globalAlpha = 1; }
+  c.restore(); fan(c, false, 34, 78); c.restore();
+}
+const EAT = 2.05;
+Scenes.add('clam', {
+  box: [398, 168, 0],
+  start: o => ({ n: o.n, at: 0, has: [], land: [0, 0, 0, 0, 0], eat: null, joy: 0, open: 1, look: [0, 0], drops: [], pics: o.pics, call: 0, party: 0, done: false }),
+  set(s, d) { s.at = d.at; s.has = [...d.has]; s.land = s.land.map((_, k) => +s.has.includes(k)); s.eat = null; s.open = 1; s.done = s.at >= s.n; s.joy = Math.min(1, (s.at + s.has.length * .12) / s.n + .1); s.drops = []; },
+  spot: (s, i, ev) => [sx(ev?.k ?? 2), sy(ev?.k ?? 2)],
+  act: { lay(s, e) { s.land[e.k] = .001; if (e.pearl) { s.eat = { t: 0, n: s.at }; s.at++; s.has = []; } else s.has.push(e.k); s.done = s.at >= s.n; return 420; }, call(s) { s.call = 1; return 600; } },
+  won(s) { s.party = .001; },
+  icon(c, done) { c.save(); c.translate(50, 66); c.scale(.56, .62); clam(c, 1, done ? 1 : .45, done ? 1 : 0, [0, .3]); c.restore(); if (done) pearl(c, 50, 61, 10.5); },
+  step(s, dt) {
+    s.t += dt; fall(s, dt, FLOOR + 14); let busy = false; s.call = Math.max(0, s.call - dt / .7); s.land = s.land.map((v, k) => { if (v <= 0 || v >= 1) return v; busy = true; const w = Math.min(1, v + dt / .38); if (w >= 1) burst(s, sx(k), sy(k), 4, 34, '#fff3c4', 0); return w; });
+    const e = s.eat; if (e) { const was = e.t; e.t += dt; busy = true; const past = v => was < v && e.t >= v; if (past(.86)) burst(s, CX, LIP - 4, 12, 62, '#ffd6e4', 0); if (past(1.36)) burst(s, CX, LIP - 12, 16, 92, '#fff6d8', 0); if (past(EAT)) { const [x, y] = bowl(e.n); burst(s, x, y - 6, 9, 52, '#ffffff', 0); } if (e.t > .5 && was < .5) s.land = s.land.map((_, k) => +s.has.includes(k)); if (e.t > EAT + .1) s.eat = null; }
+    const o = !e || e.t < .5 || e.t > 1.3 ? 1 : 0; s.open = near(s.open, o, dt, o ? 11 : 16); s.joy = near(s.joy, s.done || e && e.t > 1.2 ? 1 : Math.min(1, (s.at + s.has.length * .12) / s.n + .1), dt, 3);
+    const to = e && e.t > 1.36 ? [cl((bowl(e.n)[0] - CX) / 90, -1, 1), .8] : [.5 * Math.sin(s.t * .5), .35 + .25 * Math.sin(s.t * .37)]; s.look = s.look.map((v, i) => near(v, to[i], dt, 6)); if (s.party) s.party += dt;
+    return busy || s.drops.length || s.call || s.party && s.party < 2;
+  },
+  draw(s, c, { l, r }) {
+    const t = s.t, e = s.eat; seabed(c, t, l, r, FLOOR, SAND, '#7a4452', REEF); c.fillStyle = 'rgba(70,24,50,.35)'; c.beginPath(); c.ellipse(CX + 6, FLOOR + 3, 92, 7.5, 0, 0, 7); c.fill();
+    const jump = s.party && s.party < 1.8 ? Math.abs(Math.sin(s.party * 5.2)) * 9 * (1 - s.party / 1.8) : 0, chew = e && e.t > .62 && e.t < 1.3 ? .035 * Math.sin(e.t * 34) : 0; c.save(); c.translate(CX, LIP - jump); clam(c, t, s.open, s.joy, s.look, chew); c.restore();
+    // the places in front of its mouth, one for each piece
+    if (!s.party) for (let k = 0; k < 5; k++) { const x = sx(k), y = sy(k), v = s.land[k], im = s.pics[k], beg = s.call && v <= 0 ? 1 + .16 * Math.abs(Math.sin(s.call * Math.PI * 3)) * s.call : 1;
+      if (e && e.t < .62 && v > 0) { const q = sm(.1 + k * .04, .5 + k * .03, e.t); image(c, im, mix(x, CX, q), mix(y, LIP - 12, q) - Math.sin(q * Math.PI) * 24, 14 * (1 - .75 * q), 1 - sm(.85, 1, q)); if (q < .02) continue; }
+      const full = v > 0 && !(e && e.t < .62); dot(c, x, y, 13.4 * beg, full ? 'rgba(60,20,50,.92)' : 'rgba(48,18,46,.78)', full ? '#ffe27a' : 'rgba(255,240,226,.85)', full ? 2.4 : 1.7); if (full) { const g = v >= 1 ? 1 : spring(v, 2); image(c, im, x, y - (1 - Math.min(1, v * 1.6)) * 8, 11.8 * mix(.5, 1, g)); } else image(c, im, x, y, 10 * beg, .36); }
+    // three hollows in the sand for the pearls
+    for (let i = 0; i < s.n; i++) { const [x, y] = bowl(i), got = i < s.at && !(e && e.n === i && e.t < EAT); c.beginPath(); c.ellipse(x, y + 5, 15, 5.4, 0, 0, 7); c.fillStyle = 'rgba(104,50,66,.6)'; c.fill(); c.lineWidth = 1.7; c.strokeStyle = 'rgba(255,232,206,.75)'; c.stroke(); if (got) pearl(c, x, y - 3, 9.5); else { c.setLineDash([3, 3]); c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(x, y - 3, 8.6, 0, 7); c.stroke(); c.setLineDash([]); } }
+    if (e && e.t > 1.3 && e.t < EAT) { const q = cl((e.t - 1.56) / (EAT - 1.56)), [x, y] = bowl(e.n), k = sm(1.3, 1.5, e.t); pearl(c, mix(CX, x, q), mix(LIP - 14, y - 3, q * q) - Math.sin(q * Math.PI) * 30, 9.5 * (1 + .25 * (1 - q)) * k); }
+    drops(s);
+  },
+});
+}
+
+// ---------- Turtle Trail: the turtle pulls at the net it is caught in. Snails sit on the rope: whenever one is cleared on the board, they haul it in a little ----------
+{
+const FLOOR = 136, POST = 30, FLAG = 338, L = '#123d33', MID = 80, tx = v => 146 + v * 156;
+function snail(c, x, y, a, t, pull, i) {   // the piece of the board, with a head and a foot; it leans back when it pulls
+  const S = '#3a2170'; c.save(); c.translate(x, y); c.rotate(a - pull * .5 + .05 * Math.sin(t * 1.7 + i * 2)); c.scale(1.12, 1.12);
+  put(c, `M-9 1.500Q-10 -3 -4 -3H6Q9 -4 9.500 -9Q14 -10.500 14.500 -6Q14 0 8 1.500Z`, shade(c, 0, -8, 0, 2, '#ffe2b8', '#e9b07c'), S, 1.8); for (const d of [0, 3.4]) { put(c, `M${10.3 + d} -9L${11 + d * 1.3} -14`, null, S, 1.6); dot(c, 11 + d * 1.3, -14.4, 1.5, '#fff', S, 1.1); }
+  dot(c, 0, -8, 8.4, ball(c, 0, -8, 9, '#dcc4ff', '#a678ea', '#6b3fb8'), S, 2); put(c, 'M.500 -7.500Q3 -9.500 4 -6.500T0 -3.600T-5 -8.500T1.500 -13.200', null, S, 1.7); dot(c, -3, -12, 1.5, 'rgba(255,255,255,.85)'); c.restore();
+}
+function turtle(c, x, y, t, joy, strain, swim, k = 1) {   // swim: how hard it paddles; strain: pulled back
+  c.save(); c.translate(x, y); c.rotate(-.05 - strain * .17 + .03 * Math.sin(t * 1.3)); c.scale(k, k); const w = t * (4 + swim * 0), p = Math.sin(w) * (.5 + .35 * swim), skin = ['#c8f0a8', '#86cc7c', '#3f9468'];
+  // far flippers, tail
+  c.save(); c.translate(17, 6); c.rotate(.5 - p * .7); put(c, 'M-5 0Q2 20 -9 32Q-16 24 -12 2Z', shade(c, -10, 0, 0, 30, '#79b97a', '#2f7a58'), L, 2.3); c.restore(); c.save(); c.translate(-26, 8); c.rotate(.7 + p * .4); put(c, 'M-4 0Q0 12 -8 19Q-13 12 -9 0Z', '#5fa56c', L, 2.1); c.restore(); put(c, 'M-36 5L-47 9L-35 12Z', '#86cc7c', L, 2);
+  // head and neck
+  c.save(); c.translate(33, -1); c.rotate(-.12 + strain * .22 + .04 * Math.sin(t * 1.7)); put(c, 'M-8 -7Q4 -9 12 -13Q24 -20 33 -12Q40 -5 35 3Q29 10 17 7Q6 6 -8 10Z', shade(c, 0, -16, 6, 10, ...skin), L, 2.6);
+  const blink = (t * .29) % 1 > .96 ? .12 : 1; c.save(); c.translate(24, -7); c.scale(1, blink); dot(c, 0, 0, 5.6, '#fff', L, 1.9); dot(c, 1.6 - strain * 2.4, .4, 3.2, '#1a2a3a'); dot(c, .6 - strain * 2.4, -.9, 1.1, '#fff'); c.restore(); if (strain > .3) put(c, 'M18.500 -11.500L28 -9', null, L, 2.4); else put(c, `M18 ${-14 - joy}Q23 ${-17 - joy} 28 ${-14 - joy * .5}`, null, L, 2); put(c, strain > .3 ? 'M25 3.500Q29 .5 34 2.500' : `M24 1Q29 ${2 + 4 * joy} 34.500 -1`, null, L, 2); c.globalAlpha = .55; dot(c, 19.500, 1.2, 2.8, '#ff9a80'); c.globalAlpha = 1; c.restore();
+  // the shell
+  const d = new Path2D('M-37 7Q-36 -24 -2 -26Q32 -25 37 6Q20 14 0 14T-37 7Z'); put(c, d, shade(c, -28, -26, 22, 14, '#f0c070', '#b9793c', '#6f4326')); c.save(); c.clip(d); for (const [a, b, r] of [[-1, -12, 11], [-22, -6, 9.5], [20, -7, 9.5], [-11, 7, 8], [10, 7, 8]]) { const h = new Path2D(); for (let i = 0; i < 6; i++) { const q = i / 6 * 6.283 + .5; h.lineTo(a + Math.cos(q) * r * 1.06, b + Math.sin(q) * r * .84); } h.closePath(); put(c, h, 'rgba(255,226,150,.42)', 'rgba(84,44,24,.62)', 1.9); } c.fillStyle = 'rgba(255,250,220,.35)'; c.beginPath(); c.ellipse(-12, -19, 16, 4.4, -.2, 0, 7); c.fill(); c.restore(); put(c, d, null, '#4a2a18', 2.7); put(c, 'M-37.500 7Q-18 15.500 0 15.500T37.500 6', null, '#4a2a18', 5.4); put(c, 'M-37 7Q-18 15 0 15T37 6', null, '#f3d79a', 2.6);
+  // near flippers row
+  c.save(); c.translate(20, 9); c.rotate(.55 + p); put(c, 'M-7 -3Q8 12 -5 36Q-18 30 -17 2Q-14 -5 -7 -3Z', shade(c, -14, 0, 4, 30, ...skin), L, 2.5); put(c, 'M-10 8Q-6 16 -9 26', null, 'rgba(18,61,51,.35)', 1.6); c.restore(); c.save(); c.translate(-23, 11); c.rotate(.75 - p * .5); put(c, 'M-5 -2Q4 10 -6 21Q-14 14 -12 0Z', shade(c, -10, 0, 2, 18, ...skin), L, 2.3); c.restore();
+  c.restore();
+}
+function net(c, x, y, k, t) {   // over the back of the shell; k: how much of it still holds
+  if (k < .02) return; c.save(); c.translate(x, y); c.rotate(-.05); c.globalAlpha = Math.min(1, k * 2); const N = new Path2D(`M-12 -29Q-6 -10 -14 19Q-34 25 -49 10Q-54 1 -47 -10Q-32 -27 -12 -29Z`); c.save(); c.clip(N); c.fillStyle = 'rgba(240,248,255,.16)'; c.fill(N); for (const [w, col] of [[2.6, 'rgba(30,50,70,.7)'], [1.4, '#f2ead2']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); for (let i = -9; i < 9; i++) { c.moveTo(-60 + i * 9, -34); c.lineTo(-10 + i * 9, 28); c.moveTo(-10 + i * 9, -34); c.lineTo(-60 + i * 9, 28); } c.stroke(); } c.restore(); put(c, N, null, '#4a3a2a', 4); put(c, N, null, '#ecd6a2', 2.2); c.restore();
+}
+Scenes.add('turtle', {
+  box: [398, 168, 0],
+  start: o => ({ n: o.n, at: 0, x: 0, pull: 0, swim: 0, joy: 0, free: 0, done: false, drops: [], call: 0 }),
+  set(s, d) { s.at = d.at; s.x = d.at / s.n; s.pull = 0; s.swim = 0; s.done = d.at >= s.n; s.free = +s.done; s.joy = s.x; s.drops = []; },
+  spot: (s, i, ev) => ev?.bad ? [mix(POST, tx(s.at / s.n) - 44, .5), MID - 4] : [tx(s.at / s.n), MID - 6],
+  act: { go(s, e) { s.at = e.at; s.done = e.at >= s.n; if (e.bad) { s.pull = 1; for (let i = 0; i < 3; i++) burst(s, tx(s.x) - 40 + i * 30, MID + 16, 5, 50, '#d8f3ff', 0); } else { s.swim = 1; s.joy = 1; } return 420; }, call(s) { s.call = 1; return 600; } },
+  won(s) { s.done = true; },
+  icon(c, done) { if (done === 'foe') { c.save(); c.translate(44, 80); c.scale(2.7, 2.7); snail(c, 0, 0, 0, 0, 0, 0); c.restore(); return; } c.save(); c.translate(42, 52); turtle(c, 0, 0, .35, done ? 1 : .2, done ? 0 : .5, 0, .8); c.scale(.8, .8); if (!done) net(c, 0, 0, 1, 0); c.restore(); },
+  step(s, dt) {
+    s.t += dt; fall(s, dt, FLOOR); const to = s.at / s.n, was = s.x; s.x = near(s.x, to, dt, s.pull > .05 ? 5.2 : 2.4); s.pull = Math.max(0, s.pull - dt / 1.05); s.swim = Math.max(0, s.swim - dt / 1.2); s.joy = near(s.joy, s.swim > 0 || s.done ? 1 : .35 + .3 * to, dt, 3); s.call = Math.max(0, s.call - dt / .7);
+    if (s.done && s.free < 1 && s.x > .97) { const f = s.free; s.free = Math.min(1, s.free + dt / 1.5); if (f < .05 && s.free >= .05) burst(s, tx(1) - 30, MID, 14, 80, '#e8f8ff', 0); } if (s.swim > 0 && Math.random() < dt * 12) s.drops.push({ x: tx(s.x) - 30, y: MID + 14, vx: -26, vy: -40 - Math.random() * 40, r: 1.3 + Math.random() * 1.7, c: '#d8f3ff', l: .7 });
+    return Math.abs(s.x - was) > .0004 || s.drops.length || s.pull || s.swim || s.call || s.done && s.free < 1;
+  },
+  draw(s, c, { l, r }) {
+    const t = s.t, strain = sm(0, .25, s.pull), f = s.free * s.free * (3 - 2 * s.free), x = tx(s.x) + f * 10, y = MID + 3 * Math.sin(t * 1.3) - 16 * Math.sin(f * Math.PI) - 5 * f, back = x - 47 - f * 0, rope = 1 - sm(.04, .3, s.free);
+    seabed(c, t, l, r, FLOOR, SAND, '#7a4452', [[72, 34, 0, '#7be0b8', '#2f9c88', '#12483f'], [310, 30, 2, '#7be0b8', '#2f9c88', '#12483f'], [376, 58, 3, '#7be0b8', '#2f9c88', '#12483f']]);
+    c.fillStyle = 'rgba(60,24,50,.25)'; c.beginPath(); c.ellipse(x, FLOOR + 6, 44, 4.6, 0, 0, 7); c.fill();
+    // the way there, as small bubbles, and the flag at the end of it
+    for (let q = 0; q < 12; q++) { const a = tx(1) + 36 - q * 17; if (a < x + 64) break; c.globalAlpha = .5; dot(c, a, MID + 2 * Math.sin(t * 1.6 + q), 2.2, null, '#e2f7ff', 1.3); } c.globalAlpha = 1;
+    put(c, `M${FLAG - 2} ${FLOOR + 6}L${FLAG - 1.500} 34H${FLAG + 1.500}L${FLAG + 2} ${FLOOR + 6}Z`, shade(c, FLAG - 2, 0, FLAG + 2, 0, '#fff4d8', '#b98a52'), WOOD, 1.9); const v = i => 3.2 * Math.sin(t * 2.4 - i * .09) * i / 30; const fl = new Path2D(); for (let i = 0; i <= 30; i += 3) fl.lineTo(FLAG + 1 + i, 36 + v(i)); for (let i = 30; i >= 0; i -= 3) fl.lineTo(FLAG + 1 + i, 57 + v(i)); fl.closePath(); put(c, fl, '#fffdf4'); c.save(); c.clip(fl); c.fillStyle = '#2f9c88'; for (let a = 0; a < 5; a++) for (let b = 0; b < 3; b++) if ((a + b) % 2) c.fillRect(FLAG + 1 + a * 6.2, 32 + b * 8 + v(a * 6), 6.4, 8.2); c.restore(); put(c, fl, null, L, 2); dot(c, FLAG, 32, 2.8, '#ffe07a', WOOD, 1.7);
+    // the post with the rope round it
+    put(c, `M${POST - 8} ${FLOOR + 9}L${POST - 6} 66Q${POST} 61 ${POST + 6} 66L${POST + 8} ${FLOOR + 9}Z`, shade(c, POST - 7, 0, POST + 7, 0, '#d09a62', '#8f5a34', '#54301c'), WOOD, 2.4); for (let i = 0; i < 4; i++) put(c, `M${POST - 7.500} ${80 + i * 4.4}Q${POST} ${84 + i * 4.4} ${POST + 7.500} ${79 + i * 4.4}`, null, i % 2 ? '#d9bd84' : '#f1dfae', 3.6);
+    // the rope: slack when the turtle rests, tight when it pulls or is pulled; the snails sit on it and lean back
+    const A = [POST + 7, 82], B = [back + 1, y + 1], sag = (1 - Math.max(strain, sm(0, .4, s.swim))) * 13 + 2, at = u => [mix(A[0], B[0], u), mix(A[1], B[1], u) + Math.sin(u * Math.PI) * sag];
+    if (rope > .02) { const drop = (1 - rope) * 40, q = new Path2D(); for (let i = 0; i <= 14; i++) { const [a, b] = at(i / 14 * mix(.55, 1, rope)); q.lineTo(a, b + drop * (i / 14) ** 2); } put(c, q, null, WOOD, 4.8); put(c, q, null, '#f1dfae', 2.6); }
+    const gap = Math.min(27, (B[0] - A[0] - 6) / 3); for (let i = 0; i < 3; i++) { const u = (12 + i * gap) / Math.max(40, B[0] - A[0]), [a, b] = at(Math.min(.95, u)), d = (1 - rope), k = s.call ? Math.abs(Math.sin(s.call * 9 + i)) * 4 * s.call : 0; snail(c, a - strain * 5, mix(b, FLOOR + 5, sm(0, .9, d)) - 1 - k, 0, t, strain, i); }
+    turtle(c, x + (strain ? Math.sin(t * 38) * .8 * strain : 0), y, t, s.joy, strain, Math.max(s.swim, f && f < 1 ? 1 : 0)); net(c, x - f * 40, y + f * 50, 1 - sm(.1, .8, s.free), t);
+    drops(s);
+  },
+});
+}
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

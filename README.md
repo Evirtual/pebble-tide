@@ -122,6 +122,8 @@ picture moves for what). A new one needs an entry in each and a level with `side
 - Load the Raft (203): 12 crates on each side, 11 moves. What is cleared left of the middle loads the left, the rest the right: three pieces one crate, four two,
   five or more three. From a side that is two crates ahead the next one slides off.
 - Stone Steps (15): 13 steps, 12 moves. The next step needs a line across or a line down; four or more build two if both fit.
+- Pearl Clam (204): 3 pearls, 14 moves. Three of a kind lay one of it ready; one of each of the five kinds makes a pearl.
+- Turtle Trail (20): 48 strokes, 14 moves. Every piece is one stroke, every snail takes two back.
 
 | | careful | casual | random | biggest line |
 | --- | --- | --- | --- | --- |
@@ -129,6 +131,8 @@ picture moves for what). A new one needs an entry in each and a level with `side
 | Seahorse Cage | 92% | 75% | 9% | 64% |
 | Load the Raft | 91% | 80% | 12% | 61% |
 | Stone Steps | 99% | 86% | 0% | 5% |
+| Pearl Clam | 94% | 75% | 5% | 50% |
+| Turtle Trail | 94% | 80% | 9% | 65% |
 
 `moves` and the numbers of `tug`, `build` and `side` are the ones to change; the stars follow from the scores.
 

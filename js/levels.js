@@ -103,9 +103,9 @@ const LEVELS = [
   { name: 'The Grotto', kinds: [0, 1, 2, 3, 4], moves: 13, goal: { sand: 1, rock: 1 }, stars: [10500, 16000],
     tip: 'Some barnacles sit on sand. Knock them off, then wash.',
     map: ['#......#', '........', '........', 'n..xx..n', '.sxssxs.', '.ssSSss.', 'r.ssss.r', '##....##'] },
-  { name: 'Full Moon Tide', kinds: [0, 1, 2, 3, 4], moves: 16, goal: { sand: 1, bottle: 2, rock: 1 }, atOnce: 1, stars: [15500, 21750],
-    tip: 'Everything you know, all at once.',
-    map: ['##.L..##', '#......#', '........', '.n....n.', 'r.SssS.r', 'r.SssS.r', '..ssss..', '#n.rr.n#', '##....##'] },
+  { name: 'Turtle Trail', kinds: [0, 1, 2, 3, 4], moves: 14, goal: {}, medium: 1, side: { rule: 'turtle', scene: 'turtle', n: 48, bad: 3, hurt: 2 }, stars: [6750, 9500],
+    tip: 'Clear anything but snails. They sit on the net and pull it back.',
+    map: ['..#..#..', '........', '........', '........', '........', '#......#'] },
 
   // space. o is a whirl; sand is moon dust here, barnacles are asteroids and kelp is frost
   { name: 'Lift-Off', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { k: { 4: 20, 1: 20 } }, stars: [9250, 11750],
@@ -188,6 +188,9 @@ const MINIS = [
   { id: 203, area: 2, name: 'Load the Raft', kinds: [0, 1, 2, 3, 4], moves: 11, goal: {}, side: { rule: 'raft', scene: 'raft', n: 12, tip: 2 }, stars: [6000, 9000],
     tip: 'Clear pieces on the left to load the left, on the right to load the right.',
     map: ['...##...', '........', '........', '........', '........', '........'] },
+  { id: 204, area: 3, name: 'Pearl Clam', kinds: [0, 1, 2, 3, 4], moves: 14, goal: {}, side: { rule: 'clam', scene: 'clam', n: 3, kinds: [0, 1, 2, 3, 4] }, stars: [7250, 10750],
+    tip: 'One of each piece makes a pearl.',
+    map: ['##....##', '........', '........', '........', '........', '##....##'] },
 ];
 MINIS.forEach(l => { l.mini = 1; LEVELS.splice(LEVELS.findIndex(q => q.id === l.area * 5 + 5), 0, l); });
 // The number a player sees is the stone's place on the way, all stones counted. The ids stay as they were, because the saves know the levels by them
