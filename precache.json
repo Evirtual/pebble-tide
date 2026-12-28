@@ -14,6 +14,7 @@
  "js/app.js",
  "js/art.js",
  "js/beside.js",
+ "js/scenes.js",
  "js/engine.js",
  "js/levels.js",
  "js/ocean.js",

@@ -71,8 +71,8 @@ const LEVELS = [
   { name: 'Sand Dollar', kinds: [0, 1, 2, 3, 4, 5], moves: 18, goal: { sand: 1, k: { 5: 14 } }, stars: [9000, 12250],
     tip: 'Two goals at once: the sand and the sand dollars.',
     map: ['##....##', '#.ssss.#', '.ss..ss.', '.s.SS.s.', '.s.SS.s.', '.ss..ss.', '#.ssss.#', '##....##'] },
-  { name: 'Castle Walls', kinds: [0, 1, 2, 3, 4], moves: 14, goal: {}, medium: 1, build: [6, 3, 1, 3], stars: [8750, 13000],
-    tip: 'Each shape you clear builds its own part.',
+  { name: 'Castle Walls', kinds: [0, 1, 2, 3, 4], moves: 15, goal: {}, medium: 1, build: { kinds: [0, 1, 3], storeys: 4, every: 3, back: 1 }, stars: [8000, 11500],
+    tip: 'Each tower grows from its own pieces.',
     map: ['#......#', '........', '........', '........', '........', '#......#'] },
 
   { name: 'Drifting In', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { bottle: 2 }, atOnce: 2, stars: [8500, 13250],
@@ -179,7 +179,7 @@ LEVELS.forEach((l, i) => { l.id = i + 1; l.area = Math.floor(i / 5); });
 BOSSES.forEach((l, i) => { l.id = 101 + i; l.area = i; LEVELS.splice(5 + i * 6, 0, l); });   // a boss goes by its name alone; own ids, so scores saved before there were bosses stay right
 // The mini of a place comes between its fourth level and its fifth (202 is the one of place 1)
 const MINIS = [
-  { id: 202, area: 1, name: 'Tug of War', kinds: [0, 1, 2, 3, 4], moves: 14, goal: {}, tug: { steps: 24, every: 2, back: 3 }, stars: [6750, 9250],
+  { id: 202, area: 1, name: 'Tug of War', kinds: [0, 1, 2, 3, 4], moves: 12, goal: {}, tug: { steps: 24, every: 2, back: 3 }, stars: [8250, 10500],
     tip: 'Every line pulls the chest to Nook. Long lines pull harder.',
     map: ['#......#', '........', '........', '........', '........', '#......#'] },
 ];

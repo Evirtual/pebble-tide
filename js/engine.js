@@ -28,7 +28,7 @@ const bottle = st => ({ i: ++st.id, k: -2, s: 0, b: 1 });
 // P launch pad: a hole too, with a shuttle on it. Every piece cleared around it fills its tank (st.fuel, one number for each pad)
 // D D two doors that count as neighbours, E E a second pair. Pieces lie in them as anywhere else (st.doors, one [a, b] for each pair)
 // lv.fall: a star falls every so many moves. st.star = { at: where, wait: how many moves until then }. The piece that lies there turns into a nova
-// lv.tug: a chest on a rope beside the board, lv.build: a castle there. Nothing of either lies on the board (see beside the board)
+// lv.tug: a chest on a rope beside the board, lv.build: towers there, lv.parts: a building of parts. Nothing of either lies on the board (see beside the board)
 const TANK = 8, LIFT_HIT = 25;   // so many pieces fill a tank; a launch takes this much more from the one at the end
 const SAND = { s: 1, S: 2, N: 1, x: 1 }, ROCK = { r: 1, R: 2, x: 1 }, NET = { n: 1, N: 1 };
 function start(lv, seed) {
@@ -51,17 +51,20 @@ function start(lv, seed) {
   }
   if (lv.boss) st.boss = { weak: pick(st, st.kinds), wait: lv.boss.every };
   if (lv.tug) st.tug = { at: 0, wait: lv.tug.every, far: lv.tug.steps };
-  if (lv.build) st.build = { has: lv.build.map(() => 0), of: [...lv.build] };
+  if (lv.build) st.build = { up: lv.build.kinds.map(() => 0), wait: lv.build.every, kinds: [...lv.build.kinds], high: lv.build.storeys };
+  if (lv.parts) st.parts = { has: lv.parts.map(() => 0), of: [...lv.parts] };
   if (chars.includes('P')) { st.pads = pads(lv); st.fuel = st.pads.map(() => 0); }
   if (lv.fall) st.star = { at: aim(st, -1), wait: lv.fall };
   st.toCome = Math.max(0, (lv.goal.bottle || 0) - [...chars].filter(c => c === 'L').length);
   return st;
 }
+const sum = l => l.reduce((a, n) => a + n, 0);
 const goals = lv => {   // what a level asks for, in the order it is shown
   const g = lv.goal, out = [];
   if (g.boss) out.push({ t: 'boss', n: g.boss });
   if (lv.tug) out.push({ t: 'tug', n: lv.tug.steps });
-  if (lv.build) out.push({ t: 'build', n: lv.build.reduce((a, n) => a + n, 0), parts: [...lv.build] });
+  if (lv.build) out.push({ t: 'build', n: lv.build.kinds.length * lv.build.storeys, parts: lv.build.kinds.map(() => lv.build.storeys) });
+  if (lv.parts) out.push({ t: 'parts', n: sum(lv.parts), parts: [...lv.parts] });
   if (g.nova) out.push({ t: 'nova', n: g.nova });
   if (g.door) out.push({ t: 'door', n: g.door });
   if (g.lift) out.push({ t: 'lift', n: g.lift });
@@ -72,18 +75,23 @@ const goals = lv => {   // what a level asks for, in the order it is shown
   for (const [k, n] of Object.entries(g.k || {})) out.push({ t: 'k', k: +k, n });
   return out;
 };
-const have = (st, g) => g.t === 'tug' ? st.tug.at : g.t === 'build' ? st.build.has.reduce((a, n) => a + n, 0) : g.t === 'score' ? st.score : g.t === 'k' ? st.got.k[g.k] : st.got[g.t];
-const left = (st, lv) => goals(lv).map(g => ({ ...g, left: Math.max(0, g.n - have(st, g)), ...g.t === 'build' && { parts: st.build.of.map((n, i) => n - st.build.has[i]) } }));
+const have = (st, g) => g.t === 'tug' ? st.tug.at : g.t === 'build' ? sum(st.build.up) : g.t === 'parts' ? sum(st.parts.has) : g.t === 'score' ? st.score : g.t === 'k' ? st.got.k[g.k] : st.got[g.t];
+const left = (st, lv) => goals(lv).map(g => ({ ...g, left: Math.max(0, g.n - have(st, g)), ...g.t === 'build' && { parts: st.build.up.map(n => st.build.high - n) }, ...g.t === 'parts' && { parts: st.parts.of.map((n, i) => n - st.parts.has[i]) } }));
 const met = (st, lv) => left(st, lv).every(g => !g.left);
 const stars = (lv, score) => 1 + (score >= lv.stars[0]) + (score >= lv.stars[1]);
 
 // ---------- beside the board ----------
-// Tug of war: every line pulls the chest, a longer one harder, whether you made it or it fell into place. Every few moves the crab pulls it back.
-// Castle: the shape of what the player's own move clears says which part is built. Three in a row: a piece of wall. Four in a row or a box: a tower.
+// Tug of war: every line pulls the chest, a longer one harder. What falls into place by itself pulls one step. Every few moves the crab pulls it back.
+// Castle: each tower is built from one kind of piece. Three of that kind lay one storey, four or more two, and only what the player's own line
+// clears counts. After every few moves a wave comes in from the sea and washes the lowest storey away from the first unfinished tower
+// it reaches that has any. A finished tower holds. A move that ends the level brings no wave.
+// Parts: the shape of what the player's own move clears says which part is built. Three in a row: a piece of wall. Four in a row or a box: a tower.
 // Five in a row, two lines that cross or two specials swapped: the gate. A special that goes off: a flag, for a tower without one. One move can earn
 // more than one part. Where there is no room for a part the next smaller one is built, so a good line is never wasted. What falls into place by itself
 // brings points but builds nothing. Nothing is ever taken away: the moves are the challenge. How many steps, parts and moves is in js/levels.js
 const PULL = [0, 0, 0, 1, 2, 3], pulls = n => PULL[Math.min(n, PULL.length - 1)];
+const wants = (st, k) => !!st.build && st.build.kinds.some((q, i) => q === k && st.build.up[i] < st.build.high);
+const prey = b => b.up.findLastIndex(n => n > 0 && n < b.high);   // the tower the wave takes from: the sea is behind the last one. -1: none
 const count = l => l.reduce((n, k) => { if (k >= 0) n[k] = (n[k] || 0) + 1; return n; }, {});
 const WALL = 0, TOWER = 1, GATE = 2, FLAG = 3;
 const room = (b, k) => k === FLAG && !(b.has[FLAG] < Math.min(b.of[FLAG], b.has[TOWER])) ? room(b, WALL) : b.has[k] < b.of[k] ? k : k ? room(b, k - 1) : -1;   // which part really comes about, -1: none
@@ -93,22 +101,30 @@ const earns = (s, pair) => {   // the parts one clearing is worth
   if (s.gone.some(g => g.s && g.s !== 'O') || s.fx.some(f => f.f && f.f !== 'rip') || s.made.some(m => m.s === 'O')) out.push(FLAG);
   return out.length || !s.gone.length ? out : [WALL];
 };
-function lay(st, steps, pair) {   // step.lay: the parts that the first clearing of a move or a power builds, and which one of its kind each is
-  const b = st.build, s = b && steps.find(q => q.t === 'clear' && q.gone.length + q.made.length); if (!s) return;
+// step.lay: what the first clearing of a move or a power builds: the towers that grow, or the parts and which one of its kind each is
+function lay(st, steps, pair) {
+  const b = st.parts, s = (b || st.build) && steps.find(q => q.t === 'clear' && q.gone.length + q.made.length); if (!s) return;
+  if (st.build) { const n = count(s.gone.map(g => g.k)); s.lay = st.build.kinds.flatMap((k, i) => Array(Math.min(n[k] > 3 ? 2 : n[k] > 2 ? 1 : 0, st.build.high - st.build.up[i])).fill(i)); s.lay.forEach(i => { st.build.up[i]++; }); return; }
   s.lay = earns(s, pair).flatMap(k => { const p = room(b, k); return p < 0 ? [] : [{ p, n: b.has[p]++, by: k }]; });
 }
 function setback(st, lv, steps) {   // after a move that did not end the level
   if (st.tug && --st.tug.wait <= 0) {
     const by = Math.min(st.tug.at, lv.tug.back); st.tug.at -= by; st.tug.wait = lv.tug.every; steps.push({ t: 'back', by, at: st.tug.at });
   }
+  const b = st.build;
+  if (b && --b.wait <= 0) {
+    const i = prey(b), by = i < 0 ? 0 : Math.min(b.up[i], lv.build.back); if (by) b.up[i] -= by; b.wait = lv.build.every;
+    steps.push({ t: 'wave', i, by, up: [...b.up] });
+  }
 }
 // what a swap does beside the board, for the hints
 function help(st, a, b) {
-  const p = st.c[a].p, q = st.c[b].p, castle = st.build, gain = k => [5, 9, 13, 9][k] ?? 0;
+  const p = st.c[a].p, q = st.c[b].p, castle = st.parts, gain = k => [5, 9, 13, 9][k] ?? 0;
   if (castle && special(p) && special(q)) return gain(room(castle, GATE));
-  if (!st.tug && !castle || combo(p, q)) return 0;
+  if (!st.tug && !castle && !st.build || combo(p, q)) return 0;
   flip(st, a, b); const l = groups(st), all = [...new Set(l.flatMap(g => [...g.cells]))].map(i => st.c[i].p), kind = l.map(g => makes(g)); flip(st, a, b);
   if (st.tug) return pulls(all.length) * 1.5;
+  if (st.build) { const n = count(all.map(x => x.k)); return st.build.kinds.reduce((v, k, i) => v + (n[k] >= 3 && wants(st, k) ? (n[k] > 3 ? 11 : 7) + (i === prey(st.build)) : 0), 0); }
   const has = kind.filter(Boolean).map(s => s === 'p' || s === 'o' ? GATE : TOWER); if (all.some(special)) has.push(FLAG);
   return (has.length ? has : [WALL]).reduce((v, k) => v + gain(room(castle, k)), 0);
 }
@@ -198,6 +214,7 @@ function clearing(st, chain) {
     if (g.lift && st.pads?.some((p, n) => st.fuel[n] < TANK && near8(st, p, i))) v += 6;
     if (st.boss && c.p && !c.net) v += c.sand ? 6 : c.p.k === st.boss.weak ? 8 : 0;
     if (c.p && !c.net && g.k?.[c.p.k] > st.got.k[c.p.k]) v += 8;
+    if (c.p && wants(st, c.p.k)) v += 6 + st.build.high - st.build.up[st.build.kinds.indexOf(c.p.k)];   // all on the same kind: three of it are a storey
     if (g.bottle) { const [x, y] = xy(st, i); for (let b = y - 1; b >= 0; b--) if (st.c[ix(st, x, b)].p?.b) { v += 9; break; } }
     return v;
   };
@@ -211,7 +228,7 @@ function clearing(st, chain) {
     if (p.s === 'k') skip(i, 3);
     if (p.s === 'p') pearl(i, common());
   }
-  const finish = steps => { refuel(st, step); if (st.tug && !st.over) { step.pull = Math.min(st.tug.far - st.tug.at, pulls(step.gone.filter(g => g.k >= 0).length)); st.tug.at += step.pull; } st.got.boss += step.dmg; st.score += step.pts; steps.push(step); return step; };
+  const finish = steps => { refuel(st, step); if (st.tug && !st.over) { const n = pulls(step.gone.filter(g => g.k >= 0).length), own = !steps.some(q => q.t === 'clear'); step.pull = Math.min(st.tug.far - st.tug.at, own ? n : Math.min(n, 1)); st.tug.at += step.pull; } st.got.boss += step.dmg; st.score += step.pts; steps.push(step); return step; };
   return { step, hit, remove, row, col, burst, arm, pearl, ofKind, targets, skip, knock, done, pts, finish };
 }
 
@@ -475,6 +492,7 @@ function ripRow(st) {   // the row worth most to the goals; on a tie, the lower 
   for (let y = 0; y < st.H; y++) {
     let v = rnd(st) * .5 + y * .01;
     for (let x = 0; x < st.W; x++) v += worth(st.c[ix(st, x, y)]);
+    if (st.build) for (const [k, n] of Object.entries(count([...Array(st.W).keys()].map(x => st.c[ix(st, x, y)]).filter(movable).map(c => c.p.k)))) if (n >= 3 && wants(st, +k)) v += 12;   // a row that lays a storey
     if (v > best) { best = v; at = y; }
   }
   return at;
@@ -561,5 +579,5 @@ function finale(st) {
   return steps;
 }
 
-root.Engine = { PTS, pulls, doors, through, TANK, LIFT_HIT, HIT, pairHit, pads, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
+root.Engine = { PTS, pulls, wants, prey, doors, through, TANK, LIFT_HIT, HIT, pairHit, pads, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

@@ -19,7 +19,8 @@ export function botMove(st, lv, salt, smart = true, may = null) {   // may: whic
   const val = s => {
     let v = 0;
     for (const g of E.left(s, lv)) v -= 100 * g.left / g.n + (g.left ? 5 : 0);
-    if (s.build) v -= [10, 22, 45, 20].reduce((a, w, i) => a + w * (s.build.of[i] - s.build.has[i]), 0);   // a gate takes more than a piece of wall
+    if (s.build) { const b = s.build, at = b.up.findLastIndex(n => n > 0 && n < b.high); v += b.up.filter(n => n >= b.high).length * 12 - (at < 0 ? 0 : b.wait === 1 ? 25 : 8); }   // what the wave is about to take
+    if (s.parts) v -= [10, 22, 45, 20].reduce((a, w, i) => a + w * (s.parts.of[i] - s.parts.has[i]), 0);   // a gate takes more than a piece of wall
     for (const c of s.c) { if (c.p && c.p.s) v += c.p.s === 'p' ? 5 : c.p.s === 'o' ? 3 : 2; if (c.rock) v -= c.rock * .8; if (c.net) v -= .8; }
     if (s.fuel) v += s.fuel.reduce((a, n) => a + n, 0) / E.TANK * (lv.goal.lift ? 80 / lv.goal.lift : 6);
     if (lv.goal.door) for (const m of E.moves(s)) if (m.door) v += 40 / lv.goal.door;   // a move through a door is within reach

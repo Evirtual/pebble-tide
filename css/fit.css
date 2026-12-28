@@ -47,4 +47,3 @@
 @media (orientation:landscape) and (max-height:350px){#card .stars{margin-top:3px}#card #cGoals{gap:2px;margin-top:5px}#card #cNote{margin-top:5px}#card .row2{margin-top:6px}#card .gline img{width:24px;height:24px}}
 @media (orientation:landscape) and (min-height:381px) and (max-height:620px){#play #boss{--sh:84px}}
 @media (orientation:landscape) and (max-height:345px){#play #boss{--sh:54px;padding:0}#play .bchip{gap:3px}#play .bchip img:not(.dots){height:20px}}
-@media (max-width:330px),(orientation:landscape) and (max-width:700px){#recipe{padding:0 1px}#recipe span{gap:2px}#recipe img{height:16px}#recipe img.wide{height:9px}#recipe b{font-size:14px;min-width:11px}}

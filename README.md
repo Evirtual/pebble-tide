@@ -92,15 +92,24 @@ These are computer players. The numbers compare battles with each other, they do
 
 These two use the stage of the battles. The board has nothing on it but pieces.
 
-- Tug of War (id 202, `tug` in `js/levels.js`): three pieces pull the chest one step, four two, five or more three (`PULL` in `js/engine.js`), also when
-  they fall into place. 24 steps win. Every 2 moves the crab pulls it 3 steps back, never past the start. 14 moves.
-- Castle Walls (id 10, `build`): 6 pieces of wall, 3 towers, a gate and 3 flags. The shape of what the player's own move clears builds: three in a row a
-  piece of wall, four in a row or a box a tower, five in a row, a crossing or two specials swapped the gate, a special that goes off a flag (on a tower
-  without one). A part that is full makes the next smaller one instead. What falls into place builds nothing, and nothing is taken away. 14 moves.
+- Tug of War (id 202, `tug` in `js/levels.js`): in the player's own line three pieces pull the chest one step, four two, five or more three (`PULL` in
+  `js/engine.js`). What falls into place pulls one step. 24 steps win. Every 2 moves the crab pulls it 3 steps back, never past the start. 12 moves.
+- Castle Walls (id 10, `build`): three towers of 4 floors, for shells, sea stars and snails. Three of a kind in the player's own line lay a floor on its
+  tower, four or more two. What falls into place builds nothing. After every third move a wave comes and takes the lowest floor of the first tower from the
+  sea that is begun and not finished; a finished tower holds. It comes after everything has fallen, and what it takes is settled then, so the player can go
+  on while it is under way. A move that wins, and the last move, bring no wave. 15 moves.
 
-Over 300 games each: in the tug of war the careful bot wins 99%, one that looks at six moves only 99%, random moves 33%, in about 6 moves. In the castle
-94%, 82% and 5%, in about 11 moves; one that only takes the biggest line wins 75%. `moves`, `steps`, `every`, `back` and the four numbers of `build` are the ones to change; the stars follow from the
-scores.
+The castle is painted on a canvas (`js/scenes.js`): calm at 30 pictures a second or fewer, nothing out of sight, one still picture with reduced motion.
+
+Over 300 games each, one bot looks at every move and values what the rule asks for, one looks at six moves only, one moves at random, one always takes the
+biggest line:
+
+| | careful | casual | random | biggest line |
+| --- | --- | --- | --- | --- |
+| Tug of War | 91% | 96% | 19% | 81% |
+| Castle Walls | 93% | 78% | 15% | 79% |
+
+`moves` and the numbers of `tug` and `build` are the ones to change; the stars follow from the scores.
 
 The number on a stone is its place on the way, all stones counted. The mini, the medium stop and the guardians show a picture instead of theirs.
 The ids in `js/levels.js` are older than these numbers, and the saves use the ids.
@@ -110,7 +119,7 @@ The ids in `js/levels.js` are older than these numbers, and the saves use the id
 ## Files
 
 - `js/engine.js`: the rules, no DOM; every move returns the steps to play back. `js/levels.js`: the levels as text maps
-- `js/art.js`: every picture, drawn as SVG in code. `js/beside.js`: the tug of war and the castle, pictures and motion. `js/ocean.js`: the places of the map, the trail, the guardians, the ways to the next world. `js/app.js`: map, board, motion, sounds, menu, saving
+- `js/art.js`: every picture, drawn as SVG in code. `js/beside.js`: the tug of war, and the small pictures of both. `js/scenes.js`: the painted castle and its wave. `js/ocean.js`: the places of the map, the trail, the guardians, the ways to the next world. `js/app.js`: map, board, motion, sounds, menu, saving
 - `tools/icons.html` draws the icons (`?save` with `npm run serve` running). `tools/tune.mjs` is the bot, `tools/battles.mjs` compares the battles
 - `privacy.html`: the privacy policy, linked from the menu and needed by Google Play
 - `app/`: the Android app, made from these same files (see `app/README.md`)

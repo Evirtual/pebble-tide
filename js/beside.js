@@ -1,5 +1,5 @@
-// The two games that are played beside the board, on the same stage as a boss: the tug of war (lv.tug) and the castle (lv.build). Here are their
-// pictures and what moves in them; the rules are in engine.js. Every part is a picture of its own that is only shifted, turned or faded, so the
+// What is played beside the board, on the same stage as a boss: the tug of war (lv.tug) with what moves in it, and the pictures of all of them for the map
+// and the cards. The stages that are painted are in scenes.js; the rules are in engine.js. Every part is a picture of its own that is only shifted, turned or faded, so the
 // phone draws it once. The stage is 360 by 130 units, and all places are in percent of it, so it can have any size.
 (function (root) {
 const W = 360, H = 130, O = '#4a2412';
@@ -25,47 +25,32 @@ const FLAG = '<path d="M4 20V3M4 3l15 6-15 6" stroke="#fff" stroke-width="4" fil
 const DUST = '<path d="M2 26h34M12 16h24M22 6h14" stroke="#fff" stroke-opacity=".85" stroke-width="4" stroke-linecap="round"/>';
 const DOTS = [10, 30, 50, 70, 90].map(x => `<circle cx="${x}" cy="13" r="8.500" fill="#ffd257" stroke="#7a4a10" stroke-width="2.500"/>`).join('');
 // ---------- the castle ----------
-// Thirteen parts: walls, towers, the gate, flags (0 to 3, as in engine.js). Each has its place, drawn dashed until it stands. The next one of every
-// kind is bright and shows the line that builds it
-const L = '#8a5a22', TWR = [[52, 62, 46], [262, 62, 46], [155, 48, 50]], wallAt = i => [i % 2 ? 210 : 98, [104, 92, 80][i >> 1]], flagAt = i => [TWR[i][0] + TWR[i][2] / 2, TWR[i][1] - 6];
-const FLAGS = [['#ff9aa8', '#c4485c'], ['#b48cf5', '#6a3fc0'], ['#ffd257', '#b9801c']], GATE = 'M150 117V92Q150 78 180 78T210 92V117Z';
-const PART = [
-  i => { const [x, y] = wallAt(i), r = (i >> 1) % 2; return `<rect x="${x}" y="${y}" width="52" height="12.500" rx="2" fill="${r ? '#eec679' : '#f7d58c'}" stroke="${L}" stroke-width="2.600"/><path d="M${x + (r ? 17 : 26)} ${y + 1}v10${r ? `M${x + 35} ${y + 1}v10` : ''}" stroke="#c4904a" stroke-width="2"/><path d="M${x + 5} ${y + 4}h10" stroke="#fff3cf" stroke-width="2.400" stroke-linecap="round"/>`; },
-  i => { const [x, y, w] = TWR[i], s = (w + 8) / 9, rows = [0, 1, 2, 3].filter(r => y + 20 + r * 13 < 112); let top = `M${x - 4} ${y + 8}V${y - 6}`; for (let k = 0; k < 9; k++) top += `h${s.toFixed(2)}${k < 8 ? `v${k % 2 ? -6 : 6}` : ''}`;
-    return `<rect x="${x}" y="${y}" width="${w}" height="${116 - y}" fill="#f7d58c" stroke="${L}" stroke-width="3"/><path d="${rows.map(r => `M${x + 2} ${y + 20 + r * 13}h${w - 4}M${x + (r % 2 ? 14 : w - 15)} ${y + 9 + r * 13}v10`).join('')}" stroke="#d8a85c" stroke-width="2"/><path d="${top}V${y + 8}Z" fill="#ffe0a0" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>` + (i < 2 ? `<path d="M${x + w / 2 - 5} ${y + 32}v-9q5-7 10 0v9Z" fill="#6b3d1c" stroke="${L}" stroke-width="2"/>` : `<circle cx="${x + w / 2}" cy="${y + 19}" r="6" fill="#6b3d1c" stroke="${L}" stroke-width="2"/>`); },
-  () => `<path d="${GATE}" fill="#e6b566" stroke="${L}" stroke-width="3" stroke-linejoin="round"/><path d="M159 117V97Q161 86 180 86T201 97V117Z" fill="#8a4d22" stroke="#4a2412" stroke-width="2.600"/><path d="M180 86V117M169 89V117M191 89V117" stroke="#5e3114" stroke-width="2"/><path d="M160 101H200" stroke="#f5c04a" stroke-width="3"/><circle cx="175" cy="107" r="2.400" fill="#ffd257"/><circle cx="185" cy="107" r="2.400" fill="#ffd257"/>`,
-  i => { const [x, y] = flagAt(i); return `<path d="M${x} ${y + 6}V${y - 15}" stroke="#7a4a20" stroke-width="3" stroke-linecap="round"/><path d="M${x + 1} ${y - 15}l17 6-17 6Z" fill="${FLAGS[i][0]}" stroke="${FLAGS[i][1]}" stroke-width="2" stroke-linejoin="round"/>`; },
-];
-const LINE = [i => { const [x, y] = wallAt(i); return `M${x} ${y}h52v12.500h-52Z`; }, i => { const [x, y, w] = TWR[i]; return `M${x} 116V${y + 4}h-3v-9h${w + 6}v9h-3V116Z`; }, () => GATE, i => { const [x, y] = flagAt(i); return `M${x} ${y}v-15l17 6-17 6`; }];
-const BOX = [i => { const [x, y] = wallAt(i); return [x - 2, y - 2, 56, 17]; }, i => { const [x, y, w] = TWR[i]; return [x - 7, y - 10, w + 14, 128 - y]; }, () => [146, 74, 68, 46], i => { const [x, y] = flagAt(i); return [x - 4, y - 18, 24, 26]; }];
-const dot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd257" stroke="#6b3d0c" stroke-width="1.400"/>`, row = (x, y, n, s, r) => Array.from({ length: n }, (_, i) => dot(x + (i - (n - 1) / 2) * s, y, r)).join(''), plus = (x, y, s, r) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => dot(x + a * s, y + b * s, r)).join('');
-const SHAPE = [i => { const [x, y] = wallAt(i); return row(x + 26, y + 6.2, 3, 12, 4.4); }, i => i > 1 ? row(180, 63, 4, 11, 4.4) : row(TWR[i][0] + 23, 86, 4, 10.6, 4.4), () => plus(180, 99, 9.4, 4.3), () => ''];
-const empty = (p, i, next) => `<path d="${LINE[p](i)}" stroke-linejoin="round" ${next ? 'fill="#ffe9a0" fill-opacity=".3" stroke="#ffe27a" stroke-width="2.600" stroke-dasharray="6 3"' : 'fill="#fff" fill-opacity=".07" stroke="#fff" stroke-opacity=".42" stroke-width="1.500" stroke-dasharray="5 4"'}/>${next ? SHAPE[p](i) : ''}`;
-const ALL = [[1, 2], ...[5, 4, 3, 2, 1, 0].map(i => [0, i]), [1, 0], [1, 1], [2, 0], [3, 0], [3, 1], [3, 2]];   // from the back to the front
-const piece = (p, i, how) => once(`castle ${p} ${i} ${how}`, BOX[p](i).join(' '), () => how === 'part' ? PART[p](i) : empty(p, i, how === 'next'));
-// the whole castle: on the map, on its card and in the goal. Before the first victory it is only begun
-const begun = (p, i) => p === 0 ? i < 3 : p === 1 && i === 0;
-const castle = done => once('castle' + !!done, '42 18 276 102', () => ALL.map(([p, i]) => done || begun(p, i) ? PART[p](i) : p === 3 ? '' : `<path d="${LINE[p](i)}" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-dasharray="7 5" stroke-linejoin="round"/>`).join(''));
-// its middle, where there is only room for something small
-const keep = done => once('keep' + !!done, '138 14 84 106', () => ALL.filter(([p, i]) => p === 2 || p !== 0 && i === 2).map(([p, i]) => done || p === 2 ? PART[p](i) : p === 3 ? '' : `<path d="${LINE[p](i)}" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-opacity=".9" stroke-width="4" stroke-dasharray="8 6" stroke-linejoin="round"/>`).join(''));
-// which shape builds which part: the row above the castle
-const recipe = special => [[once('r3', '0 0 34 14', () => row(17, 7, 3, 10, 4)), 'three in a row', 'pieces of wall', '96 78 56 40', () => PART[0](0) + PART[0](2) + PART[0](4)], [once('r4', '0 0 44 14', () => row(22, 7, 4, 10, 4)), 'four in a row or a box', 'towers', '46 50 58 68', () => PART[1](0)],
-  [once('r5', '0 0 28 28', () => plus(14, 14, 8.5, 4)), 'five in a row or two lines that cross', 'gate', '147 75 66 44', () => PART[2](0)], [special, 'a special that goes off', 'flags', '68 38 30 26', () => PART[3](0)]]
-  .map(([src, line, name, box, art], p) => ({ src, line, name, wide: p < 2, part: once('part' + p, box, art) }));
-const ghost = () => once('ghost', '0 0 58 20', () => `<rect x="3" y="3" width="52" height="14" rx="3" fill="#fff" fill-opacity=".2" stroke="#fff" stroke-width="2.500" stroke-dasharray="6 4"/>`);
+// On the map, on its card and in the goal: before the first victory only begun, then three towers with their flags. The stage itself is in scenes.js
+const L = '#8a5520', FLAGS = [['#ff8e9c', '#c4485c'], ['#ffd257', '#b9801c'], ['#b48cf5', '#6a3fc0']];
+const SANDY = '<defs><linearGradient id="s"><stop offset="0" stop-color="#ffe6a8"/><stop offset=".5" stop-color="#f3cb7c"/><stop offset="1" stop-color="#d29b50"/></linearGradient></defs>';
+const tower = (x, y, w, h, n, flag) => {   // n: how many storeys stand
+  const st = i => y - (i + 1) * h, dash = (i, k) => `<rect x="${x}" y="${st(i + k - 1)}" width="${w}" height="${h * k}" rx="3" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-dasharray="7 5"/>`;
+  let o = n < 4 ? dash(n, 4 - n) : ''; for (let i = 0; i < n; i++) o += `<rect x="${x}" y="${st(i)}" width="${w}" height="${h}" rx="3" fill="url(#s)" stroke="${L}" stroke-width="3"/><path d="M${x + 4} ${st(i) + 5}h${w - 14}" stroke="#fff3cf" stroke-width="2.500" stroke-linecap="round"/><path d="M${x + (i % 2 ? w * .3 : w * .62)} ${st(i) + h * .45}v${h * .4}" stroke="#c58f48" stroke-width="2" stroke-linecap="round"/>`;
+  if (n > 3) { const q = (w + 8) / 7, top = st(3); let d = `M${x - 4} ${top + 5}V${top - 8}`; for (let k = 0; k < 7; k++) d += `h${q.toFixed(2)}${k < 6 ? `v${k % 2 ? -7 : 7}` : ''}`; o += `<path d="M${x + w / 2} ${top - 4}v-24" stroke="#7a4a20" stroke-width="3.500" stroke-linecap="round"/><path d="M${x + w / 2 + 1} ${top - 28}l19 7-19 7Z" fill="${flag[0]}" stroke="${flag[1]}" stroke-width="2" stroke-linejoin="round"/><path d="${d}V${top + 5}Z" fill="#ffe0a0" stroke="${L}" stroke-width="3" stroke-linejoin="round"/><path d="M${x + w / 2 - 6} ${top + h + 12}v-11q6-9 12 0v11Z" fill="#6b3d1c" stroke="${L}" stroke-width="2"/>`; }
+  return o; };
+const castle = done => once('castle' + !!done, '0 0 220 140', () => SANDY + '<ellipse cx="110" cy="130" rx="106" ry="8" fill="#000" opacity=".2"/><path d="M4 129Q60 121 110 122T216 129Q170 137 110 137T4 129Z" fill="#e9bf73" stroke="#a8702c" stroke-width="2.500"/>' + [2, 1, 0].map((n, i) => tower(18 + i * 66, 128, 52, 23, done ? 4 : [1, 2, 1][i], FLAGS[i])).join(''));
+const keep = done => once('keep' + !!done, done ? '6 4 72 128' : '8 30 68 102', () => SANDY + tower(14, 128, 56, 23, done ? 4 : 2, FLAGS[0]));   // one tower, where there is only room for something small
+
+// the wave that comes for it, on the card and in the rules
+const wave = () => once('wave', '0 0 100 80', () => '<defs><linearGradient id="w" x2="0" y2="1"><stop offset="0" stop-color="#a2e6ff"/><stop offset=".45" stop-color="#3fa3ec"/><stop offset="1" stop-color="#165a9e"/></linearGradient></defs><path d="M4 74C30 74 26 50 40 48C20 46 14 30 26 20C40 6 66 8 78 28C86 42 88 60 97 74Z" fill="url(#w)" stroke="#0d3d73" stroke-width="4" stroke-linejoin="round"/><path d="M40 48C52 46 56 36 50 30" fill="none" stroke="#0d3d73" stroke-width="4" stroke-linecap="round" opacity=".45"/><path d="M50 66C62 58 66 46 62 34M66 69C74 60 76 50 73 40" fill="none" stroke="#d8f3ff" stroke-width="3" stroke-linecap="round" opacity=".7"/><g fill="#fff"><circle cx="24" cy="26" r="8"/><circle cx="35" cy="16" r="8"/><circle cx="49" cy="12" r="7"/><circle cx="21" cy="38" r="7"/><circle cx="29" cy="46" r="6"/><circle cx="62" cy="14" r="5"/><circle cx="10" cy="72" r="5"/><circle cx="19" cy="69" r="6"/></g>');
 
 // ---------- on the stage ----------
 const put = (x, y, w, h) => `left:${(x / W * 100).toFixed(3)}%;top:${(y / H * 100).toFixed(3)}%;width:${(w / W * 100).toFixed(3)}%;height:${(h / H * 100).toFixed(3)}%`;
 const part = (cls, src, ...at) => `<div class="${cls}" style="${put(...at)}"><img src="${src}" alt=""></div>`;
 const inside = (cls, src, box, [x, y, w, h]) => `<img class="${cls}" src="${src}" alt="" style="left:${(x - box[0]) / box[2] * 100}%;top:${(y - box[1]) / box[3] * 100}%;width:${w / box[2] * 100}%;height:${h / box[3] * 100}%">`;
 const ROPES = [66, 50, 228, 74], LOAD = [177, 56, 82, 62], PATH = 108;   // where the rope is seen, the chest at the start, and how far it is to Nook
-function open(host, lv, { nook, special }) {
-  if (lv.tug) {
+function open(host, lv, { nook }) {
+  {
     const load = `<div class="load" style="left:${(LOAD[0] - ROPES[0]) / ROPES[2] * 100}%;top:${(LOAD[1] - ROPES[1]) / ROPES[3] * 100}%;width:${LOAD[2] / ROPES[2] * 100}%;height:${LOAD[3] / ROPES[3] * 100}%">${inside('rope', once('rope', '0 0 560 12', () => ROPE), LOAD, [-62, 83, 560, 12])}${inside('', chest(), LOAD, LOAD)}</div>`;
     host.innerHTML = `<div class="scene tug">${part('', once('sand', '0 0 360 28', () => SAND), 0, 102, 360, 28)}${part('', once('flag', '0 0 24 24', () => FLAG), 108, 100, 24, 24)}<div class="ropes" style="${put(...ROPES)}">${load}</div>${part('prize', chest(true), 92, 28, 96, 90)}${part('dust l', once('dust', '0 0 40 30', () => DUST), 0, 90, 34, 26)}${part('puller nk', uri('0 0 140 100', nook.replace(/^<svg[^>]*>|<\/svg>$/g, '')), 0, 53, 92, 66)}${part('puller cr', crab('smug'), 253, 48, 114, 74)}${part('puff', puff(), 262, 66, 30, 22)}</div>`;
-  } else host.innerHTML = `<div class="scene build">${part('', once('sand', '0 0 360 28', () => SAND), 0, 102, 360, 28)}${ALL.map(([p, i]) => `<div class="plot" data-p="${p}" data-i="${i}" style="${put(...BOX[p](i))}"><img class="p-due" src="${piece(p, i, 'place')}" alt=""><img class="p-next" src="${piece(p, i, 'next')}" alt="">${p === 3 ? `<img class="p-by" src="${special}" alt="">` : ''}<img class="p-is" src="${piece(p, i, 'part')}" alt=""></div>`).join('')}</div>`;
-  const q = s => host.querySelector(s), all = s => [...host.querySelectorAll(s)], plots = all('.plot'), plot = (p, i) => plots.find(e => +e.dataset.p === p && +e.dataset.i === i);
-  let back = 0, shut = false; for (const m of ['smug', 'strain', 'down']) if (lv.tug) new Image().src = crab(m);
+  }
+  const q = s => host.querySelector(s);
+  let back = 0, shut = false; for (const m of ['smug', 'strain', 'down']) new Image().src = crab(m);
   const face = m => { const im = q('.cr img'), src = crab(m); if (im.getAttribute('src') !== src) im.src = src; };
   const pull = who => {   // n: Nook pulls, c: the crab does, '': both hold on
     clearTimeout(back); q('.scene').dataset.pull = who; face(who === 'n' ? 'strain' : 'smug'); if (who) back = setTimeout(() => { if (!shut && host.contains(q('.cr'))) pull(''); }, 900);
@@ -73,14 +58,12 @@ function open(host, lv, { nook, special }) {
   return {
     // makes the stage match the game. who: who has just pulled
     set(st, who = '') {
-      if (st.tug) { q('.load').style.transform = `translateX(${-st.tug.at / lv.tug.steps * PATH / LOAD[2] * 100}%)`; if (!shut) pull(who); return; }
-      const b = st.build; for (const e of plots) { const p = +e.dataset.p, i = +e.dataset.i, may = p < 3 || i < b.has[1]; e.classList.toggle('on', i < b.has[p]); e.classList.toggle('nx', i === b.has[p] && may); e.classList.toggle('no', !may); }
+      q('.load').style.transform = `translateX(${-st.tug.at / lv.tug.steps * PATH / LOAD[2] * 100}%)`; if (!shut) pull(who);
     },
-    won() { shut = true; clearTimeout(back); if (lv.tug) { q('.scene').dataset.pull = 'w'; face('down'); } },
-    // where what flies over from the board comes down: the rope, or the place of a part
-    target: (p, i) => lv.tug ? q('.load').lastChild : plot(p, i),
-    part: (p, i) => plot(p, i).querySelector(".p-is"), next: () => plots.filter(e => e.matches('.nx')), load: () => q('.load'),
+    won() { shut = true; clearTimeout(back); q('.scene').dataset.pull = 'w'; face('down'); },
+    // where what flies over from the board comes down
+    spot: () => q('.load').lastChild.getBoundingClientRect(),
   };
 }
-root.Beside = { chest, castle, keep, recipe, ghost, dots: () => once('dots', '0 0 100 26', () => DOTS), crab, open };
+root.Beside = { chest, castle, keep, wave, dots: () => once('dots', '0 0 100 26', () => DOTS), crab, open };
 })(globalThis);
