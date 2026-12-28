@@ -1,5 +1,6 @@
 // Two worlds: the sea (twenty levels in four areas) and space (twenty levels in four places), a boss at the end of every area. All laid out by hand for this game.
 // Pieces: 0 shell, 1 sea star, 2 sea glass, 3 snail, 4 fish, 5 sand dollar.
+// The medium stop of a place (its fifth level) and the mini before it look different on the map: Sandy Flats has both, the other places not yet.
 // Map letters are explained in engine.js. moves and stars were set by letting a bot play every level (npm run tune).
 (function (root) {
 const AREAS = [
@@ -69,9 +70,9 @@ const LEVELS = [
   { name: 'Sand Dollar', kinds: [0, 1, 2, 3, 4, 5], moves: 18, goal: { sand: 1, k: { 5: 14 } }, stars: [9000, 12250],
     tip: 'Two goals at once: the sand and the sand dollars.',
     map: ['##....##', '#.ssss.#', '.ss..ss.', '.s.SS.s.', '.s.SS.s.', '.ss..ss.', '#.ssss.#', '##....##'] },
-  { name: 'Castle Walls', kinds: [0, 1, 2, 3, 4], moves: 18, goal: { sand: 1 }, stars: [13250, 19000],
-    tip: 'Start low. What falls in from above often does the rest.',
-    map: ['.#.##.#.', '........', '........', 'ss....ss', 'ss....ss', 'ssssssss', 'Sss##ssS', 'Sss##ssS'] },
+  { name: 'Castle Walls', kinds: [0, 1, 2, 3, 4], moves: 18, goal: {}, hold: { up: 3, n: 7 }, stars: [19500, 25750],
+    tip: 'Blue arrows show where the water goes after your move.',
+    map: ['.#.##.#.', '........', '...CC...', '...CC...', '........', '........', 'ssssssss', 'ssssssss'] },
 
   { name: 'Drifting In', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { bottle: 2 }, atOnce: 2, stars: [8500, 13250],
     tip: 'Clear what lies under a bottle to bring it down to the shore.',
@@ -175,6 +176,13 @@ const LEVELS = [
 ];
 LEVELS.forEach((l, i) => { l.id = i + 1; l.area = Math.floor(i / 5); l.label = `Level ${l.id}`; });
 BOSSES.forEach((l, i) => { l.id = 101 + i; l.area = i; l.label = ''; LEVELS.splice(5 + i * 6, 0, l); });   // a boss goes by its name alone; own ids, so scores saved before there were bosses stay right
+// Beside the levels with a number a place can have a small stop with a name only, between the fourth level and the fifth (202 is the one of place 1)
+const MINIS = [
+  { id: 202, area: 1, name: 'Buried Treasure', kinds: [0, 1, 2, 3, 4], moves: 11, goal: { sand: 1 }, chest: 1, stars: [7750, 12250],
+    tip: 'Clear the pieces over the sand and dig out the chest.',
+    map: ['#......#', '........', '........', '..ssss..', '..ssss..', '..ssss..', '........', '#......#'] },
+];
+MINIS.forEach(l => { l.mini = 1; l.label = ''; LEVELS.splice(LEVELS.findIndex(q => q.id === l.area * 5 + 5), 0, l); });
 const byId = id => LEVELS.find(l => l.id === id);
 root.AREAS = AREAS; root.LEVELS = LEVELS; root.byId = byId;
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

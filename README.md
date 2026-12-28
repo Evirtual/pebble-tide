@@ -41,7 +41,7 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 | Area | Levels | New |
 | --- | --- | --- |
 | Sunset Shallows | 1-5 | lines, specials, points and pieces to clear |
-| Sandy Flats | 6-10 | sand |
+| Sandy Flats | 6-10, and Buried Treasure before 10 | sand; in level 10 the castle that has to be kept safe |
 | Driftwood Bay | 11-15 | bottles |
 | Barnacle Reef | 16-20 | barnacles and kelp |
 | The Moon (space) | 21-25 | whirls |
@@ -87,6 +87,15 @@ These are computer players. The numbers compare battles with each other, they do
 | Lady Frostring | 780 | 72% | 82% | 86% |
 | Captain Flare | 560 | 62% | 76% | 88% |
 | Lord Gulp | 680 | 52% | 88% | 94% |
+
+### Keep it safe (level 10)
+
+The water comes up from the bottom row, seven places after every move, and only where the board showed it before the move. A place cleared in that
+move stays dry, and clearing a piece that lies in the water dries its place. Water beside the castle does nothing at once: it has to be there for a
+whole move, with a warning sign on it, before one of the three towers falls. The level is won when the moves are used up and a tower stands.
+How hard it is depends on one number, `hold.n`. Over 300 games the careful bot wins 99%, one that looks at six moves only 89%, random moves 1%.
+
+`tests/stops.html` (with `npm run serve`) starts any of these situations with one tap.
 
 ## Files
 

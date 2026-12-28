@@ -16,7 +16,7 @@ const first = r => r.steps.find(s => s.t === 'clear');
 const full = st => st.c.every(c => c.h || c.rock || c.p);
 
 test('levels: thirty and six bosses, in six areas, even rows, mirror-shaped boards, reachable goals', () => {
-  assert.equal(LEVELS.length, 48); AREAS.forEach((a, n) => assert.deepEqual(LEVELS.filter(l => l.area === n).map(l => l.id), [1, 2, 3, 4, 5].map(i => n * 5 + i).concat(101 + n), a.name));
+  assert.equal(LEVELS.length, 49); AREAS.forEach((a, n) => assert.deepEqual(LEVELS.filter(l => l.area === n).map(l => l.id), [1, 2, 3, 4, 5].map(i => n * 5 + i).toSpliced(4, 0, ...n === 1 ? [202] : []).concat(101 + n), a.name));
   assert.equal(new Set(LEVELS.map(l => l.name)).size, LEVELS.length);
   assert.equal(new Set(LEVELS.map(l => l.map.join('/'))).size, LEVELS.length, 'no two boards alike');
   for (const l of LEVELS) {
@@ -288,4 +288,43 @@ test('falling stars: the ring counts down, the star falls where it said, and it 
 });
 test('a nova counts once when it is set off, not again when it bursts the second time', () => {
   const lv = byId(36); for (let seed = 1; seed <= 20; seed++) { const st = E.start(lv, seed); let sum = 0; while (!st.over) { const m = E.moves(st)[0], r = E.swap(st, lv, m.a, m.b); for (const q of r.steps) { sum += q.nova || 0; } assert.equal(st.got.nova, sum, 'what the page counts is what the rules count'); } }
+});
+
+// the castle of level 10 and the water around it
+const walk = (id, seed, pick, see) => { const lv = byId(id), st = E.start(lv, seed); let n = 0; while (!st.over) { const l = E.moves(st), was = structuredClone(st), m = pick(l, n++), r = E.swap(st, lv, m.a, m.b); assert.ok(r.ok); see?.(was, st, r); } return st; };
+const wetOf = st => st.c.flatMap((c, i) => c.sand ? [i] : []);
+test('rising water: it goes where the marks were and nowhere else, and a place cleared in that move stays dry', () => {
+  let grown = 0, saved = 0, hits = 0, late = 0;
+  for (let seed = 1; seed <= 60; seed++) walk(10, seed, (l, n) => l[(seed * 7 + n * 13) % l.length], (was, st, r) => {
+    const w = r.steps.filter(s => s.t === 'water'), s = w[0], gone = new Set(r.steps.flatMap(q => (q.gone || []).map(g => g.i))); assert.equal(w.length, 1);
+    s.wet.forEach(i => { assert.ok(was.hold.next.includes(i), 'only where it was shown'); assert.ok(!gone.has(i), 'not where a piece was cleared'); grown++; }); saved += was.hold.next.filter(i => gone.has(i)).length;
+    if (s.hit) { hits++; assert.ok(E.threat(was).length, 'no tower falls without a whole move of warning'); assert.equal(st.hold.up, was.hold.up - 1); assert.equal(s.wet.length, 0); assert.equal(E.threat(st).length, 0, 'the wave has drawn back'); }
+    else { assert.equal(st.hold.up, was.hold.up); if (E.threat(was).length) late++; }
+    assert.deepEqual(s.near, E.threat(st)); assert.deepEqual(s.next, st.hold.next); assert.equal(s.turn.length, s.next.length); st.hold.next.forEach(i => assert.ok(!st.c[i].h && !st.c[i].sand && E.reached(st, i)));
+    assert.ok(full(st)); assert.equal(st.over, st.hold.up ? st.moves ? '' : 'won' : 'lost'); if (st.over === 'won') assert.equal(wetOf(st).length, 0, 'the tide goes out');
+    if (!st.over) assert.ok(E.moves(st).length, 'there is always a move');
+  });
+  assert.ok(grown > 500 && saved > 50 && hits > 60 && late > 5, [grown, saved, hits, late].join());
+});
+test('the goal of the castle: towers and moves, and the last move can still lose it', () => {
+  const lv = byId(10), st = E.start(lv, 3); assert.deepEqual(E.left(st, lv).map(g => [g.t, g.left]), [['hold', lv.moves]]); assert.equal(E.met(st, lv), false);
+  st.moves = 1; st.hold.up = 1; const c = st.hold.at[2] + st.W; st.c[c].sand = 1; const m = E.moves(st).find(q => { const s = structuredClone(st); return !E.swap(s, lv, q.a, q.b).steps.some(x => (x.gone || []).some(g => g.i === c)); });
+  E.swap(st, lv, m.a, m.b); assert.equal(st.over, 'lost'); assert.equal(E.left(st, lv)[0].left, 1); assert.equal(E.met(st, lv), false);
+});
+test('the powers beside the castle: no move is spent, the water stands still, and only marks that are no longer true go', () => {
+  const lv = byId(10); let off = 0;
+  for (let seed = 1; seed <= 30; seed++) for (const p of ['swim', 'gold']) {
+    const st = E.start(lv, seed); for (let n = 0; n < 4; n++) { const m = E.moves(st)[0]; E.swap(st, lv, m.a, m.b); } if (st.over) continue;
+    st.charge[p] = E.POWER[p].need; const was = structuredClone(st), r = E.usePower(st, lv, p); assert.ok(r.ok); assert.equal(st.moves, was.moves); assert.equal(st.hold.up, was.hold.up);
+    assert.ok(wetOf(st).every(i => was.c[i].sand), 'nothing new is wet'); assert.ok(st.hold.next.every(i => was.hold.next.includes(i))); off += was.hold.next.length - st.hold.next.length; if (p === 'gold') assert.ok(wetOf(st).length < wetOf(was).length || !wetOf(was).length || st.hold.next.length < was.hold.next.length, 'the wave goes where the water is');
+  }
+  assert.ok(off > 10);
+});
+test('the hint by the castle: water that touches it comes first when a move can clear it', () => {
+  const lv = byId(10); let n = 0;
+  for (let seed = 1; seed <= 80; seed++) walk(10, seed, (l, k) => l[(seed + k * 5) % l.length], was => {
+    const at = E.threat(was); if (!at.length) return; const line = q => { const s = structuredClone(was); [s.c[q.a].p, s.c[q.b].p] = [s.c[q.b].p, s.c[q.a].p]; return E.groups(s).flatMap(g => [...g.cells]); }, saves = q => line(q).some(i => at.includes(i)), l = E.moves(was).sort((a, b) => b.v - a.v);
+    if (l.some(saves)) { n++; assert.ok(saves(l[0]), 'seed ' + seed); }
+  });
+  assert.ok(n > 20, n);
 });

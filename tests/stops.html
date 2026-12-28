@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sandy Flats, straight to a stop</title>
+<style>body{margin:0 auto;max-width:460px;padding:20px 16px 40px;background:#0a3048;color:#eefbff;font:16px/1.45 system-ui}h1{font-size:22px}h2{font-size:17px;margin:26px 0 8px}button{display:block;width:100%;min-height:50px;margin:8px 0;padding:8px 14px;border:0;border-radius:14px;background:#ffd257;color:#3a2a4a;font:600 16px system-ui;text-align:left}</style></head><body>
+<h1>Sandy Flats, straight to a stop</h1><p>For testing only. A button replaces the progress saved at this address, and only at this address. The game on the web and the app keep theirs.</p><div id="list"></div>
+<script src="../js/engine.js"></script><script src="../js/levels.js"></script>
+<script>
+const E = Engine, KEY = 'pebbleTide3', way = LEVELS.map(l => l.id), upTo = id => way.slice(0, way.indexOf(id)), OLD10 = ['.#.##.#.', '........', '........', 'ss....ss', 'ss....ss', 'ssssssss', 'Sss##ssS', 'Sss##ssS'];
+const save = (ids, x = {}) => ({ v: 1, sound: true, hints: true, best: Object.fromEntries(ids.map((id, i) => [id, { score: 9000 + i * 300, stars: 1 + i % 3 }])), tries: 9, wins: 9, last: 1, openTo: 0, through: false, minis: 1, ...x });
+const old = (ids, x) => { const s = save(ids.filter(i => i !== 202), x); delete s.minis; return s; };   // as the version before the mini wrote it
+const run = (id, seed, moves) => { const lv = byId(id), st = E.start(lv, seed); for (let n = 0; n < moves; n++) { const m = E.moves(st).sort((a, b) => a.v - b.v)[0]; E.swap(st, lv, m.a, m.b); } return st; };
+const find = ok => { for (let seed = 1; seed < 400; seed++) for (let n = 1; n < 17; n++) { const st = run(10, seed, n); if (st.over) break; if (ok(st)) return st; } };
+const half = { ...E.start({ ...byId(9), map: OLD10, goal: { sand: 1 } }, 5), lv: 10, used: 6, moves: 12 };
+const nearly = id => { const st = E.start(byId(id), 3); st.used = 5; if (id === 202) { let keep = E.moves(st)[0].a; st.c.forEach((c, i) => { c.sand = i === keep || i === E.moves(st)[0].b ? 1 : 0; }); st.got.sand = 10; st.moves = 6; } else st.moves = 1; return st; };
+const LIST = {
+  'On the map': { 'Start of Sandy Flats': () => save(upTo(6)), 'Buried Treasure is next': () => save(upTo(202)), 'Castle Walls is next': () => save(upTo(10)), 'Duke Ray is next': () => save(upTo(102)), 'Sandy Flats finished': () => save(upTo(11)) },
+  'In the middle of a level': { 'Buried Treasure, the last sand': () => save(upTo(202), { game: nearly(202) }), 'Castle: the water touches it now': () => save(upTo(10), { game: find(s => s.hold.up === 3 && E.threat(s).length) }), 'Castle: one tower left': () => save(upTo(10), { game: find(s => s.hold.up === 1) }), 'Castle: one move before the win': () => save(upTo(10), { game: nearly(10) }), 'Castle: Rip current is ready': () => { const g = run(10, 4, 4); g.charge.gold = E.POWER.gold.need; return save(upTo(10), { game: g }); } },
+  'Progress from the version before': { 'New player': () => null, 'In the middle, level 8 is next': () => old(upTo(8)), 'Level 10 was open': () => old(upTo(10)), 'Stopped in level 10 on the old board': () => old(upTo(10), { game: half }), 'Past Duke Ray, level 13 is next': () => old(upTo(13)), 'Everything finished': () => old(way, { through: true }) },
+};
+for (const [head, all] of Object.entries(LIST)) { const h = document.createElement('h2'); h.textContent = head; list.append(h); for (const [name, make] of Object.entries(all)) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { const s = make(); s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); location.href = '../'; }; list.append(b); } }
+</script></body></html>

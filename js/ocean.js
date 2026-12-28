@@ -248,7 +248,7 @@ function pieces(n, wide = 412) {   // wide: how much of the light at the end of 
 // Where each level lies: [% across, px down]. Different in every water; the boss waits in the middle at the end.
 const NODES = [
   [[50, 62], [24, 172], [70, 244], [37, 366], [80, 448], [50, 590]],
-  [[29, 58], [74, 138], [57, 262], [17, 334], [66, 446], [50, 594]],
+  [[29, 58], [74, 138], [52, 240], [18, 316], [68, 418], [28, 552], [50, 730]],
   [[69, 66], [38, 160], [82, 270], [21, 340], [48, 458], [50, 604]],
   [[25, 62], [53, 152], [83, 236], [33, 334], [73, 442], [50, 594]],
   [[62, 60], [27, 158], [58, 262], [80, 372], [30, 454], [50, 596]],
@@ -256,7 +256,7 @@ const NODES = [
   [[38, 62], [74, 148], [58, 258], [20, 346], [66, 444], [50, 590]],
   [[34, 62], [72, 150], [40, 252], [22, 352], [70, 446], [50, 590]],
 ];
-const TRAIL_H = 720;
+const TRAIL_H = 720, tall = n => NODES[n].length > 6 ? 850 : TRAIL_H;   // a place with seven stops is longer
 // the dotted way wanders: every stretch bends its own way, always the same on every visit. It begins at the first level of a place and ends at its
 // opponent; between two places there are no dots, only the opening in the ground
 function trail(n) {
@@ -363,7 +363,8 @@ const boss = n => { const f = BOSS[n]; return own(s('-2 -8 164 132', f.body + MO
 // a small picture of a level's board for its card
 const COL = { '#': '', '.': '#ffffff8c', s: '#efd395', S: '#b98246', L: '#8fe3c8', r: '#c9b8ae', R: '#9a867e', x: '#c9b8ae', n: '#7bc95e', N: '#7bc95e' };
 const COL2 = { '.': '#ffffff8c', o: '#0d0524', P: '#ff9a4c', D: '#7af0d0', E: '#ffd257', s: '#b7b3de', S: '#6d64a8', r: '#a08a84', R: '#c97a4a', x: '#a08a84', n: '#bdeaff', N: '#bdeaff' };
-const preview = lv => { const COLS = lv.area > 3 ? COL2 : COL, W = lv.map[0].length, H = lv.map.length; return s(`0 0 ${W * 10} ${H * 10}`, lv.map.map((r, y) => [...r].map((c, x) => COLS[c] ? `<rect class="pv" style="animation-delay:${((x + y) * .035).toFixed(2)}s" x="${x * 10 + .7}" y="${y * 10 + .7}" width="8.6" height="8.6" rx="${'oPD'.includes(c) ? 4.3 : 2.4}" fill="${COLS[c]}"${'oP'.includes(c) ? ` stroke="${c === 'o' ? '#ffc78a' : '#ffe9b8'}" stroke-width=".9"` : ''}/>` : '').join('')).join(''), 'preview'); };
+const thing = (src, x, y, w, h) => `<image href="${src}" x="${x * 10}" y="${y * 10}" width="${w * 10}" height="${h * 10}"/>`;
+const preview = lv => { const COLS = lv.hold ? { ...COL, s: '#3f8fe8' } : lv.area > 3 ? COL2 : COL, W = lv.map[0].length, H = lv.map.length; return s(`0 0 ${W * 10} ${H * 10}`, lv.map.map((r, y) => [...r].map((c, x) => COLS[c] ? `<rect class="pv" style="animation-delay:${((x + y) * .035).toFixed(2)}s" x="${x * 10 + .7}" y="${y * 10 + .7}" width="8.6" height="8.6" rx="${'oPD'.includes(c) ? 4.3 : 2.4}" fill="${COLS[c]}"${'oP'.includes(c) ? ` stroke="${c === 'o' ? '#ffc78a' : '#ffe9b8'}" stroke-width=".9"` : ''}/>` : '').join('')).join('') + (lv.hold ? thing(root.Art.castle(3), 2.9, 1.8, 2.2, 2.2) : lv.chest ? thing(root.Art.chest(), 2.1, 2.9, 3.8, 3.1) : ''), 'preview'); };
 // Lord Gulp when he is beaten: he has yawned so wide that he is the way on. The same light, edge and ring as before (HOLE is his middle, a circle of 42 in his own
 // measure), but where his face was a tunnel goes down to a far light. Four pictures on top of each other, and only the streaks in the tunnel turn
 const HOLE = 700;   // how far down the trail his middle is then
@@ -375,5 +376,5 @@ const waves = `<svg class="cw" viewBox="0 0 800 40" preserveAspectRatio="none" a
 // what stands behind and in front of the picture on a card
 const scene = (place, inside) => place > 3 ? `<svg class="sky" viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice">${range(26).map(i => `<circle class="${i % 3 ? '' : 'tw'}" style="animation-delay:${-(i * 37 % 40) / 10}s;animation-duration:${(2.2 + i * .07).toFixed(2)}s" cx="${(i * 157.3 + 31) % 400}" cy="${(i * 63.9 + 17) % 140}" r="${[1.2, 1.7, 2.3][i % 3]}" fill="#fff"/>`).join('')}</svg>${inside}<svg class="ground" viewBox="0 0 400 40" preserveAspectRatio="none"><path d="M0 16Q90 0 190 14T400 10V40H0Z" fill="${['#b9b5ca', '#dcf3ff', '#ffc24a', '#6a48a8'][place - 4]}"/><path d="M0 28Q120 14 230 26T400 24V40H0Z" fill="${['#57537a', '#3d7fbc', '#e2622a', '#2c1a58'][place - 4]}"/></svg>`
   : range(6).map(i => `<i class="bub" style="left:${8 + i * 16}%;--s:${6 + i * 5 % 8}px;--t:${(3 + part(i) * 2.4).toFixed(2)}s;--d:${-i * 1.3}s"></i>`).join('') + inside + waves + waves;
-root.Ocean = { pieces, gate, hole, HOLE, scene, art: ART, own, life: lifeAll, DEPTH, NODES, TRAIL_H, trail, boss, preview, waves, names: Object.keys(ART) };
+root.Ocean = { pieces, gate, hole, HOLE, scene, art: ART, own, life: lifeAll, DEPTH, NODES, tall, trail, boss, preview, waves, names: Object.keys(ART) };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);
