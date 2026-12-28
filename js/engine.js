@@ -5,6 +5,7 @@
 // piece: { i: id, k: kind 0-5, s: special }   s: 0, 'h' / 'v' tide, 'o' bubble, 'k' skipping stone, 'p' black pearl (k -1)
 //        'O' / 'Q' a bubble (or double bubble) that has burst once and will burst again (k -3); b: 1 is a bottle (k -2)
 (function (root) {
+const { Side } = typeof module !== 'undefined' && module.exports ? require('./side.js') : root;
 const PTS = { piece: 20, tide: 40, bubble: 60, stone: 50, pearl: 100, sand: 60, rock: 60, net: 40, bottle: 500, move: 200, lift: 300 };
 
 const rnd = st => {   // mulberry32, its state kept in the game so a saved game carries on the same way
@@ -28,6 +29,7 @@ const bottle = st => ({ i: ++st.id, k: -2, s: 0, b: 1 });
 // P launch pad: a hole too, with a shuttle on it. Every piece cleared around it fills its tank (st.fuel, one number for each pad)
 // D D two doors that count as neighbours, E E a second pair. Pieces lie in them as anywhere else (st.doors, one [a, b] for each pair)
 // lv.fall: a star falls every so many moves. st.star = { at: where, wait: how many moves until then }. The piece that lies there turns into a nova
+// lv.side: something else that is played beside the board, see js/side.js
 // lv.tug: a chest on a rope beside the board, lv.build: towers there, lv.parts: a building of parts. Nothing of either lies on the board (see beside the board)
 const TANK = 8, LIFT_HIT = 25;   // so many pieces fill a tank; a launch takes this much more from the one at the end
 const SAND = { s: 1, S: 2, N: 1, x: 1 }, ROCK = { r: 1, R: 2, x: 1 }, NET = { n: 1, N: 1 };
@@ -53,6 +55,7 @@ function start(lv, seed) {
   if (lv.tug) st.tug = { at: 0, wait: lv.tug.every, far: lv.tug.steps };
   if (lv.build) st.build = { up: lv.build.kinds.map(() => 0), wait: lv.build.every, kinds: [...lv.build.kinds], high: lv.build.storeys };
   if (lv.parts) st.parts = { has: lv.parts.map(() => 0), of: [...lv.parts] };
+  if (lv.side) { st.ask = lv.side; st.side = Side[lv.side.rule].start(lv.side, n => Math.floor(rnd(st) * n)); }
   if (chars.includes('P')) { st.pads = pads(lv); st.fuel = st.pads.map(() => 0); }
   if (lv.fall) st.star = { at: aim(st, -1), wait: lv.fall };
   st.toCome = Math.max(0, (lv.goal.bottle || 0) - [...chars].filter(c => c === 'L').length);
@@ -65,6 +68,7 @@ const goals = lv => {   // what a level asks for, in the order it is shown
   if (lv.tug) out.push({ t: 'tug', n: lv.tug.steps });
   if (lv.build) out.push({ t: 'build', n: lv.build.kinds.length * lv.build.storeys, parts: lv.build.kinds.map(() => lv.build.storeys) });
   if (lv.parts) out.push({ t: 'parts', n: sum(lv.parts), parts: [...lv.parts] });
+  if (lv.side) out.push({ t: 'side', n: Side[lv.side.rule].need(lv.side) });
   if (g.nova) out.push({ t: 'nova', n: g.nova });
   if (g.door) out.push({ t: 'door', n: g.door });
   if (g.lift) out.push({ t: 'lift', n: g.lift });
@@ -76,7 +80,7 @@ const goals = lv => {   // what a level asks for, in the order it is shown
   return out;
 };
 const have = (st, g) => g.t === 'tug' ? st.tug.at : g.t === 'build' ? sum(st.build.up) : g.t === 'parts' ? sum(st.parts.has) : g.t === 'score' ? st.score : g.t === 'k' ? st.got.k[g.k] : st.got[g.t];
-const left = (st, lv) => goals(lv).map(g => ({ ...g, left: Math.max(0, g.n - have(st, g)), ...g.t === 'build' && { parts: st.build.up.map(n => st.build.high - n) }, ...g.t === 'parts' && { parts: st.parts.of.map((n, i) => n - st.parts.has[i]) } }));
+const left = (st, lv) => goals(lv).map(g => ({ ...g, left: Math.max(0, g.n - (g.t === 'side' ? Side[lv.side.rule].have(st.side) : have(st, g))), ...g.t === 'build' && { parts: st.build.up.map(n => st.build.high - n) }, ...g.t === 'parts' && { parts: st.parts.of.map((n, i) => n - st.parts.has[i]) } }));
 const met = (st, lv) => left(st, lv).every(g => !g.left);
 const stars = (lv, score) => 1 + (score >= lv.stars[0]) + (score >= lv.stars[1]);
 
@@ -102,15 +106,19 @@ const earns = (s, pair) => {   // the parts one clearing is worth
   return out.length || !s.gone.length ? out : [WALL];
 };
 // step.lay: what the first clearing of a move or a power builds: the towers that grow, or the parts and which one of its kind each is
-function lay(st, steps, pair) {
+function lay(st, lv, steps, pair) {
+  if (st.side) { steps.filter(q => q.t === 'clear' && q.gone.length + q.made.length).forEach((q, i) => { const did = Side[lv.side.rule].line(st.side, lv.side, told(st, q.gone, q.made.filter(m => m.from).length, !i, !i && pair)); q.side = did; q.first = !i; q.stands = structuredClone(st.side); }); return; }   // what it did, and how it stands then
   const b = st.parts, s = (b || st.build) && steps.find(q => q.t === 'clear' && q.gone.length + q.made.length); if (!s) return;
   if (st.build) { const n = count(s.gone.map(g => g.k)); s.lay = st.build.kinds.flatMap((k, i) => Array(Math.min(n[k] > 3 ? 2 : n[k] > 2 ? 1 : 0, st.build.high - st.build.up[i])).fill(i)); s.lay.forEach(i => { st.build.up[i]++; }); return; }
   s.lay = earns(s, pair).flatMap(k => { const p = room(b, k); return p < 0 ? [] : [{ p, n: b.has[p]++, by: k }]; });
 }
+// one clearing as the rules beside the board see it
+const told = (st, gone, made, own, pair) => ({ n: count(gone.map(g => g.k)), all: gone.filter(g => g.k >= 0).length, made, own, pair: !!pair, gone, W: st.W });
 function setback(st, lv, steps) {   // after a move that did not end the level
   if (st.tug && --st.tug.wait <= 0) {
     const by = Math.min(st.tug.at, lv.tug.back); st.tug.at -= by; st.tug.wait = lv.tug.every; steps.push({ t: 'back', by, at: st.tug.at });
   }
+  if (st.side) { const did = Side[lv.side.rule].after?.(st.side, lv.side); if (did) steps.push({ t: 'side', did, side: structuredClone(st.side) }); return; }
   const b = st.build;
   if (b && --b.wait <= 0) {
     const i = prey(b), by = i < 0 ? 0 : Math.min(b.up[i], lv.build.back); if (by) b.up[i] -= by; b.wait = lv.build.every;
@@ -121,6 +129,11 @@ function setback(st, lv, steps) {   // after a move that did not end the level
 function help(st, a, b) {
   const p = st.c[a].p, q = st.c[b].p, castle = st.parts, gain = k => [5, 9, 13, 9][k] ?? 0;
   if (castle && special(p) && special(q)) return gain(room(castle, GATE));
+  if (st.side) {   // the same rule, tried on a copy
+    const ask = st.ask, R = Side[ask.rule], s = structuredClone(st.side), had = R.have(s), two = special(p) && special(q); let gone = [], made = 0;
+    if (!two) { flip(st, a, b); const l = groups(st); gone = [...new Set(l.flatMap(g => [...g.cells]))].map(i => ({ i, k: st.c[i].p.k, s: st.c[i].p.s })); made = l.filter(g => makes(g)).length; flip(st, a, b); }
+    const did = R.line(s, ask, told(st, gone, made, true, two)); return (R.have(s) - had) / R.need(ask) * 120 + did.length;
+  }
   if (!st.tug && !castle && !st.build || combo(p, q)) return 0;
   flip(st, a, b); const l = groups(st), all = [...new Set(l.flatMap(g => [...g.cells]))].map(i => st.c[i].p), kind = l.map(g => makes(g)); flip(st, a, b);
   if (st.tug) return pulls(all.length) * 1.5;
@@ -520,7 +533,7 @@ function firePower(st, p, steps) {
 function usePower(st, lv, p) {
   const steps = [];
   if (st.over || !POWER[p] || st.charge[p] < POWER[p].need || !firePower(st, p, steps)) return { ok: false, steps };
-  launch(st, steps, () => met(st, lv)); lay(st, steps);
+  launch(st, steps, () => met(st, lv)); lay(st, lv, steps);
   if (met(st, lv)) st.over = 'won';
   else if (!moves(st).length) shuffle(st, steps);
   return { ok: true, steps };
@@ -538,7 +551,7 @@ function swap(st, lv, a, b) {
   up();
   if (!met(st, lv) && spin(st, lv, steps)) { chain = Math.max(chain, settle(st, steps)); up(); }
   if (st.star && !met(st, lv) && --st.star.wait <= 0 && starfall(st, lv, steps)) { chain = Math.max(chain, settle(st, steps)); up(); }
-  lay(st, steps, pair);
+  lay(st, lv, steps, pair);
   if (met(st, lv)) st.over = 'won';
   else if (st.moves <= 0) st.over = 'lost';
   else {
@@ -579,5 +592,5 @@ function finale(st) {
   return steps;
 }
 
-root.Engine = { PTS, pulls, wants, prey, doors, through, TANK, LIFT_HIT, HIT, pairHit, pads, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
+root.Engine = { PTS, pulls, wants, prey, Side, doors, through, TANK, LIFT_HIT, HIT, pairHit, pads, POWER, usePower, holes, start, goals, left, met, stars, have, groups, makes, moves, swap, finale, near, ix, xy, movable, special, shore, settle, shuffle, rnd };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

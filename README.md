@@ -40,7 +40,7 @@ The rules follow the match-3 genre. The name, pieces, specials, crab, sounds and
 
 | Area | Levels | New |
 | --- | --- | --- |
-| Sunset Shallows | 1-5 | lines, specials, points and pieces to clear |
+| Sunset Shallows | 1-4, Pier Lights and Seahorse Cage | lines, specials, points and pieces to clear; the last two are played beside the board |
 | Sandy Flats | 7-10, Tug of War and Castle Walls | sand; the last two are played beside the board |
 | Driftwood Bay | 11-15 | bottles |
 | Barnacle Reef | 16-20 | barnacles and kelp |
@@ -109,7 +109,23 @@ biggest line:
 | Tug of War | 91% | 96% | 19% | 81% |
 | Castle Walls | 93% | 78% | 15% | 79% |
 
-`moves` and the numbers of `tug` and `build` are the ones to change; the stars follow from the scores.
+### More of them (`lv.side`)
+
+The other places have two each as well: a mini (ids from 201) and a medium stop (the old fifth level of the place). Three small files hold everything
+about one of them, and nothing about it is anywhere else: its rule in `js/side.js` (what one clearing does, what works against the player, when it is
+done, how a damaged save is mended), its picture in `js/scenes-sea.js`, and its words in `js/stages.js` (card, messages, Rules, and which part of the
+picture moves for what). A new one needs an entry in each and a level with `side: { rule, scene, ... }`; the tests in `tests/engine.test.mjs` and
+`tests/ui.html` then play it without another line.
+
+- Pier Lights (201): 7 lamps, 13 moves. Three or more of the piece in the bright lamp, in the player's own line, light it.
+- Seahorse Cage (5): 10 bars, 14 moves. Every four or more together break one, two specials swapped break two.
+
+| | careful | casual | random | biggest line |
+| --- | --- | --- | --- | --- |
+| Pier Lights | 99% | 91% | 16% | 69% |
+| Seahorse Cage | 92% | 75% | 9% | 64% |
+
+`moves` and the numbers of `tug`, `build` and `side` are the ones to change; the stars follow from the scores.
 
 The number on a stone is its place on the way, all stones counted. The mini, the medium stop and the guardians show a picture instead of theirs.
 The ids in `js/levels.js` are older than these numbers, and the saves use the ids.
@@ -119,7 +135,7 @@ The ids in `js/levels.js` are older than these numbers, and the saves use the id
 ## Files
 
 - `js/engine.js`: the rules, no DOM; every move returns the steps to play back. `js/levels.js`: the levels as text maps
-- `js/art.js`: every picture, drawn as SVG in code. `js/beside.js`: the tug of war, and the small pictures of both. `js/scenes.js`: the painted castle and its wave. `js/ocean.js`: the places of the map, the trail, the guardians, the ways to the next world. `js/app.js`: map, board, motion, sounds, menu, saving
+- `js/art.js`: every picture, drawn as SVG in code. `js/beside.js`: the tug of war, and the small pictures of both. `js/scenes.js`: how a painted stage works, and the castle with its wave. `js/scenes-sea.js`: the other painted stages. `js/side.js`: their rules. `js/stages.js`: their words. `js/ocean.js`: the places of the map, the trail, the guardians, the ways to the next world. `js/app.js`: map, board, motion, sounds, menu, saving
 - `tools/icons.html` draws the icons (`?save` with `npm run serve` running). `tools/tune.mjs` is the bot, `tools/battles.mjs` compares the battles
 - `privacy.html`: the privacy policy, linked from the menu and needed by Google Play
 - `app/`: the Android app, made from these same files (see `app/README.md`)

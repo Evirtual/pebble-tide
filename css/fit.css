@@ -3,7 +3,7 @@
 #map::after{height:min(124px,20vh);margin-top:max(-124px,-20vh)}
 
 /* narrow: the outside of a folding phone, the smallest phones */
-@media (max-width:330px){.top{grid-template-columns:78px 1fr 78px;gap:4px;padding-left:8px;padding-right:8px}.side{gap:4px}.icon{width:37px}#card .card{padding-left:16px;padding-right:16px}#cScene{margin-left:-16px;margin-right:-16px}.gline{font-size:15px;gap:9px}.gline img{width:32px;height:32px}
+@media (max-width:330px){.card h2{font-size:21px}.top{grid-template-columns:78px 1fr 78px;gap:4px;padding-left:8px;padding-right:8px}.side{gap:4px}.icon{width:37px}#card .card{padding-left:16px;padding-right:16px}#cScene{margin-left:-16px;margin-right:-16px}.gline{font-size:15px;gap:9px}.gline img{width:32px;height:32px}
 .gold,.soft{font-size:14px}#crew{grid-template-columns:74px auto 74px;gap:8px}}
 
 @media (max-width:380px){.signs{gap:6px}.sign{gap:6px;padding:6px 10px 6px 8px;font-size:14px}.sign svg{width:18px;height:18px}}

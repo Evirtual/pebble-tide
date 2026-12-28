@@ -191,7 +191,7 @@ const DEPTH = [[[0, 0, '#6b4279', '#6b4279'], [0, 'head', '#9a5e80', '#9a5e80'],
 // A lane lies between two rows of stars, so that nothing swims behind the stars of a level (the slanted ones may touch a row for a moment).
 // 'hover' keeps its place and only sways a little, 'still' does not move. 'dist' is far away: pale, so that nobody takes it for something to tap
 const LIFE = [
-  [['sun', 'shine', 50, 13, 190, 6, 0], ['glint', 'still', 50, 25.49, 190, 0, 0], ['gull', 'swim r fly', 16, 17.9, 48, 25, -9], ['gull', 'swim fly', 80, 15.8, 42, 34, -20], ['boat', 'rock afloat', 80, 25.5, 62, 5, 0], ['school', 'swim', 0, 35.4, 120, 26, -6], ['blues', 'swim r', 0, 68.3, 104, 31, -20], ],
+  [['sun', 'shine', 50, 13, 190, 6, 0], ['glint', 'still', 50, 25.49, 190, 0, 0], ['gull', 'swim r fly', 16, 16.2, 48, 25, -9], ['gull', 'swim fly', 80, 14.3, 42, 34, -20], ['boat', 'rock afloat', 80, 25.5, 62, 5, 0], ['school', 'swim', 0, 31.2, 120, 26, -6], ['blues', 'swim r', 0, 68.3, 104, 31, -20], ],
   [['rays', 'beams', 50, 0, 520, 0, 0], ['turtle', 'swim', 0, 57.4, 112, 38, -10], ['blues', 'swim r', 0, 25.7, 120, 29, -4], ['school', 'swim', 0, 70, 104, 24, -16]],
   [['jelly', 'drift', 13, 20, 58, 8, 0], ['jelly', 'drift', 86, 63.4, 46, 10, -4], ['jelly', 'drift', 10, 53.5, 38, 9, -2], ['school', 'swim r', 0, 40, 96, 33, -12]],
   [['drop', 'floor', 50, 100, 412, 0, 0], ['jelly', 'drift', 86, 42.4, 54, 8.6, -5], ['plankton', '', 50, 0, 560, 0, 0], ['whale', 'swim', 0, 16.4, 250, 60, -22], ['jelly', 'drift', 88, 64, 40, 11, -3], ['hill', 'floor', 50, 100, 412, 0, 0], ['coral', 'stand raised', 11, 100, 90, 0, 0], ['coral', 'stand raised', 89, 100, 76, 0, 0], ['bed', 'floor', 50, 100, 412, 0, 0]],
@@ -247,7 +247,7 @@ function pieces(n, wide = 412) {   // wide: how much of the light at the end of 
 }
 // Where each level lies: [% across, px down]. Different in every water; the boss waits in the middle at the end.
 const NODES = [
-  [[50, 62], [24, 172], [70, 244], [37, 366], [80, 448], [50, 590]],
+  [[50, 62], [22, 156], [68, 232], [31, 322], [73, 424], [32, 556], [50, 730]],
   [[29, 58], [74, 138], [52, 240], [18, 316], [68, 418], [28, 552], [50, 730]],
   [[69, 66], [38, 160], [82, 270], [21, 340], [48, 458], [50, 604]],
   [[25, 62], [53, 152], [83, 236], [33, 334], [73, 442], [50, 594]],

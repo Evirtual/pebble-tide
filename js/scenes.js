@@ -128,7 +128,7 @@ function open(host, name, o) {   // o: calm() no motion, held() keep still for a
     const w = host.clientWidth, h = host.clientHeight, d = Math.min(3, devicePixelRatio || 1); if (!w || !h) return false; const W = Math.round(w * d), H = Math.round(h * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     k = Math.min(w / bw, h / bh); left = (w / k - bw) / 2; s.top = h / k - bh; return true;
   };
-  const paint = () => { if (!c.width || c.width < 2) { if (!fit()) return; } const d = c.width / host.clientWidth; X = g; L0 = -left; R0 = bw + left; X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, c.width, c.height); X.setTransform(d * k, 0, 0, d * k, left * d * k, (s.top - by) * d * k); X.lineCap = 'butt'; X.lineJoin = 'round'; X.globalAlpha = 1; S.draw(s); drawn++; c.dataset.n = drawn; };
+  const paint = () => { if (!c.width || c.width < 2) { if (!fit()) return; } const d = c.width / host.clientWidth; X = g; L0 = -left; R0 = bw + left; X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, c.width, c.height); X.setTransform(d * k, 0, 0, d * k, left * d * k, (s.top - by) * d * k); X.lineCap = 'butt'; X.lineJoin = 'round'; X.globalAlpha = 1; S.draw(s, X, { l: L0, r: R0, top: by - s.top }); drawn++; c.dataset.n = drawn; };
   const loop = now => {
     id = 0; if (over || !host.contains(c) || !o.seen()) return; if (o.calm()) { S.skip?.(s); s.drops = []; paint(); return; }
     const dt = Math.min(.25, (now - last) / 1000), busy = now < until; if (!busy && (dt < .031 || o.held())) { if (o.held()) last = now; id = requestAnimationFrame(loop); return; }
@@ -145,6 +145,20 @@ function open(host, name, o) {   // o: calm() no motion, held() keep still for a
     won() { S.won?.(s); wake(); }, get state() { return s; }, close() { over = true; cancelAnimationFrame(id); },
   };
 }
-// one picture of a scene as it stands, for a card or the test pages
-root.Scenes = { open, names: Object.keys(SCENES) };
+// what the scenes in the other files draw with. The canvas comes first in each of these
+const kit = { cl, sm, mix, out, rnd, bez, burst, fall,
+  rr: (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); },
+  shade: (c, x0, y0, x1, y1, ...q) => { const g = c.createLinearGradient(x0, y0, x1, y1); q.forEach((v, i) => g.addColorStop(i / (q.length - 1), v)); return g; },
+  ball: (c, x, y, r, ...q) => { const g = c.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r * 1.1); q.forEach((v, i) => g.addColorStop(i / (q.length - 1), v)); return g; },
+  // one shape: filled, then its outline. path is a string as in an SVG
+  put: (c, d, fill, line, w = 2.4) => { const p = typeof d === 'string' ? new Path2D(d) : d; if (fill) { c.fillStyle = fill; c.fill(p); } if (line) { c.lineWidth = w; c.strokeStyle = line; c.stroke(p); } },
+  dot: (c, x, y, r, fill, line, w = 2) => { c.beginPath(); c.arc(x, y, r, 0, 7); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.lineWidth = w; c.strokeStyle = line; c.stroke(); } },
+  drops: s => paintDrops(s), spring: (t, n = 3) => t >= 1 ? 1 : 1 - Math.cos(t * Math.PI * n) * (1 - t) ** 2,
+  // where s goes to g, a little nearer every moment: the same on a fast and a slow phone
+  near: (s, g, dt, v = 6) => Math.abs(g - s) < .002 ? g : s + (g - s) * (1 - Math.exp(-dt * v)),
+  // the surface of the sea across the whole stage
+  sea(c, y, t, l, r, bottom, a = 1, col = ['#4fb4f2', '#1d6fb4'], top = '#d8f3ff') { const w = x => y + a * (1.8 * Math.sin(x * .045 + t * 1.5) + .9 * Math.sin(x * .1 - t * 2.1)); c.beginPath(); c.moveTo(l - 4, bottom); for (let x = l - 4; x <= r + 4; x += 4) c.lineTo(x, w(x)); c.lineTo(r + 4, bottom); c.closePath(); c.fillStyle = kit.shade(c, 0, y, 0, bottom, ...col); c.fill(); c.beginPath(); for (let x = l - 4; x <= r + 4; x += 4) c.lineTo(x, w(x)); c.lineWidth = 2; c.strokeStyle = top; c.stroke(); return w; } };
+// a small square picture of what a scene is about: done or not yet, or what works against the player. It is drawn once
+const small = {}, icon = (name, what = false) => small[name + what] ||= (() => { const e = document.createElement('canvas'), c = e.getContext('2d'); e.width = e.height = 240; c.scale(2.4, 2.4); c.lineJoin = 'round'; SCENES[name].icon(c, what); return e.toDataURL(); })();
+root.Scenes = { open, icon, kit, add: (name, scene) => { SCENES[name] = scene; }, names: () => Object.keys(SCENES), size: name => SCENES[name].box };
 })(globalThis);

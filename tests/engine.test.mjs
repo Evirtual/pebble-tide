@@ -16,9 +16,9 @@ const first = r => r.steps.find(s => s.t === 'clear');
 const full = st => st.c.every(c => c.h || c.rock || c.p);
 
 test('levels: thirty and six bosses, in six areas, even rows, mirror-shaped boards, reachable goals', () => {
-  assert.equal(LEVELS.length, 49); AREAS.forEach((a, n) => assert.deepEqual(LEVELS.filter(l => l.area === n).map(l => l.id), [1, 2, 3, 4, 5].map(i => n * 5 + i).toSpliced(4, 0, ...n === 1 ? [202] : []).concat(101 + n), a.name));
+  const small = LEVELS.filter(l => l.mini); assert.equal(LEVELS.length, 48 + small.length); AREAS.forEach((a, n) => assert.deepEqual(LEVELS.filter(l => l.area === n).map(l => l.id), [1, 2, 3, 4, 5].map(i => n * 5 + i).toSpliced(4, 0, ...small.some(l => l.area === n) ? [201 + n] : []).concat(101 + n), a.name));
   assert.equal(new Set(LEVELS.map(l => l.name)).size, LEVELS.length);
-  assert.equal(new Set(LEVELS.map(l => l.map.join('/') + !!l.build + !!l.tug)).size, LEVELS.length, 'no two boards alike, but for the two that are played beside it');
+  assert.equal(new Set(LEVELS.map(l => l.map.join('/') + !!l.build + !!l.tug + l.side?.rule + !!l.boss + !!l.fall)).size, LEVELS.length, 'no two boards alike, but for the two that are played beside it');
   for (const l of LEVELS) {
     assert.ok(l.map.length <= 9 && l.map[0].length <= 8 && l.map.every(r => r.length === l.map[0].length), l.name);
     for (const r of l.map) assert.equal(r.replace(/[^#]/g, '.'), [...r].reverse().join('').replace(/[^#]/g, '.'), `${l.name}: the shape is symmetric`);
@@ -342,5 +342,33 @@ test('beside the board: the hint shows a move that builds when there is one, and
   assert.ok(n > 300, n);
 });
 test('the numbers players see count every stone, and the mini, the medium one and the bosses do not show theirs', () => {
-  assert.deepEqual(LEVELS.filter(l => l.area < 3).map(l => l.label), [1, 2, 3, 4, 5, 0, 7, 8, 9, 10, 0, 0, 0, 14, 15, 16, 17, 18, 0].map(n => n ? 'Level ' + n : '')); LEVELS.forEach((l, i) => assert.ok(!l.label || l.label === 'Level ' + (i + 1)));
+  assert.deepEqual(LEVELS.filter(l => l.area < 2).map(l => l.label), [1, 2, 3, 4, 0, 0, 0, 8, 9, 10, 11, 0, 0, 0].map(n => n ? 'Level ' + n : '')); LEVELS.forEach((l, i) => assert.equal(l.label, l.boss || l.tug || l.build || l.side ? '' : 'Level ' + (i + 1)));
+});
+
+// what is played beside the board by the rules of js/side.js
+const beside = LEVELS.filter(l => l.side), Side = E.Side;
+test('beside the board: every stage goes on by its own rule only, says what happened, and ends the level when it is done', () => {
+  for (const lv of beside) {
+    const R = Side[lv.side.rule], need = R.need(lv.side); let won = 0, did = 0;
+    for (let seed = 1; seed <= 40; seed++) walk(lv.id, seed, seed % 2 ? any(seed) : l => l.sort((a, b) => b.v - a.v)[0], (was, st, r) => {
+      const all = clears(r).filter(s => s.gone.length + s.made.length); assert.ok(all.length && all.every((s, i) => s.first === !i && Array.isArray(s.side))); did += all.some(s => s.side.length);
+      const mid = all.at(-1).stands, back = r.steps.filter(s => s.t === 'side'); assert.ok(back.length <= 1); assert.deepEqual(st.side, back.length ? back[0].side : lv.side.quiet || st.over || !R.after ? mid : st.side, lv.name);
+      const now = R.have(st.side, lv.side), [g] = E.left(st, lv); assert.ok(now >= 0 && now <= need); assert.equal(g.left, need - now); assert.equal(st.over, now >= need ? 'won' : st.moves ? '' : 'lost'); if (st.over) assert.equal(back.length, 0, 'a move that ends it brings nothing against the player'); won += st.over === 'won';
+      assert.ok(full(st)); assert.equal(st.c.filter(c => c.sand || c.rock || c.net).length, 0, 'nothing but pieces on the board');
+      if (!st.over) assert.deepEqual({ ...R.start(lv.side, () => 0), ...R.mend(st.side, lv.side) }, st.side, 'what is saved comes back as it was');
+    });
+    assert.ok(won > 5 && did > 80, [lv.name, won, did].join());
+    for (const bad of [null, {}, { at: -1 }, { at: 1e9, seq: ['x'] }, 7]) { const s = { ...R.start(lv.side, () => 0) }, m = R.mend(bad, lv.side); for (const k in m) if (m[k] !== null) s[k] = m[k]; assert.ok(R.have(s, lv.side) < need, lv.name + ': a damaged one is not won'); }
+  }
+});
+test('beside the board: the hint shows a move that helps there when there is one', () => {
+  for (const lv of beside) { const R = Side[lv.side.rule]; let n = 0, ok = 0; for (let seed = 1; seed <= 12; seed++) walk(lv.id, seed, any(seed), was => { const gain = m => { const s = structuredClone(was), x = E.swap(s, lv, m.a, m.b), q = clears(x).find(s => s.first); return R.have(q.stands, lv.side) - R.have(was.side, lv.side); }, l = E.moves(was).sort((a, b) => b.v - a.v); if (l.some(m => gain(m) > 0)) { n++; ok += gain(l[0]) > 0; } }); assert.ok(n > 40 && ok / n > .85, [lv.name, n, ok].join()); }
+});
+const doing = (rule, q, ...lines) => { const s = Side[rule].start(q, () => 0), out = lines.map(c => Side[rule].line(s, q, { n: {}, all: 3, own: true, made: 0, pair: false, gone: [], W: 8, ...c }).length); return [s, out]; };
+test('the lamps: three of the piece in the bright one, in a line of your own; what falls lights none', () => {
+  const q = { n: 3, own: 1, kinds: [0, 1, 2] }, s = Side.lamps.start(q, () => 0); assert.ok(s.seq.every((k, i) => k !== s.seq[i - 1]), 'never the same twice in a row');
+  const [a, b, c] = s.seq; assert.deepEqual(doing('lamps', q, { n: { [b]: 5 } }, { n: { [a]: 2 } }, { n: { [a]: 3 }, own: false }, { n: { [a]: 3 } }, { n: { [b]: 3, [c]: 4 } })[1], [0, 0, 0, 1, 2]);
+});
+test('the cage: every four or more break one bar, two specials swapped two, and never more than there are', () => {
+  assert.deepEqual(doing('bars', { n: 4 }, {}, { made: 1 }, { made: 1, own: false }, { pair: true }, { made: 1 })[1], [0, 1, 1, 2, 0]);
 });

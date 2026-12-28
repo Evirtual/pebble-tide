@@ -1,7 +1,7 @@
 // Two worlds: the sea (twenty levels in four areas) and space (twenty levels in four places), a boss at the end of every area. All laid out by hand for this game.
 // Pieces: 0 shell, 1 sea star, 2 sea glass, 3 snail, 4 fish, 5 sand dollar.
-// Sandy Flats also has a mini and a medium stop before its boss. They are played beside the board (tug, build: see engine.js) and, like a boss, go by
-// their name and picture: they count as levels, but their number is never shown. The other places do not have them yet.
+// The places also get a mini and a medium stop before their boss (the medium one takes the place of the old fifth level). They are played beside the board
+// (side: see side.js; tug, build: see engine.js) and, like a boss, go by their name and picture: they count as levels, but their number is never shown.
 // Map letters are explained in engine.js. moves and stars were set by letting a bot play every level (npm run tune).
 (function (root) {
 const AREAS = [
@@ -55,9 +55,9 @@ const LEVELS = [
   { name: 'Twin Pools', kinds: [0, 1, 2, 3, 4], moves: 16, goal: { k: { 4: 20, 3: 20 } }, stars: [8750, 12750],
     tip: 'Five in a row makes a black pearl. Swap it to clear one kind.',
     map: ['...##...', '...##...', '........', '........', '........', '........', '...##...', '...##...'] },
-  { name: 'Ring Lagoon', kinds: [0, 1, 2, 3, 4], moves: 17, goal: { score: 5000 }, stars: [9000, 11500],
-    tip: 'Swap two specials with each other for something much bigger.',
-    map: ['#......#', '........', '........', '...##...', '...##...', '........', '........', '#......#'] },
+  { name: 'Seahorse Cage', kinds: [0, 1, 2, 3, 4], moves: 14, goal: {}, medium: 1, side: { rule: 'bars', scene: 'cage', n: 10 }, stars: [8500, 11250],
+    tip: 'Four or more together break a bar.',
+    map: ['#.....#', '.......', '.......', '.......', '.......', '#.....#'] },
 
   { name: 'Sandbar', kinds: [0, 1, 2, 3, 4], moves: 12, goal: { sand: 1 }, stars: [6500, 11000],
     tip: 'Clear pieces that lie on sand and the sand washes away.',
@@ -179,6 +179,9 @@ LEVELS.forEach((l, i) => { l.id = i + 1; l.area = Math.floor(i / 5); });
 BOSSES.forEach((l, i) => { l.id = 101 + i; l.area = i; LEVELS.splice(5 + i * 6, 0, l); });   // a boss goes by its name alone; own ids, so scores saved before there were bosses stay right
 // The mini of a place comes between its fourth level and its fifth (202 is the one of place 1)
 const MINIS = [
+  { id: 201, area: 0, name: 'Pier Lights', kinds: [0, 1, 2, 3, 4], moves: 13, goal: {}, side: { rule: 'lamps', scene: 'pier', n: 7, own: 1, kinds: [0, 1, 2, 3, 4] }, stars: [5750, 9000],
+    tip: 'Clear the piece in the bright lamp to light it.',
+    map: ['........', '........', '........', '........', '........', '........'] },
   { id: 202, area: 1, name: 'Tug of War', kinds: [0, 1, 2, 3, 4], moves: 12, goal: {}, tug: { steps: 24, every: 2, back: 3 }, stars: [8250, 10500],
     tip: 'Every line pulls the chest to Nook. Long lines pull harder.',
     map: ['#......#', '........', '........', '........', '........', '#......#'] },
