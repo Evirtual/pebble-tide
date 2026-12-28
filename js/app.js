@@ -165,10 +165,9 @@ function drawMap() {
     if (a.world !== world) return;
     const lv = LEVELS.filter(l => l.area === n), got = lv.reduce((t, l) => t + (S.best[l.id]?.stars || 0), 0);
     const z = el('zone', `${Ocean.life(n, !openAfter(n))}<h2>${a.name}</h2><p>${a.note}</p><p class="zst" aria-label="${got} of ${lv.length * 3} stars here"><img src="${Art.star(true)}" alt="">${got} / ${lv.length * 3}</p><div class="trail"></div>`), tr = z.querySelector('.trail'); z.dataset.z = n;
-    // the dots leave room for the stars under a cleared level
+    // the dots go from the first level of a place to its opponent, and leave room for the stars under a cleared level
     const room = LEVELS.filter(l => l.area === n).map((l, i) => S.best[l.id] ? `<rect x="${Ocean.NODES[n][i][0] - 10}" y="${Ocean.NODES[n][i][1] + (l.boss ? 56 : 35)}" width="20" height="31"/>` : '').join('');
-    // they start at level 1: nothing comes before it. Every other place is reached from an opponent or a gate
-    tr.innerHTML = `<svg class="way" viewBox="0 0 100 ${Ocean.TRAIL_H}" preserveAspectRatio="none" aria-hidden="true"><mask id="way${n}" maskUnits="userSpaceOnUse" x="-50" y="-100" width="200" height="1000"><path fill="#fff" d="M-50-100H150V${openAfter(n) ? 900 : Ocean.EDGE}H-50Z"/>${room}</mask><path d="${n ? Ocean.trail(n) : Ocean.trail(n).replace(/^M[^C]*C\S+ \S+ \S+ \S+ /, 'M')}" mask="url(#way${n})" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" vector-effect="non-scaling-stroke"/></svg>`;
+    tr.innerHTML = `<svg class="way" viewBox="0 0 100 ${Ocean.TRAIL_H}" preserveAspectRatio="none" aria-hidden="true"><mask id="way${n}" maskUnits="userSpaceOnUse" x="-50" y="-100" width="200" height="1000"><path fill="#fff" d="M-50-100H150V900H-50Z"/>${room}</mask><path d="${Ocean.trail(n)}" mask="url(#way${n})" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" vector-effect="non-scaling-stroke"/></svg>`;
     LEVELS.filter(l => l.area === n).forEach((l, i) => {
       const b = document.createElement('button'), best = S.best[l.id], ok = open(l.id), [x, y] = Ocean.NODES[n][i];
       const way = l.boss && world && best && l === here.at(-1);   // the last one in space has become the way on
@@ -235,25 +234,17 @@ function barAt(y) {
 // The ground behind place n breaks open. The map is drawn open already, so whatever ends this early (a level, the menu, a reload) leaves it as it should be
 function breakOpen(n) {
   const z = document.querySelector(`.zone[data-z="${n}"]`); if (!z || calm()) return null;
-  const last = z === document.querySelector('.zone:last-child'), over = el(last ? 'life floor brk end' : 'life join cross brk'), list = Ocean.pieces(n, innerWidth), runs = [];
+  const tr = z.querySelector('.trail'), last = z === document.querySelector('.zone:last-child'), over = el(last ? 'life floor brk end' : 'life join cross brk'), list = Ocean.pieces(n, innerWidth), runs = [];
   const run = (e, frames, o) => runs.push(e.animate(frames, { fill: 'both', ...o }));
   list.forEach(q => { const e = el('', q.html); e.style.cssText = q.style; over.append(e); });
   z.insertBefore(over, z.querySelector('[data-a="hill"],h2'));
   list.forEach((q, i) => { const [x, y, turn, size] = q.to; run(over.children[i], [{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .45 }, { transform: `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) rotate(${turn.toFixed(0)}deg) scale(${size})`, opacity: 0 }], { duration: q.time, delay: 120 + q.wait, easing: 'cubic-bezier(.5,0,.8,.6)' }); });
-  // the way draws on, dot by dot, where its own dots will be
-  const path = z.querySelector('.way > path'), tr = z.querySelector('.trail'), hide = document.createElementNS('http://www.w3.org/2000/svg', 'path'), wide = tr.clientWidth / 100, dots = el('dots');
-  hide.setAttribute('d', `M-50 ${Ocean.EDGE}H150V900H-50Z`); z.querySelector('.way mask').append(hide);
-  // reckoned here and not asked of the path: a phone needs a second for a thousand questions
-  const [from, ...bends] = path.getAttribute('d').slice(1).split('C').map(q => q.trim().split(/[ ,]+/).map(Number)); let [ax, ay] = from, [lx, ly] = from, gone = 0, due = 0;
-  for (const [bx, by, cx, cy, ex, ey] of bends) { for (let i = 1; i <= 150; i++) { const u = i / 150, v = 1 - u, k = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u], x = k[0] * ax + k[1] * bx + k[2] * cx + k[3] * ex, y = k[0] * ay + k[1] * by + k[2] * cy + k[3] * ey;
-    gone += Math.hypot((x - lx) * wide, y - ly); lx = x; ly = y; if (gone < due) continue; due += 14.1; if (y > Ocean.EDGE + 2) { const d = el(''); d.style.cssText = `left:${(x * wide).toFixed(1)}px;top:${y.toFixed(1)}px`; dots.append(d); } } ax = ex; ay = ey; }
-  tr.append(dots); [...dots.children].forEach((d, i) => run(d, [{ opacity: 0, transform: 'scale(.2)' }, { opacity: .75, transform: 'none' }], { duration: 160, delay: 560 + i * 80 }));
   // at the end of the sea the gate comes up behind it
   if (last && !world) run(z.querySelector('#gate'), [{ opacity: 0, transform: 'translateY(26px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: 640, easing: 'ease-out' });
   if (last && world) yawn(z, tr, run);
   if (last) for (const e of z.querySelectorAll('.mapend,[data-a="hill"],[data-a="bent"]')) run(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 700 });
   SND.open();
-  return Promise.all(runs.map(a => a.finished)).catch(() => {}).then(() => { runs.forEach(a => a.cancel()); over.remove(); dots.remove(); z.querySelector('.ghost')?.remove(); hide.remove(); });
+  return Promise.all(runs.map(a => a.finished)).catch(() => {}).then(() => { runs.forEach(a => a.cancel()); over.remove(); z.querySelector('.ghost')?.remove(); });
 }
 // Lord Gulp yawns, so wide that he becomes the way on. A copy of him as he was lies exactly over him as he is now; while both grow together the copy fades, and the
 // tunnel opens out of his mouth
@@ -270,11 +261,12 @@ function yawn(z, tr, run) {
   const s = z.querySelector('#sub'); if (s) { const y = -112 - parseFloat(getComputedStyle(s).marginTop); run(s, [{ transform: `translateY(${y}px)` }, { transform: `translateY(${y}px)`, offset: .2 }, { transform: 'none' }], o); }
 }
 // Nook walks the last stretch of the trail to a level that has just opened
+const fromAbove = n => { const [x, y] = Ocean.NODES[n][0]; return `M50 -22C50 ${y * .4} ${x} ${y * .3} ${x} ${y}`; };
 function walk(id) {
   if (opening) { const w = walkOn(id); if (w) return w; }
   const d = $('sub'), b = document.querySelector(`.lvl[data-id="${id}"]`); if (calm() || !d || !b || d.parentNode !== b.parentNode) return Promise.resolve();
   const n = area(id), i = LEVELS.filter(l => l.area === n).findIndex(l => l.id === id), seg = Ocean.trail(n).slice(1).split('C'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  p.setAttribute('d', `M${i ? seg[i].split(' ').slice(-2).join(' ') : seg[0]}C${seg[i + 1]}`);
+  p.setAttribute('d', i ? `M${seg[i - 1].split(' ').slice(-2).join(' ')}C${seg[i]}` : fromAbove(n));   // to the first level of a place he comes down from above
   const L = p.getTotalLength(), w = d.parentNode.clientWidth, end = p.getPointAtLength(L);
   return d.animate([...Array(17).keys()].map(q => { const o = p.getPointAtLength(L * q / 16); return { transform: `translate(${(o.x - end.x) / 100 * w}px,${o.y - end.y}px)` }; }), { duration: 1000, easing: 'ease-in-out' }).finished.catch(() => {});
 }
@@ -283,8 +275,7 @@ function walkOn(id) {
   const d = $('sub'), n = area(id), was = document.querySelector(`.zone[data-z="${n - 1}"] .trail`); if (n - 1 !== opening.n || !was || !d || d.parentNode.closest('.zone').dataset.z !== String(n) || LEVELS.find(l => l.area === n).id !== id) return null;
   const A = was.getBoundingClientRect(), B = d.parentNode.getBoundingClientRect(), end = [B.left + parseFloat(d.style.left) / 100 * B.width, B.top + parseFloat(d.style.top)], pts = [];
   const along = (from, q, skip) => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', q); const L = p.getTotalLength(); for (let i = 0; i <= 14; i++) { const o = p.getPointAtLength(L * i / 14); if (o.y >= skip) pts.push([from.left + o.x / 100 * from.width - end[0], from.top + o.y - end[1]]); } };
-  const parts = k => Ocean.trail(k).slice(1).split('C'), a = parts(n - 1), b = parts(n), tail = a.length - 1;
-  along(A, `M${a[tail - 1].split(' ').slice(-2).join(' ')}C${a[tail]}`, 0); along(B, `M${b[0]}C${b[1]}`, -99);
+  along(A, `M${Ocean.NODES[n - 1].at(-1).join(' ')}L50 ${Ocean.TRAIL_H + 80}`, 0); along(B, fromAbove(n), -99);
   let far = 0; const at = pts.map((p, i) => far += i ? Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0);
   // on a low screen the level lies below: the map follows, unless the player has moved it meanwhile
   const m = $('map'), y = m.scrollTop, mine = epoch, off = d.getBoundingClientRect().bottom + 40 - innerHeight; if (off > 0) setTimeout(() => { if (mine === epoch && Math.abs(m.scrollTop - y) < 2) m.scrollBy({ top: off + m.clientHeight * .3, behavior: 'smooth' }); }, 1000);

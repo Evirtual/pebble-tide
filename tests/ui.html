@@ -343,8 +343,8 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     const bare = e => e.innerHTML.replace(/(id="|url\(#)(\w+?)_\d+/g, '$1$2');
     for (const w of [280, 412, 768, 1280]) { await open(w, 883, st({ best: { ...won(40), 108: { score: 1, stars: 1 } }, through: true })); P().goMap(21); await sleep(60); const all = [4, 5, 6].map(z => q('.zone[data-z="' + z + '"] > .join')); ok(all.every(Boolean), 'every crossing is there');
       // nothing of the drawing lies on the way: along the dots, and 16 px to both sides of them, down to the name of the next place
-      for (const z of [4, 5, 6]) { const box = q('.zone[data-z="' + z + '"]'), way = box.querySelector('.way > path'), wm = way.getScreenCTM(), n = way.getTotalLength(), from = rect(box.querySelector('.lvl.boss .st')).bottom, parts = [...box.querySelectorAll(':scope > .join :is(path, ellipse, circle)')].filter(e => !e.closest('defs')).map(e => [e, e.getScreenCTM().inverse(), css(e)]); let seen = 0;
-        for (let l = n; l > 0; l -= 6) { const o = way.getPointAtLength(l).matrixTransform(wm); if (o.y < from) break; seen++; for (const dx of [-16, 0, 16]) for (const [e, m, c] of parts) { const at = new W.DOMPoint(o.x + dx, o.y).matrixTransform(m); ok(!(c.fill !== 'none' && e.isPointInFill(at)) && !(c.stroke !== 'none' && e.isPointInStroke(at)), w + ': the way is blocked in place ' + z + ' at ' + Math.round(o.y - from) + ' px below the stars'); } }
+      for (const z of [4, 5, 6]) { const box = q('.zone[data-z="' + z + '"]'), tr = rect(box.querySelector('.trail')), from = rect(box.querySelector('.lvl.boss .st')).bottom, parts = [...box.querySelectorAll(':scope > .join :is(path, ellipse, circle)')].filter(e => !e.closest('defs')).map(e => [e, e.getScreenCTM().inverse(), css(e)]); let seen = 0;
+        for (let y = tr.top + 800; y > from; y -= 6) { const o = { x: tr.left + tr.width / 2, y }; seen++; for (const dx of [-16, 0, 16]) for (const [e, m, c] of parts) { const at = new W.DOMPoint(o.x + dx, o.y).matrixTransform(m); ok(!(c.fill !== 'none' && e.isPointInFill(at)) && !(c.stroke !== 'none' && e.isPointInStroke(at)), w + ': the way is blocked in place ' + z + ' at ' + Math.round(o.y - from) + ' px below the stars'); } }
         ok(seen > 5, w + ': there is a way to look at: ' + seen); }
       eq(new Set(all.map(bare)).size, 3, 'three, and no two alike');
       for (const e of all) { const b = e.querySelector('svg').getBBox(), r = rect(e.querySelector('svg')), k = r.width / 400; ok(r.left + b.x * k <= 0 && r.left + (b.x + b.width) * k >= w, w + ': it runs on past both sides'); eq(e.getAnimations({ subtree: true }).length, 0, 'it stands still'); near(r.top + 62 * k, rect(e.closest('.zone')).bottom - 40, w + ': the edge is under the stars of the opponent at every width'); }
@@ -363,8 +363,8 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     const bare = e => e.innerHTML.replace(/(id="|url\(#)(\w+?)_\d+/g, '$1$2');
     for (const w of [280, 412, 768, 1280]) { await open(w, 883, st({ best: won(40), through: true })); P().goMap(1); await sleep(60); const all = [0, 1, 2].map(z => q('.zone[data-z="' + z + '"] > .join')); ok(all.every(Boolean), 'every crossing is there');
       // nothing of the drawing lies on the way: along the dots, and 16 px to both sides of them, down to the name of the next place
-      for (const z of [0, 1, 2]) { const box = q('.zone[data-z="' + z + '"]'), way = box.querySelector('.way > path'), wm = way.getScreenCTM(), n = way.getTotalLength(), from = rect(box.querySelector('.lvl.boss .st')).bottom, parts = [...box.querySelectorAll(':scope > .join :is(path, ellipse, circle)')].filter(e => !e.closest('defs')).map(e => [e, e.getScreenCTM().inverse(), css(e)]); let seen = 0;
-        for (let l = n; l > 0; l -= 6) { const o = way.getPointAtLength(l).matrixTransform(wm); if (o.y < from) break; seen++; for (const dx of [-16, 0, 16]) for (const [e, m, c] of parts) { const at = new W.DOMPoint(o.x + dx, o.y).matrixTransform(m); ok(!(c.fill !== 'none' && e.isPointInFill(at)) && !(c.stroke !== 'none' && e.isPointInStroke(at)), w + ': the way is blocked in place ' + z + ' at ' + Math.round(o.y - from) + ' px below the stars'); } }
+      for (const z of [0, 1, 2]) { const box = q('.zone[data-z="' + z + '"]'), tr = rect(box.querySelector('.trail')), from = rect(box.querySelector('.lvl.boss .st')).bottom, parts = [...box.querySelectorAll(':scope > .join :is(path, ellipse, circle)')].filter(e => !e.closest('defs')).map(e => [e, e.getScreenCTM().inverse(), css(e)]); let seen = 0;
+        for (let y = tr.top + 800; y > from; y -= 6) { const o = { x: tr.left + tr.width / 2, y }; seen++; for (const dx of [-16, 0, 16]) for (const [e, m, c] of parts) { const at = new W.DOMPoint(o.x + dx, o.y).matrixTransform(m); ok(!(c.fill !== 'none' && e.isPointInFill(at)) && !(c.stroke !== 'none' && e.isPointInStroke(at)), w + ': the way is blocked in place ' + z + ' at ' + Math.round(o.y - from) + ' px below the stars'); } }
         ok(seen > 5, w + ': there is a way to look at: ' + seen); }
       eq(new Set(all.map(bare)).size, 3, 'three, and no two alike');
       for (const e of all) { const b = e.querySelector('svg').getBBox(), r = rect(e.querySelector('svg')), k = r.width / 400; ok(r.left + b.x * k <= 0 && r.left + (b.x + b.width) * k >= w, w + ': it runs on past both sides'); eq(e.getAnimations({ subtree: true }).length, 0, 'it stands still'); near(r.top + 62 * k, rect(e.closest('.zone')).bottom - 40, w + ': the edge is under the stars of the opponent at every width'); }
@@ -386,23 +386,33 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       near(rect(m).bottom, 883, 'down to the edge of the screen'); near(rect($('mapIn')).bottom, 883, 'where the map ends');
     }
   });
-  await t('the dots go on from every opponent through the crossing, and stop just above the name of the next place', async () => {
-    for (const w of [280, 412, 768, 1280]) for (const at of [1, 21]) {
-      await open(w, 883, st({ best: won(40), through: true })); P().goMap(at); await sleep(60); const zs = qa('.zone');
-      for (const [i, z] of zs.slice(0, -1).entries()) { const p = z.querySelector('.way > path'), m = p.getScreenCTM(), e = p.getPointAtLength(p.getTotalLength()).matrixTransform(m), h = rect(zs[i + 1].querySelector('h2')), gap = h.top - e.y; ok(gap > 7 && gap < 30, w + ': they end ' + gap.toFixed(1) + ' above ' + zs[i + 1].querySelector('h2').textContent); near(e.x, h.left + h.width / 2, 'in the middle'); }
-    }
-  });
   // everything up to the opponent of place n, who is next
   const upTo = n => ({ ...won((n + 1) * 5), ...Object.fromEntries(Array.from({ length: n }, (_, i) => [101 + i, { score: 1, stars: 1 }])) }), beat = async id => { P().fast = true; P().begin(id, 4); game().got.boss = P().byId(id).goal.boss - 1; P().sync(); const m = best(); await P().tryMove(m.a, m.b); P().fast = false; };
-  await t('until its opponent is beaten the ground of a place is whole, the way stops at it, and at the end of a world there is no gate; then it is open, and nothing has moved', async () => {
+  await t('the dots of a place go from its first level to its opponent, and between two places there are none, before a victory and after', async () => {
+    await open(412, 883);
+    for (const w of [280, 412, 1280]) for (const best of [upTo(0), won(40), Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }]))]) for (const at of [1, 21]) {
+      await open(w, 883, st({ openTo: 0, best, through: true })); P().goMap(at); await sleep(40);
+      for (const z of qa('.zone')) { const n = +z.dataset.z, p = z.querySelector('.way > path'), m = p.getScreenCTM(), L = p.getTotalLength(), box = rect(z.querySelector('.trail')), k = W.Ocean.NODES[n], low = rect(z.querySelector('.lvl.boss')).bottom, top = rect(z.querySelector('.lvl .stone')).top;
+        for (const [l, [x, y], what] of [[0, k[0], 'the first level'], [L, k.at(-1), 'the opponent']]) { const e = p.getPointAtLength(l).matrixTransform(m); near(e.x, box.left + x / 100 * box.width, w + ': across, at ' + what + ' of place ' + n); near(e.y, box.top + y, 'and down'); }
+        for (let i = 0; i <= 60; i++) { const y = p.getPointAtLength(L * i / 60).matrixTransform(m).y; ok(y >= top && y <= low, w + ': no dot outside place ' + n); } eq(z.querySelectorAll('.way > path').length + z.querySelectorAll('.dots').length, 1, 'and no others'); }
+    }
+  });
+  await t('the name of a place stands in the middle between the stars of the opponent above and the first level below, whatever the ground does', async () => {
+    await open(412, 883);
+    for (const w of [280, 320, 412, 768, 1280]) for (const best of [upTo(0), won(40), Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }]))]) for (const at of [1, 21]) {
+      await open(w, 883, st({ openTo: 0, best, through: true })); P().goMap(at); await sleep(40); const zs = qa('.zone');
+      for (const [i, z] of zs.slice(1).entries()) { const h = z.querySelector('h2'), over = rect(h).top - rect(zs[i].querySelector('.lvl.boss .st')).bottom, under = rect(z.querySelector('.lvl .stone')).top - rect(z.querySelector('.zst')).bottom, name = w + ': ' + h.textContent; ok(over > 80 && under > 80, name + ' is not squeezed: ' + [over, under].map(Math.round)); ok(Math.abs(over - under) < 30, name + ' in the middle: ' + [over, under].map(Math.round)); near(rect(h).left + rect(h).width / 2, rect(z).left + rect(z).width / 2, name + ' across'); }
+    }
+  });
+  await t('until its opponent is beaten the ground of a place is whole, and at the end of a world there is no gate; then it is open, and nothing has moved', async () => {
     for (const w of [280, 412, 768, 1280]) for (const n of [0, 1, 2, 3, 4, 5, 6, 7]) {
       const at = n > 3 ? 21 : 1, places = () => [$('map').scrollHeight, ...qa('.lvl:not([data-id="108"]),.zone h2,.trail').map(e => { const r = rect(e), m = $('map').scrollTop; return [r.left, r.top + m, r.width, r.height].map(Math.round).join(' '); })].join(), o = st({ openTo: 0, best: upTo(n), through: n > 3 });
-      await open(w, 883, o); P().goMap(at); await sleep(30); const z = () => q('.zone[data-z="' + n + '"]'), look = () => [z().querySelectorAll(':scope > .join').length, ...['sill', 'drop', 'hill', 'strands', 'bent', 'knoll'].map(a => z().querySelectorAll('[data-a="' + a + '"]').length)].join(''), way = () => z().querySelector('.way mask path').getAttribute('d'), shut = places(), closed = z().querySelector('.join')?.innerHTML.length;
-      eq(look(), n === 3 ? '0100000' : n === 7 ? '0000100' : '1000000', w + ': one drawing in place ' + n + ', the shut one'); ok(way().includes('V' + W.Ocean.EDGE + 'H'), 'the way stops at the ground'); ok(!q('.brk,.dots'), 'nothing breaks');
+      await open(w, 883, o); P().goMap(at); await sleep(30); const z = () => q('.zone[data-z="' + n + '"]'), look = () => [z().querySelectorAll(':scope > .join').length, ...['sill', 'drop', 'hill', 'strands', 'bent', 'knoll'].map(a => z().querySelectorAll('[data-a="' + a + '"]').length)].join(''), shut = places(), closed = z().querySelector('.join')?.innerHTML.length;
+      eq(look(), n === 3 ? '0100000' : n === 7 ? '0000100' : '1000000', w + ': one drawing in place ' + n + ', the shut one'); ok(!q('.brk'), 'nothing breaks');
       if (n % 4 === 3) { ok(!q(n > 3 ? '.hole' : '#gate'), 'no way on'); ok(!/gate/i.test(z().textContent + [...z().querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).join()), 'and no word of it: ' + z().querySelector('.mapend').textContent); lone(z(), 'the end'); }
       else { const e = z().querySelector('.join svg'), c = e.getScreenCTM().inverse(), b = rect(z().querySelector('.trail')), ps = [700, 712, 724].map(y => new W.DOMPoint(b.left + b.width / 2, b.top + y).matrixTransform(c)); ok([...e.querySelectorAll('path')].some(f => !f.closest('defs') && css(f).fill !== 'none' && ps.some(p => f.isPointInFill(p))), w + ': ground in the middle of place ' + n); }
-      P().S.best[101 + n] = { score: 1, stars: 1 }; P().goMap(at); await sleep(30); eq(look(), n === 3 ? '0011000' : n === 7 ? '0000010' : '1000000', w + ': one drawing in place ' + n + ', the open one'); ok(way().includes('V900H'), 'the way goes on'); ok(closed === undefined || closed !== z().querySelector('.join').innerHTML.length, 'another drawing'); if (n % 4 === 3) ok(q(n > 3 ? '.hole' : '#gate.open'), 'and there is the way on');
-      eq(places(), shut, w + ': every level, name and the length of the map stay, place ' + n); ok(!q('.brk,.dots'), 'opened without a victory just now, nothing breaks');
+      P().S.best[101 + n] = { score: 1, stars: 1 }; P().goMap(at); await sleep(30); eq(look(), n === 3 ? '0011000' : n === 7 ? '0000010' : '1000000', w + ': one drawing in place ' + n + ', the open one'); ok(closed === undefined || closed !== z().querySelector('.join').innerHTML.length, 'another drawing'); if (n % 4 === 3) ok(q(n > 3 ? '.hole' : '#gate.open'), 'and there is the way on');
+      eq(places(), shut, w + ': every level, name and the length of the map stay, place ' + n); ok(!q('.brk'), 'opened without a victory just now, nothing breaks');
     }
   });
   await t('a victory breaks the ground open once, by transform and opacity alone, and leaves nothing behind', async () => {
@@ -412,14 +422,22 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       const G = W.SVGGeometryElement.prototype, ask = G.getPointAtLength; let asked = 0; G.getPointAtLength = function (l) { asked++; return ask.call(this, l); };
       const t0 = performance.now(); await click($(how === 'map' ? 'celMap' : 'celNext')); W.Element.prototype.animate = was; G.getPointAtLength = ask; ok(asked < 60, 'the map is back at once: a phone is slow to answer where a path goes, and was asked ' + asked + ' times'); const over = q('.brk'); if (n === 7) ok(q('.ghost [data-mood="hurt"]'), 'he yawns'); ok(over && over.children.length > 1, 'it breaks in place ' + n + ' by ' + how); eq([...moved].filter(p => !['transform', 'opacity'].includes(p)).join(), '', 'moved by'); ok(P().heard.includes('open'), 'sound');
       ok(rect(over).bottom > 0 && rect(over).top < 883 * .7, 'where the player sees it: ' + Math.round(rect(over).top)); if (n % 4 !== 3) ok(rect(q('.lvl.now')).bottom < 883, 'and the next level too'); if (how === 'map') eq(JSON.stringify(JSON.parse(localStorage.getItem(KEY)).best), JSON.stringify(JSON.parse(kept).best), 'the save is as it was'); eq(Object.keys(P().S).sort().join(), keys, 'with nothing new in it');
-      while (q('.brk') && performance.now() - t0 < 4000) await sleep(20); const took = performance.now() - t0; ok(took > 700 && took < 2300, 'it took ' + Math.round(took)); eq(qa('.brk,.dots,.ghost').length + qa('.way mask path').length - 4, 0, 'nothing is left in place ' + n);
+      while (q('.brk') && performance.now() - t0 < 4000) await sleep(20); const took = performance.now() - t0; ok(took > 700 && took < 2300, 'it took ' + Math.round(took)); eq(qa('.brk,.ghost').length, 0, 'nothing is left in place ' + n);
       if (how === 'next') { for (let i = 0; i < 90 && !(n === 3 ? q('.lvl')?.dataset.id === '21' : $('card').open); i++) await sleep(50); ok(n === 3 ? q('.lvl').dataset.id === '21' : $('card').open, 'and on it goes to what is next'); }
-      else { P().goMap(); await sleep(30); ok(!q('.brk,.dots'), 'only once'); }
+      else { P().goMap(); await sleep(30); ok(!q('.brk'), 'only once'); }
     }
   }, 120);
+  await t('on his way down into the next place Nook is in front of the opponent and behind the name, and not for long', async () => {
+    for (const n of [1, 4]) {
+      await open(412, 883, st({ openTo: 0, best: upTo(n), through: n > 3 }), false); await beat(101 + n); await click($('celNext')); const d = $('sub'), a = d.getAnimations().find(x => x.effect.getTiming().iterations === 1); if (!a) { ok(W.matchMedia('(prefers-reduced-motion: reduce)').matches, 'he is on his way'); continue; }
+      const z = q('.zone[data-z="' + (n + 1) + '"]'), words = [z.querySelector('h2'), z.querySelector('h2+p'), z.querySelector('.zst')], hit = () => { const r = rect(d); return words.some(e => { const h = rect(e); return h.left < r.right - 8 && h.right > r.left + 8 && h.top < r.bottom - 8 && h.bottom > r.top + 8; }); };
+      const layer = e => +css(e).zIndex; ok(words.every(e => layer(e) > layer(z.querySelector('.trail'))), 'the words lie over him in place ' + (n + 1)); eq(layer(z.querySelector('.trail')), layer(q('.zone[data-z="' + n + '"] .trail')), 'and he is in front of the opponent'); a.pause(); let long = 0; for (let t = 900; t < 2200; t += 20) { a.currentTime = t; if (hit()) long += 20; } ok(long > 0 && long < 400, 'he is behind them for ' + long + ' ms'); a.finish(); ok(!hit(), 'and not when he has arrived');
+    }
+  });
   await t('the ground does not break open without a first victory, and whatever comes in between leaves it open', async () => {
-    const clean = m => { ok(!q('.brk,.dots'), m + ': nothing breaks'); }, isOpen = m => ok(q('.zone .way mask path').getAttribute('d').includes('V900H'), m + ': open'), start = () => open(412, 883, st({ openTo: 0, best: upTo(0) }), false);
-    await start(); P().begin(101, 4); P().goMap(101); clean('left before the end'); ok(!q('.zone .way mask path').getAttribute('d').includes('V900H'), 'still whole');
+    const shutArt = {}, ground = z => [...z.querySelectorAll(':scope > .join path, [data-a="sill"] path')].map(e => e.getAttribute('d')).join(); for (const n of [0, 1, 2, 3, 4, 5, 6, 7]) { await open(412, 883, st({ openTo: 0, best: upTo(n), through: n > 3 })); P().goMap(n > 3 ? 21 : 1); shutArt[n] = ground(q('.zone[data-z="' + n + '"]')); if (n !== 7) ok(shutArt[n].length > 20, 'the whole ground of place ' + n + ' is known'); }
+    const clean = m => { ok(!q('.brk'), m + ': nothing breaks'); }, whole = z => z.dataset.z === '7' ? !z.querySelector('.hole') : ground(z) === shutArt[z.dataset.z], isOpen = m => ok(!whole(q('.zone')), m + ': open'), start = () => open(412, 883, st({ openTo: 0, best: upTo(0) }), false);
+    await start(); P().begin(101, 4); P().goMap(101); clean('left before the end'); ok(whole(q('.zone')), 'still whole');
     P().begin(101, 4); game().moves = 1; P().sync(); P().fast = true; { const m = best(); await P().tryMove(m.a, m.b); } P().fast = false; ok($('card').open, 'lost'); await click($('cNo')); clean('lost');
     await beat(101); await click($('celMap')); ok(q('.brk'), 'the first victory'); P().begin(6, 3); await sleep(40); P().goMap(); clean('left for a level midway'); isOpen('left midway');
     await beat(101); await click($('celMap')); clean('beaten again'); isOpen('beaten again');
@@ -430,7 +448,7 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
     await start(); await beat(101); P().fast = true; await click($('celMap')); clean('with reduced motion'); isOpen('with reduced motion');
     // who played before all this
     for (const [m, o, there] of [['had level 6 open before there were opponents', { best: won(9), openTo: 10 }, [0]], ['at level 26', { best: { ...won(25), ...upTo(5) }, through: true }, [4]], ['everything cleared', { best: Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }])), through: true }, [4, 5, 6, 7]], ['in space without a victory over the last one in the sea', { openTo: 0, best: won(22), through: true }, [3]]]) {
-      await open(412, 883, st(o), false); if (there[0] === 3) P().goMap(20); clean(m); for (const n of there) ok(q('.zone[data-z="' + n + '"] .way mask path').getAttribute('d').includes('V900H'), m + ': place ' + n + ' is open'); eq(JSON.stringify(P().S.best), JSON.stringify(o.best), m + ': nothing lost'); if (there[0] === 3) { ok(q('#gate.open'), 'the way back to space'); P().fast = true; await click($('gate')); await sleep(60); eq(q('.lvl').dataset.id, '21', 'through it'); ok($('gate'), 'and back to the sea'); }
+      await open(412, 883, st(o), false); if (there[0] === 3) P().goMap(20); clean(m); for (const n of there) ok(!whole(q('.zone[data-z="' + n + '"]')), m + ': place ' + n + ' is open'); eq(JSON.stringify(P().S.best), JSON.stringify(o.best), m + ': nothing lost'); if (there[0] === 3) { ok(q('#gate.open'), 'the way back to space'); P().fast = true; await click($('gate')); await sleep(60); eq(q('.lvl').dataset.id, '21', 'through it'); ok($('gate'), 'and back to the sea'); }
     }
   });
   await t('Lord Gulp stays the way on: beaten again, left midway, reloaded or with reduced motion he does not change a second time, and he turns only where he is seen', async () => {
@@ -595,11 +613,6 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
       W.document.documentElement.style.setProperty('--safe-area-inset-left', '150px'); W.document.documentElement.style.setProperty('--safe-area-inset-right', '150px'); again(); await sleep(60); for (const s of ['left', 'right']) W.document.documentElement.style.removeProperty('--safe-area-inset-' + s); await back('strips beside the game');
       frame.style.width = '1px'; await sleep(60); again(); frame.style.width = w + 'px'; await back('no width at all'); }
     eq(errors.length, 0, errors.join());
-  });
-  await t('the dots start at level 1, and at every other place above its first level', async () => {
-    await open(412, 883, st({ best: won(20), through: true })); let n = 0;
-    for (const at of [1, 21]) { P().goMap(at); for (const z of qa('.zone')) { const [x, y] = z.querySelector('.way > path').getAttribute('d').match(/^M([\d.-]+)[ ,]([\d.-]+)C/).slice(1).map(Number), k = P().Ocean ? P().Ocean.NODES : W.Ocean.NODES; if (z.dataset.z === '0') eq([x, y].join(), k[0][0].join(), 'starts at level 1'); else ok(y < 0, 'comes from above in place ' + z.dataset.z); n++; } }
-    eq(n, 8, 'places');
   });
   await t('the gulls fly across the sky, one each way, and rest at the sides when motion is off', async () => {
     await open(412, 883, null, false); $('map').scrollTop = 0; for (let i = 0; i < 60 && !qa('.life.fly').every(e => e.getAnimations().some(a => a.currentTime > 0)); i++) await sleep(50);   // a busy computer takes a while to the first picture

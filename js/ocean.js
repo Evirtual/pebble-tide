@@ -107,7 +107,7 @@ Object.assign(CROSS, {
     const wall = (d, f) => `<path d="M${200 - R} ${62 + R}A${R} ${R} 0 0 1 ${146 + d} ${y(146 + d).toFixed(1)}L${[[152, 82], [138, 104], [149, 128], [131, 152], [140, 178], [116, 208], [122, 236], [90, 280], [80, 340]].map(([a, b]) => `${a + d} ${b + d * .4}`).join('L')}V${62 + R}Z" fill="url(#${f})"/>`;
     const pits = l => l.map(([a, b, r]) => `<g transform="rotate(${((a - 200) / R * 57).toFixed(1)} ${a} ${b})" style="transform-box:view-box">${pit(a, b, r, +(r * .38).toFixed(1), 'fill="#5f5b7c"', 'fill="#d2cee0" fill-opacity=".85"', [.08, .3])}</g>`).join(''), sides = [[84, 104, 22], [40, 112, 13], [-14, 142, 22], [66, 142, 11], [-70, 128, 12], [-120, 188, 24], [-190, 214, 17], [-36, 182, 12], [94, 176, 9], [-262, 316, 22]];
     const half = `${wall(13, 'x4w')}${wall(0, 'x4')}<path d="M${200 - R} ${62 + R}A${R} ${R} 0 0 1 146 ${y(146).toFixed(1)}L152 82L138 104L149 128L131 152L140 178L116 208" fill="none" stroke="#d2cee0" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M138 104L118 112L110 126M131 152L108 158L96 152" fill="none" stroke="#5f5b7c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`, both = [...sides, ...sides.map(([a, b, r]) => [400 - a, b, r])];
-    const all = `<path d="M${200 - R} ${62 + R}A${R} ${R} 0 0 1 ${200 + R} ${62 + R}Z" fill="url(#x4)"/><path d="M${200 - R} ${62 + R}A${R} ${R} 0 0 1 ${200 + R} ${62 + R}" fill="none" stroke="#d2cee0" stroke-width="4"/>${pits([...both, [206, 122, 30], [160, 160, 11], [244, 172, 14], [196, 206, 17]])}<path d="M200 64L206 80L196 92M206 80L216 88" fill="none" stroke="#5f5b7c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const all = `<path d="M${200 - R} ${62 + R}A${R} ${R} 0 0 1 ${200 + R} ${62 + R}Z" fill="url(#x4)"/><path d="M${200 - R} ${62 + R}A${R} ${R} 0 0 1 ${200 + R} ${62 + R}" fill="none" stroke="#d2cee0" stroke-width="4"/>${pits([...both, [206, 122, 30], [150, 146, 11], [256, 148, 14], [48, 184, 13]])}<path d="M200 64L206 80L196 92M206 80L216 88" fill="none" stroke="#5f5b7c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
     return `<defs>${skin('x4', [[.62, '#5a567600'], [.76, '#5a5676'], [.9, '#85819f'], [1, '#b4b0c6']])}${skin('x4w', [[.62, '#2b284600'], [.76, '#2b2846'], [1, '#4a4668']])}${down('x4m', 230, 400, ['#fff', '#fff0'])}<mask id="x4k" maskUnits="userSpaceOnUse" x="-440" y="40" width="1280" height="370"><path d="M-440 40H840V410H-440Z" fill="url(#x4m)"/></mask></defs><g transform="rotate(-10 58 78)" style="transform-box:view-box">${nest('lander', 12, -13, 92, 92)}</g><g transform="rotate(10 342 78)" style="transform-box:view-box">${nest('flag', 330, 1, 48, 78)}</g><g mask="url(#x4k)">${shut ? all : half + mirror(half) + pits(both)}</g>`;
   },
   // the way goes through the ring of the planet: a band of ice from side to side, open in the middle
@@ -251,15 +251,15 @@ const NODES = [
   [[38, 62], [74, 148], [58, 258], [20, 346], [66, 444], [50, 590]],
   [[34, 62], [72, 150], [40, 252], [22, 352], [70, 446], [50, 590]],
 ];
-const TRAIL_H = 720, EDGE = 680;   // EDGE: how far down the way goes while the ground in front of it is whole
-// the dotted way wanders: every stretch bends its own way, always the same on every visit. The last one goes on into the next place, nearly
-// straight, through the opening of the crossing and down to the name of that place
+const TRAIL_H = 720;
+// the dotted way wanders: every stretch bends its own way, always the same on every visit. It begins at the first level of a place and ends at its
+// opponent; between two places there are no dots, only the opening in the ground
 function trail(n) {
-  const pts = [[50, -22], ...NODES[n], [50, TRAIL_H + (FLOOR[n] ? 80 : -20)]], r = i => { const v = Math.sin((n * 31 + i) * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
-  let d = `M${pts[0]}`; const keep = v => Math.max(6, Math.min(94, v));
+  const pts = NODES[n], r = i => { const v = Math.sin((n * 31 + i) * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+  let d = `M${pts[0].join(' ')}`; const keep = v => Math.max(6, Math.min(94, v));
   for (let i = 1; i < pts.length; i++) {
-    const [a, b] = pts[i - 1], [x, y] = pts[i], bend = (r(i) - .5) * (FLOOR[n] && i === pts.length - 1 ? 20 : 58), h = y - b;
-    d += `C${keep(a + bend).toFixed(1)} ${(b + h * (.3 + r(i + 40) * .3)).toFixed(1)} ${keep(x - bend * .8).toFixed(1)} ${(y - h * (.3 + r(i + 80) * .3)).toFixed(1)} ${x} ${y}`;
+    const [a, b] = pts[i - 1], [x, y] = pts[i], q = i + 1, bend = (r(q) - .5) * 58, h = y - b;
+    d += `C${keep(a + bend).toFixed(1)} ${(b + h * (.3 + r(q + 40) * .3)).toFixed(1)} ${keep(x - bend * .8).toFixed(1)} ${(y - h * (.3 + r(q + 80) * .3)).toFixed(1)} ${x} ${y}`;
   }
   return d;
 }
@@ -368,5 +368,5 @@ const waves = `<svg class="cw" viewBox="0 0 800 40" preserveAspectRatio="none" a
 // what stands behind and in front of the picture on a card
 const scene = (place, inside) => place > 3 ? `<svg class="sky" viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice">${range(26).map(i => `<circle class="${i % 3 ? '' : 'tw'}" style="animation-delay:${-(i * 37 % 40) / 10}s" cx="${(i * 157.3 + 31) % 400}" cy="${(i * 63.9 + 17) % 140}" r="${[1.2, 1.7, 2.3][i % 3]}" fill="#fff"/>`).join('')}</svg>${inside}<svg class="ground" viewBox="0 0 400 40" preserveAspectRatio="none"><path d="M0 16Q90 0 190 14T400 10V40H0Z" fill="${['#b9b5ca', '#dcf3ff', '#ffc24a', '#6a48a8'][place - 4]}"/><path d="M0 28Q120 14 230 26T400 24V40H0Z" fill="${['#57537a', '#3d7fbc', '#e2622a', '#2c1a58'][place - 4]}"/></svg>`
   : range(6).map(i => `<i class="bub" style="left:${8 + i * 16}%;--s:${6 + i * 5 % 8}px;--t:${3 + i % 3}s;--d:${-i * 1.3}s"></i>`).join('') + inside + waves + waves;
-root.Ocean = { pieces, gate, hole, HOLE, scene, art: ART, own, life: lifeAll, DEPTH, NODES, TRAIL_H, EDGE, trail, boss, preview, waves, names: Object.keys(ART) };
+root.Ocean = { pieces, gate, hole, HOLE, scene, art: ART, own, life: lifeAll, DEPTH, NODES, TRAIL_H, trail, boss, preview, waves, names: Object.keys(ART) };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

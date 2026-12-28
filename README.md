@@ -59,7 +59,7 @@ The four places of a theme are four stops of one journey, in an order the player
 beach at sunset it goes deeper and deeper, down to the reef at night. In space it is one trip, each stop further from home: the grey
 Moon with home still large in its sky, the icy Ringed Planet with small ships between its rings, the Giant Star, the brightest place, and
 the Black Hole, the darkest, who is himself the last guardian. The last guardian of a world opens the way to the next one, each in a way of its own: in the sea a stone gate rises, in space the Black Hole yawns until he is the way himself. Nothing hints at it before he is beaten.
-Every place ends in whole ground. Beating its guardian breaks it open, once, and the way goes on through the gap.
+Every place ends in whole ground. Beating its guardian breaks it open, once, and Nook floats down through the gap. The dotted path runs only inside a place, from its first level to its guardian.
 
 - Settle the journey in one sentence before drawing anything. If the order needs explaining, it is not the right one yet.
 - Scenery, colours, name and guardian of a place belong to its stop, and would look wrong at another one.

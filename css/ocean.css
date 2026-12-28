@@ -6,6 +6,7 @@
 #app#app.inlevel .top::before{content:none}   /* only the map scrolls under the header; in a level the shade would cover the top of the panel */
 .zone{padding:34px 0 0;overflow-x:clip;isolation:isolate}.zone+.zone{padding-top:96px}   /* the banks at the end of a water hang down into the next, which is painted over them */
 .zone h2,.zone>p,.trail{position:relative;z-index:2}
+.zone+.zone>:is(h2,p:not(.mapend)){top:-28px;z-index:3}   /* Nook floats down behind them, not over them; name, note and stars of a place stand in the middle between the stars of the opponent above and the first level below; nothing else moves with them */
 .zone h2{background:#0b2c44b8;border-color:#ffffff55}.zone>p{color:#fff;text-shadow:0 1px 4px #0b2c44,0 0 10px #0b2c44}
 .trail{height:720px;max-width:var(--appw);margin:44px auto 0}
 .trail .way path{stroke-opacity:.75}
@@ -120,8 +121,8 @@
 
 /* ---------- the gate, and space behind it ---------- */
 .nogate{width:190px;aspect-ratio:160/140;margin:0 auto}
-/* the pieces of the ground that breaks open, and the dots of the way that come with it: there for a second, then gone */
-.brk{aspect-ratio:400/420;pointer-events:none}.brk.end{width:412px;left:50%;top:100%;aspect-ratio:412/296}.brk>div{position:absolute}.brk svg{display:block;width:100%}.dots{position:absolute;inset:0;pointer-events:none}.dots>div{position:absolute;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fff;opacity:0}
+/* the pieces of the ground that breaks open: there for a second, then gone */
+.brk{aspect-ratio:400/420;pointer-events:none}.brk.end{width:412px;left:50%;top:100%;aspect-ratio:412/296}.brk>div{position:absolute}.brk svg{display:block;width:100%}
 #gate{position:relative;z-index:2;display:block;width:190px;margin:0 auto}#gate svg{display:block;width:100%;overflow:visible}#gate.open svg+svg,#gate.open i+svg{position:absolute;left:0;top:0}#gate.open i{position:absolute;left:41.9%;top:46.4%;width:16.2%;aspect-ratio:1;border-radius:50%;background:#fff;animation-timing-function:steps(78)}
 /* the light around the open gate is a still picture behind it. As a filter it was worked out anew for every frame of the swirl, a third of all the graphics work on a phone */
 #gate.open::before{content:"";position:absolute;z-index:-1;inset:-32% -24% -26%;background:radial-gradient(closest-side at 50% 52%,#a877eec8 48%,#a877ee86 57%,#a877ee48 67%,#a877ee20 78%,#a877ee0a 89%,#a877ee00)}
