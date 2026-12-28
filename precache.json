@@ -14,13 +14,13 @@
  "js/app.js",
  "js/art.js",
  "js/beside.js",
- "js/scenes.js",
- "js/scenes-sea.js",
- "js/scenes-space.js",
- "js/side.js",
- "js/stages.js",
  "js/engine.js",
  "js/levels.js",
  "js/ocean.js",
+ "js/scenes-sea.js",
+ "js/scenes-space.js",
+ "js/scenes.js",
+ "js/side.js",
+ "js/stages.js",
  "js/version.js"
 ]
