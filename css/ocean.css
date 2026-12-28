@@ -106,7 +106,7 @@
 #cScene .bossart{position:relative;width:166px;margin-top:6px;animation:bossbob 1.6s ease-in-out infinite alternate}
 #cScene .who{position:relative;width:132px;margin-top:16px;line-height:0}#cScene .who svg{width:100%;overflow:visible}
 #cScene .who.sad .mouth{transform:scaleY(-1);transform-box:fill-box}
-.cw{position:absolute;left:0;bottom:-1px;width:200%;height:34px;fill:#22657f;animation:cw 7s linear infinite}.cw+.cw{bottom:4px;fill:#7fd4e855;animation-duration:11s;animation-direction:reverse}@keyframes cw{to{transform:translateX(-50%)}}
+.cw{position:absolute;left:0;bottom:-1px;width:200%;height:min(17%,34px);fill:#22657f;animation:cw 7s linear infinite}.cw+.cw{bottom:min(1.4%,4px);fill:#7fd4e855;animation-duration:11s;animation-direction:reverse}@keyframes cw{to{transform:translateX(-50%)}}
 #card[open] .pv{transform-box:fill-box;transform-origin:50% 50%;animation:pv .4s cubic-bezier(.2,1.7,.4,1) both}@keyframes pv{from{transform:scale(0);opacity:0}}
 #card[open] .gline{animation:gl .4s .2s cubic-bezier(.2,1.4,.4,1) both}#card[open] .gline+.gline{animation-delay:.3s}@keyframes gl{from{transform:translateX(-30px);opacity:0}}
 #card[open] .gline img{animation:float 1.2s ease-in-out infinite alternate}
@@ -158,7 +158,7 @@
 #card:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]){--b1:#4b3a8e;--b2:#1d1450}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .drawer{background:linear-gradient(#43347f,#170f42 calc(100% - 140px),var(--nav))}@media (min-width:601px){:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .drawer{background:linear-gradient(#43347f,#170f42)}}
 :is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .pow i::before{background:#2a1a5e}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .cell{background:#0c052a55}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .cell.alt{background:#0c052a75}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .over{padding:1.5px}   /* frost goes all the way round its piece */
 :is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .lvl.lock .stone{background:radial-gradient(circle at 36% 26%,#8478b8,#574a8c 60%,#43376f)}
-#cScene .sky{position:absolute;inset:0;width:100%;height:100%}#cScene .ground{position:absolute;left:0;bottom:-1px;width:100%;height:32px}
+#cScene .sky{position:absolute;inset:0;width:100%;height:100%}#cScene .ground{position:absolute;left:0;bottom:-1px;width:100%;height:min(17%,32px)}   /* a low card has low waves: they do not reach a guardian's mouth */
 .life.fill{left:0!important;width:100%!important;height:100%;transform:none}.life.fill svg{height:100%}
 :is([data-z="4"],[data-z="5"],[data-z="6"],[data-z="7"]) h2{background:#1d1048c9}:is([data-z="4"],[data-z="5"],[data-z="6"],[data-z="7"])>p{text-shadow:0 1px 4px #170d3f,0 0 10px #170d3f}
 /* Android's navigation bar below the page has one fixed colour (--nav), so the map sinks into it instead of stopping at its edge */
