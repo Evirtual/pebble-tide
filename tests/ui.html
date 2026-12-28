@@ -40,6 +40,14 @@ function quick(n) {
   const wait = W.setTimeout, move = W.Element.prototype.animate; W.setTimeout = (f, ms = 0, ...a) => wait.call(W, f, ms / n, ...a);
   W.Element.prototype.animate = function (k, o) { const t = typeof o === 'number' ? { duration: o } : { ...o }; for (const p of ['duration', 'delay', 'endDelay']) if (typeof t[p] === 'number') t[p] /= n; return move.call(this, k, t); };
 }
+// What the browser reports late to a page in the background (what is in sight, that a movement is over) gets some seconds to come. The check after it stays as strict
+const comes = async f => { for (let i = 0; i < 300 && !f(); i++) await sleep(20); };
+// The game sets its sizes right when the browser tells it that something has another size (ResizeObserver), and a page in the background is told late.
+// An observer that is made after the game's own is told after them. As long as that moved something, there may be more to come (looked at after this round of notices: an observer added during it is an error to the browser)
+async function laid() {
+  const where = () => ['.top', '#hud', '#boss', '#bossPic canvas.paint', '#stage', '#board', '#say', '#crew'].map(s => { const e = q(s), r = e && rect(e); return r ? [r.left, r.top, r.width, r.height].map(v => v.toFixed(1)).join() : ''; }).join(' ');
+  for (let i = 0, was; i < 6; i++) { was = where(); await soon(new Promise(r => { const o = new W.ResizeObserver(() => { o.disconnect(); setTimeout(r); }); o.observe($('app')); }), 'the page to be laid out'); if (was === where()) return; }
+}
 async function open(w, h, saved = null, fast = true) {
   if (W?.document && W.__pt) await settled();
   frame.style.width = w + 'px'; frame.style.height = h + 'px'; frame.style.transform = `scale(${Math.min(1, 320 / w, 460 / h)})`;
@@ -47,7 +55,7 @@ async function open(w, h, saved = null, fast = true) {
   saved === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, typeof saved === 'string' ? saved : JSON.stringify(saved));
   await load(`../index.html?test&t=${Date.now()}`, 'the game');
   W = frame.contentWindow; errors = []; W.addEventListener('error', e => errors.push(e.message)); W.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
-  await soon(W.document.fonts.ready, 'the fonts'); P().fast = fast; await sleep(30);
+  await soon(W.document.fonts.ready, 'the fonts'); P().fast = fast; await sleep(30); await laid();
 }
 // A phone's text size setting multiplies every font size and every line height in px, but no box. Opens the game like that
 async function openText(k, w, h, saved) {
@@ -61,7 +69,7 @@ async function openText(k, w, h, saved) {
     if (r.cssRules) go(r.cssRules);
   } };
   for (const s of W.document.styleSheets) { let r; try { r = s.cssRules; } catch { continue; } go(r); }   // (not the font service's own sheet)
-  ok(Math.abs(parseFloat(css(W.document.body).fontSize) - 16 * k) < .1, 'the text is at ' + k); W.dispatchEvent(new W.Event('resize')); await sleep(60);
+  ok(Math.abs(parseFloat(css(W.document.body).fontSize) - 16 * k) < .1, 'the text is at ' + k); W.dispatchEvent(new W.Event('resize')); await sleep(60); await laid();
 }
 const click = async e => { ok(e, 'nothing to click'); ok(!e.disabled && rect(e).width > 0, 'can be clicked: ' + (e.id || e.className)); e.click(); await sleep(15); };
 // isPointInFill takes only an SVGPoint in the Chromium that GitHub runs (131); newer ones take any point
@@ -222,7 +230,7 @@ async function tests() {
   await t('a phone that draws late: when a move is over, nothing of it is left on the board', async () => {
     // the slowest phone there is: every animation stands still at its start, while the game's own timers go on
     for (const [a, b] of [['h', 'o'], ['k', 'k'], ['h', 'v'], [0, 0]]) {
-      await open(412, 883, null, false); P().begin(a === 'k' ? 17 : 16, 7); await sleep(50); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches, pr = W.Element.prototype, was = pr.animate; let held = 0, hops = 0;
+      await open(412, 883, null, false); P().begin(a === 'k' ? 17 : 16, 7); await sleep(50); await laid(); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches, pr = W.Element.prototype, was = pr.animate; let held = 0, hops = 0;
       pr.animate = function (...x) { const an = was.apply(this, x); an.pause(); held++; if (this.matches('#app > .hop')) hops++; return an; };
       const sea = qa('#mapIn .life').length; const m = best(), i = a ? 11 : m.a, j = a ? 12 : m.b; if (a) { game().c[11].p.s = a; game().c[12].p.s = b; P().sync(); }
       await P().tryMove(i, j); const w = `${a || 'plain'} + ${b || 'plain'}`; ok(!P().busy && game().used === 1, w + ': the move is played'); ok(calm || held > 5 && (a !== 'k' || hops), w + ': animations were held'); same(w); ok(!qa('#app > .hop').length, w + ': no stone left hanging'); ok($('nook') && sea > 5 && qa('#mapIn .life').length === sea, w + ': Nook and the animals of the map are still there');
@@ -321,7 +329,7 @@ async function tests() {
     await open(412, 915, st({ best: won(20) }), false); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; P().goMap(17); P().askLevel(17); eq(!!$('warm'), false, 'not while the card opens');
     let e = null; for (let i = 0; i < 40 && !(e = $('warm')); i++) await sleep(25);
     if (!calm) { ok(e, 'prepared'); ok(+W.getComputedStyle(e).opacity <= .01 && W.getComputedStyle(e).pointerEvents === 'none', 'not to be seen or touched'); for (let i = 0; i < 60 && $('warm'); i++) await sleep(50); }
-    ok(!$('warm'), 'and gone'); P().begin(17, 7); await sleep(60); ok(!$('warm'), 'once is enough'); eq(W.getComputedStyle($('barFill').firstChild).willChange, 'transform', 'the bar');
+    ok(!$('warm'), 'and gone'); P().begin(17, 7); await sleep(60); await laid(); ok(!$('warm'), 'once is enough'); eq(W.getComputedStyle($('barFill').firstChild).willChange, 'transform', 'the bar');
   });
   await t('the rain of a won level settles: after ten seconds nothing new starts, what falls falls out, then nothing is drawn; time away from the screen does not count', async () => {
     for (const away of [0, 60000]) {
@@ -347,7 +355,7 @@ async function tests() {
   });
   await t('with motion on, a win walks Nook to the next level before its card opens', async () => {
     await open(412, 883, null, false); P().begin(1, 9); await sleep(600); game().score = 9500; P().sync(); game().moves = 1; const m = best(); await P().tryMove(m.a, m.b); await click($('celNext')); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; ok(calm || $('sub').getAnimations().length && !$('card').open, 'on the way');
-    for (let i = 0; i < 40 && !$('card').open; i++) await sleep(50); eq($('cKick').textContent, 'Level 2', 'arrived'); const n = rect($('sub')), s = rect(q('.lvl[data-id="2"]')); ok(Math.abs(n.left + n.right - s.left - s.right) < 3, 'over the level');
+    await comes(() => $('card').open); eq($('cKick').textContent, 'Level 2', 'arrived'); const n = rect($('sub')), s = rect(q('.lvl[data-id="2"]')); ok(Math.abs(n.left + n.right - s.left - s.right) < 3, 'over the level');
   });
   await t('the sea is one picture: no jump in colour where waters meet, and the status bar follows it in small steps', async () => {
     for (const w of [412, 1280]) { await open(w, 800, st({ best: won(19) })); const m = $('map'), r = rect(m); ok(r.left <= .5 && r.right >= W.innerWidth - .5 && r.top <= .5, 'it fills the window, under the top bar too'); ok(/linear-gradient/.test($('mapIn').style.background), 'painted'); qa('.zone').forEach(z => eq(css(z).backgroundImage, 'none', 'a water has no block of its own'));
@@ -413,7 +421,7 @@ async function tests() {
     await open(412, 883, st({ best: Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }])), through: true })); ok(/every level\.\nThe next world is not here yet/.test(q('.mapend').textContent), 'also when all is beaten');
   });
   await t('space is one trip: every stop has a name, a sky, a ground and things of its own, nothing belongs to two stops, and it ends at the black hole, who is no stone gate', async () => {
-    await open(412, 883, st({ best: won(40), through: true }), false); P().goMap(21); await sleep(60); ok(!q('.hole'), 'no way on before the last opponent is beaten'); P().S.best[108] = { score: 1, stars: 1 }; P().goMap(21); await sleep(60); const zones = qa('.zone'), O = W.Ocean, of = z => new Set([...z.querySelectorAll('.life[data-a]')].map(e => e.dataset.a));
+    await open(412, 883, st({ best: won(40), through: true }), false); P().goMap(21); await sleep(60); await laid(); ok(!q('.hole'), 'no way on before the last opponent is beaten'); P().S.best[108] = { score: 1, stars: 1 }; P().goMap(21); await sleep(60); await laid(); const zones = qa('.zone'), O = W.Ocean, of = z => new Set([...z.querySelectorAll('.life[data-a]')].map(e => e.dataset.a));
     eq(zones.map(z => z.querySelector('h2').textContent).join(), 'The Moon,Ringed Planet,Giant Star,Black Hole', 'the four stops, in this order'); eq(P().LEVELS.filter(l => l.goal.boss && l.id > 104).map(l => l.name).join(), 'Grumblemoon,Lady Frostring,Captain Flare,Lord Gulp', 'and who waits there');
     const sets = zones.map(of), names = [...new Set(sets.flatMap(s => [...s]))]; for (const n of names) eq(sets.filter(s => s.has(n)).length, 1, n + ' is at one stop only'); for (const s of sets) ok(s.size > 1, 'a stop has its own things: ' + [...s]);
     for (const [i, own] of [[0, ['home', 'satellite']], [1, ['ferry', 'ufo', 'ice']], [2, ['door', 'sail', 'cinders']], [3, ['streak', 'shards', 'crystal', 'bent']]]) for (const n of own) ok(O.art[n] && sets[i].has(n), n + ' at stop ' + (i + 1)); eq(zones.map(z => z.querySelectorAll('[id^="rp1"]').length > 0).join(), 'false,true,false,false', 'the great ringed planet stands behind its own levels');
@@ -429,7 +437,7 @@ async function tests() {
   });
   await t('in space every crossing is of its place and open for the way: a crack in the round moon, the ring of ice, the parted skin of the star, and light bent round the black hole', async () => {
     const bare = e => e.innerHTML.replace(/(id="|url\(#)(\w+?)_\d+/g, '$1$2');
-    for (const w of [280, 412, 768, 1280]) { await open(w, 883, st({ best: { ...won(40), 108: { score: 1, stars: 1 } }, through: true })); P().goMap(21); await sleep(60); const all = [4, 5, 6].map(z => q('.zone[data-z="' + z + '"] > .join')); ok(all.every(Boolean), 'every crossing is there');
+    for (const w of [280, 412, 768, 1280]) { await open(w, 883, st({ best: { ...won(40), 108: { score: 1, stars: 1 } }, through: true })); P().goMap(21); await sleep(60); await laid(); const all = [4, 5, 6].map(z => q('.zone[data-z="' + z + '"] > .join')); ok(all.every(Boolean), 'every crossing is there');
       // nothing of the drawing lies on the way: along the dots, and 16 px to both sides of them, down to the name of the next place
       for (const z of [4, 5, 6]) { const box = q('.zone[data-z="' + z + '"]'), tr = rect(box.querySelector('.trail')), from = rect(box.querySelector('.lvl.boss .st')).bottom, parts = [...box.querySelectorAll(':scope > .join :is(path, ellipse, circle)')].filter(e => !e.closest('defs')).map(e => [e, e.getScreenCTM().inverse(), css(e)]); let seen = 0;
         for (let y = tr.bottom + 80; y > from; y -= 6) { const o = { x: tr.left + tr.width / 2, y }; seen++; for (const dx of [-16, 0, 16]) for (const [e, m, c] of parts) { const at = svgPoint(new W.DOMPoint(o.x + dx, o.y).matrixTransform(m)); ok(!(c.fill !== 'none' && e.isPointInFill(at)) && !(c.stroke !== 'none' && e.isPointInStroke(at)), w + ': the way is blocked in place ' + z + ' at ' + Math.round(o.y - from) + ' px below the stars'); } }
@@ -441,7 +449,7 @@ async function tests() {
   });
   await t('the sky of space runs on through all four places, behind all the ground, with its light band meeting at every join', async () => {
     for (const w of [412, 1280]) {
-      await open(w, 883, st({ best: won(20), through: true })); P().goMap(21); await sleep(60); const zs = qa('.zone'); eq(zs.length, 4, 'four places');
+      await open(w, 883, st({ best: won(20), through: true })); P().goMap(21); await sleep(60); await laid(); const zs = qa('.zone'); eq(zs.length, 4, 'four places');
       zs.forEach((z, n) => { const a = z.querySelector('.band'), r = rect(a), next = zs[n + 1]?.querySelector('.band'); near(r.top, rect(z).top, 'from the top of its place'); near(r.bottom, rect(z).bottom, 'to the end'); near(r.width, rect(z).width, 'full width'); eq(css(a).zIndex, '-1', 'behind'); eq(css(z).isolation, 'auto', 'shared by all'); near(rect(z.querySelector('.fill')).bottom, rect(z).bottom, 'the stars too');
         if (next) { const d = p => p.querySelector('path').getAttribute('d').match(/-?[\d.]+/g).map(Number); eq(d(a).at(-2), d(next)[0], 'the band goes on where it left'); near(rect(next).top, r.bottom, 'without a gap'); } });
       const D = W.Ocean.DEPTH[1], v = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); D.slice(1, -2).forEach(([z, q0, c], i) => { const p = D[i], far = (z + q0 - p[0] - p[1]) || 1, jump = Math.max(...v(c).map((x, k) => Math.abs(x - v(p[2])[k]))); ok(far > .05 && jump / far < 700, `the colour changes slowly: ${p[2]} to ${c}`); });
@@ -449,7 +457,7 @@ async function tests() {
   });
   await t('in the sea every crossing is of its place and open for the way: a channel in the sand, a broken ship, two arms of coral, and cliffs before the gate', async () => {
     const bare = e => e.innerHTML.replace(/(id="|url\(#)(\w+?)_\d+/g, '$1$2');
-    for (const w of [280, 412, 768, 1280]) { await open(w, 883, st({ best: won(40), through: true })); P().goMap(1); await sleep(60); const all = [0, 1, 2].map(z => q('.zone[data-z="' + z + '"] > .join')); ok(all.every(Boolean), 'every crossing is there');
+    for (const w of [280, 412, 768, 1280]) { await open(w, 883, st({ best: won(40), through: true })); P().goMap(1); await sleep(60); await laid(); const all = [0, 1, 2].map(z => q('.zone[data-z="' + z + '"] > .join')); ok(all.every(Boolean), 'every crossing is there');
       // nothing of the drawing lies on the way: along the dots, and 16 px to both sides of them, down to the name of the next place
       for (const z of [0, 1, 2]) { const box = q('.zone[data-z="' + z + '"]'), tr = rect(box.querySelector('.trail')), from = rect(box.querySelector('.lvl.boss .st')).bottom, parts = [...box.querySelectorAll(':scope > .join :is(path, ellipse, circle)')].filter(e => !e.closest('defs')).map(e => [e, e.getScreenCTM().inverse(), css(e)]); let seen = 0;
         for (let y = tr.bottom + 80; y > from; y -= 6) { const o = { x: tr.left + tr.width / 2, y }; seen++; for (const dx of [-16, 0, 16]) for (const [e, m, c] of parts) { const at = svgPoint(new W.DOMPoint(o.x + dx, o.y).matrixTransform(m)); ok(!(c.fill !== 'none' && e.isPointInFill(at)) && !(c.stroke !== 'none' && e.isPointInStroke(at)), w + ': the way is blocked in place ' + z + ' at ' + Math.round(o.y - from) + ' px below the stars'); } }
@@ -460,7 +468,7 @@ async function tests() {
   });
   await t('nothing that floats on the map covers a level, its number or its stars', async () => {
     for (const from of [1, 21]) {
-      await open(412, 883, st({ best: won(20), through: true })); for (const l of P().LEVELS) P().S.best[l.id] = { score: 9, stars: 3 }; P().goMap(from); await sleep(60);
+      await open(412, 883, st({ best: won(20), through: true })); for (const l of P().LEVELS) P().S.best[l.id] = { score: 9, stars: 3 }; P().goMap(from); await sleep(60); await laid();
       W.document.head.append(Object.assign(W.document.createElement('style'), { textContent: '#map .life,#map .life *,#map .bub{pointer-events:auto!important}' })); let n = 0;
       for (const z of qa('.zone')) for (const b of z.querySelectorAll('.lvl')) { b.scrollIntoView({ block: 'center' }); const spots = [b.querySelector('.stone'), b.querySelector('.st img')].map(e => { const r = rect(e); return [r.left + r.width / 2, r.top + r.height / 2]; });
         for (const e of z.querySelectorAll('.life.swim, .life.drift, .life.shine, .life.still, .life.hover, .life.shoot, .life.rock, .bub')) { const [x, y] = spots[0], old = e.style.cssText; e.style.cssText += ';animation:none!important;transition:none!important;margin:0!important;transform:none!important;width:320px!important;height:320px!important;right:auto!important;bottom:auto!important;left:0!important;top:0!important'; const r = rect(e); e.style.setProperty('left', x - 160 - r.left + 'px', 'important'); e.style.setProperty('top', y - 60 - r.top + 'px', 'important');
@@ -477,13 +485,13 @@ async function tests() {
   await t('the gate in space is a free ring with loose stones round it, the gate in the sea stands on its hill; both are as easy to tap as ever', async () => {
     await open(412, 883); const all = () => Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }]));
     for (const calm of [true, false]) for (const [w, h] of [[280, 653], [412, 883], [1280, 800], [640, 360]]) {
-      await open(w, h, st({ openTo: 0, best: all(), through: true }), calm); const tag = w + ' x ' + h + ': '; P().goMap(21); await sleep(40); $('map').scrollTop = 0; await sleep(40);
+      await open(w, h, st({ openTo: 0, best: all(), through: true }), calm); const tag = w + ' x ' + h + ': '; P().goMap(21); await sleep(40); await laid(); $('map').scrollTop = 0; await sleep(40);
       const g = rect($('gate')), stones = [...$('gate').querySelectorAll('svg:not(.gateart):not(.whirl):not(.loose) > g')].map(rect), loose = [...$('gate').querySelectorAll('.loose > g')].map(rect), name = rect(q('.zone h2')), mid = g.left + g.width / 2, cy = (Math.min(...stones.map(r => r.top)) + Math.max(...stones.map(r => r.bottom))) / 2;
       near(g.width, 112, tag + 'as wide as before'); near(g.height, 98, tag + 'and as high'); eq(stones.length, 16, tag + 'stones'); eq(loose.length, 6, tag + 'loose stones');
       const far = stones.map(r => Math.hypot(r.left + r.width / 2 - mid, r.top + r.height / 2 - cy)); ok(Math.max(...far) - Math.min(...far) < 3, tag + 'a round ring, all the way: ' + far.map(Math.round)); ok(/^(none|normal)$/.test(css($('gate'), '::after').content), tag + 'no ground under it');
       [...stones, ...loose].forEach(r => { ok(r.bottom < name.top - 4, tag + 'clear of the name'); ok(r.left > 2 && r.right < w - 2, tag + 'nothing cut off'); });
       const moving = $('gate').getAnimations({ subtree: true }).map(a => a.animationName).sort().join(); eq(moving, calm || W.matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : 'afloat,glowy,loose,whirl', tag + 'what moves');
-      P().goMap(104); await sleep(40); eq($('gate').querySelectorAll('svg:last-child > g').length, 11, tag + 'the arch in the sea'); ok(!q('#gate .float') && q('[data-a="hill"]'), tag + 'on its hill'); near(rect($('gate')).width, 190, tag + 'and its size');
+      P().goMap(104); await sleep(40); await laid(); eq($('gate').querySelectorAll('svg:last-child > g').length, 11, tag + 'the arch in the sea'); ok(!q('#gate .float') && q('[data-a="hill"]'), tag + 'on its hill'); near(rect($('gate')).width, 190, tag + 'and its size');
     }
   });
   // everything up to the opponent of place n, who is next
@@ -491,7 +499,7 @@ async function tests() {
   await t('the dots of a place go from its first level to its opponent, and between two places there are none, before a victory and after', async () => {
     await open(412, 883);
     for (const w of [280, 412, 1280]) for (const best of [upTo(0), won(40), Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }]))]) for (const at of [1, 21]) {
-      await open(w, 883, st({ openTo: 0, best, through: true })); P().goMap(at); await sleep(40);
+      await open(w, 883, st({ openTo: 0, best, through: true })); P().goMap(at); await sleep(40); await laid();
       for (const z of qa('.zone')) { const n = +z.dataset.z, p = z.querySelector('.way > path'), m = p.getScreenCTM(), L = p.getTotalLength(), box = rect(z.querySelector('.trail')), k = W.Ocean.NODES[n], low = rect(z.querySelector('.lvl.boss')).bottom, top = rect(z.querySelector('.lvl .stone')).top;
         for (const [l, [x, y], what] of [[0, k[0], 'the first level'], [L, k.at(-1), 'the opponent']]) { const e = p.getPointAtLength(l).matrixTransform(m); near(e.x, box.left + x / 100 * box.width, w + ': across, at ' + what + ' of place ' + n); near(e.y, box.top + y, 'and down'); }
         for (let i = 0; i <= 60; i++) { const y = p.getPointAtLength(L * i / 60).matrixTransform(m).y; ok(y >= top && y <= low, w + ': no dot outside place ' + n); } eq(z.querySelectorAll('.way > path').length + z.querySelectorAll('.dots').length, 1, 'and no others'); }
@@ -500,7 +508,7 @@ async function tests() {
   await t('the name of a place belongs to the levels below it: closer to them than to the opponent above, by as much at every crossing, whatever the ground does', async () => {
     await open(412, 883);
     for (const w of [280, 320, 412, 768, 1280]) for (const best of [upTo(0), won(40), Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }]))]) for (const at of [1, 21]) {
-      await open(w, 883, st({ openTo: 0, best, through: true })); P().goMap(at); await sleep(40); const zs = qa('.zone');
+      await open(w, 883, st({ openTo: 0, best, through: true })); P().goMap(at); await sleep(40); await laid(); const zs = qa('.zone');
       for (const [i, z] of zs.slice(1).entries()) { const h = z.querySelector('h2'), over = rect(h).top - rect(zs[i].querySelector('.lvl.boss .st')).bottom, under = rect(z.querySelector('.lvl .stone')).top - rect(z.querySelector('.zst')).bottom, name = w + ': ' + h.textContent; ok(under > 60 && under < 100 && over > 105 && over > under * 1.4, name + ' is close to its levels: ' + [over, under].map(Math.round)); near(rect(h).top - rect(z).top, 96, name + ' at one height'); near(rect(h).left + rect(h).width / 2, rect(z).left + rect(z).width / 2, name + ' across'); }
     }
   });
@@ -517,7 +525,7 @@ async function tests() {
         await go(true); eq(q('.lvl').dataset.id, '21', tag + 'in space'); eq(nook(), '21', tag + 'Nook arrives at the beginning'); seen(q('.lvl[data-id="21"] .stone'), tag + 'level 21'); seen(q('.zone h2'), tag + 'the name'); if (h > 600) { seen($('gate'), tag + 'the gate'); ok($('map').scrollTop < 2, tag + 'at the top'); } eq(qa('.lvl.now').map(e => e.dataset.id).join(), next || '', tag + 'only what is next looks like it');
         await go(true); eq(q('.lvl').dataset.id, '1', tag + 'in the sea'); eq(nook(), '104', tag + 'Nook comes out at the last opponent'); seen($('gate'), tag + 'the gate of the sea'); if (h > 600) seen(q('.lvl[data-id="104"] .stone'), tag + 'and the opponent'); eq(qa('.lvl.now').length, 0, tag + 'nothing in the sea is next');
       }
-      await go(true); P().begin(23, 5); await click($('backBtn')); await sleep(40); eq(nook(), next || '108', tag + 'after a level he stands at what is next'); P().goMap(); await sleep(30); eq(nook(), next || '108', tag + 'and when the map opens');
+      await go(true); P().begin(23, 5); await click($('backBtn')); await sleep(40); eq(nook(), next || '108', tag + 'after a level he stands at what is next'); P().goMap(); await sleep(30); await laid(); eq(nook(), next || '108', tag + 'and when the map opens');
     }
   });
   await t('a quick double tap on the gate goes through once; leaving for a level on the way, there is no arrival afterwards', async () => {
@@ -530,11 +538,11 @@ async function tests() {
   await t('until its opponent is beaten the ground of a place is whole, and at the end of a world there is no gate; then it is open, and nothing has moved', async () => {
     for (const w of [280, 412, 768, 1280]) for (const n of [0, 1, 2, 3, 4, 5, 6, 7]) {
       const at = n > 3 ? 21 : 1, places = () => [$('map').scrollHeight, ...qa('.lvl:not([data-id="108"]),.zone h2,.trail').map(e => { const r = rect(e), m = $('map').scrollTop; return [r.left, r.top + m, r.width, r.height].map(Math.round).join(' '); })].join(), o = st({ openTo: 0, best: upTo(n), through: n > 3 });
-      await open(w, 883, o); P().goMap(at); await sleep(30); const z = () => q('.zone[data-z="' + n + '"]'), look = () => [z().querySelectorAll(':scope > .join').length, ...['sill', 'drop', 'hill', 'strands', 'bent', 'knoll'].map(a => z().querySelectorAll('[data-a="' + a + '"]').length)].join(''), shut = places(), closed = z().querySelector('.join')?.innerHTML.length;
+      await open(w, 883, o); P().goMap(at); await sleep(30); await laid(); const z = () => q('.zone[data-z="' + n + '"]'), look = () => [z().querySelectorAll(':scope > .join').length, ...['sill', 'drop', 'hill', 'strands', 'bent', 'knoll'].map(a => z().querySelectorAll('[data-a="' + a + '"]').length)].join(''), shut = places(), closed = z().querySelector('.join')?.innerHTML.length;
       eq(look(), n === 3 ? '0100000' : n === 7 ? '0000100' : '1000000', w + ': one drawing in place ' + n + ', the shut one'); ok(!q('.brk'), 'nothing breaks');
       if (n % 4 === 3) { ok(!q(n > 3 ? '.hole' : '#gate'), 'no way on'); ok(!/gate/i.test(z().textContent + [...z().querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).join()), 'and no word of it: ' + z().querySelector('.mapend').textContent); lone(z(), 'the end'); }
       else { const e = z().querySelector('.join svg'), c = e.getScreenCTM().inverse(), b = rect(z().querySelector('.trail')), ps = [-20, -8, 4].map(y => svgPoint(new W.DOMPoint(b.left + b.width / 2, b.bottom + y).matrixTransform(c))); ok([...e.querySelectorAll('path')].some(f => !f.closest('defs') && css(f).fill !== 'none' && ps.some(p => f.isPointInFill(p))), w + ': ground in the middle of place ' + n); }
-      P().S.best[101 + n] = { score: 1, stars: 1 }; P().goMap(at); await sleep(30); eq(look(), n === 3 ? '0011000' : n === 7 ? '0000010' : '1000000', w + ': one drawing in place ' + n + ', the open one'); ok(closed === undefined || closed !== z().querySelector('.join').innerHTML.length, 'another drawing'); if (n % 4 === 3) ok(q(n > 3 ? '.hole' : '#gate.open'), 'and there is the way on');
+      P().S.best[101 + n] = { score: 1, stars: 1 }; P().goMap(at); await sleep(30); await laid(); eq(look(), n === 3 ? '0011000' : n === 7 ? '0000010' : '1000000', w + ': one drawing in place ' + n + ', the open one'); ok(closed === undefined || closed !== z().querySelector('.join').innerHTML.length, 'another drawing'); if (n % 4 === 3) ok(q(n > 3 ? '.hole' : '#gate.open'), 'and there is the way on');
       eq(places(), shut, w + ': every level, name and the length of the map stay, place ' + n); ok(!q('.brk'), 'opened without a victory just now, nothing breaks');
     }
   });
@@ -547,7 +555,7 @@ async function tests() {
       ok(rect(over).bottom > 0 && rect(over).top < 883 * .7, 'where the player sees it: ' + Math.round(rect(over).top)); if (n % 4 !== 3) ok(rect(q('.lvl.now')).bottom < 883, 'and the next level too'); if (how === 'map') eq(JSON.stringify(JSON.parse(localStorage.getItem(KEY)).best), JSON.stringify(JSON.parse(kept).best), 'the save is as it was'); eq(Object.keys(P().S).sort().join(), keys, 'with nothing new in it');
       while (q('.brk') && performance.now() - t0 < 4000) await sleep(20); const took = performance.now() - t0; ok(took > 700 && took < 2300, 'it took ' + Math.round(took)); eq(qa('.brk,.ghost').length, 0, 'nothing is left in place ' + n);
       if (how === 'next') { for (let i = 0; i < 90 && !(n === 3 ? q('.lvl')?.dataset.id === '21' : $('card').open); i++) await sleep(50); ok(n === 3 ? q('.lvl').dataset.id === '21' : $('card').open, 'and on it goes to what is next'); }
-      else { P().goMap(); await sleep(30); ok(!q('.brk'), 'only once'); }
+      else { P().goMap(); await sleep(30); await laid(); ok(!q('.brk'), 'only once'); }
     }
   }, LIMIT, 'alone');
   await t('on his way down into the next place Nook is in front of the opponent and behind the name, and not for long', async () => {
@@ -562,7 +570,7 @@ async function tests() {
     const clean = m => { ok(!q('.brk'), m + ': nothing breaks'); }, whole = z => z.dataset.z === '7' ? !z.querySelector('.hole') : ground(z) === shutArt[z.dataset.z], isOpen = m => ok(!whole(q('.zone')), m + ': open'), start = () => open(412, 883, st({ openTo: 0, best: upTo(0) }), false);
     await start(); P().begin(101, 4); P().goMap(101); clean('left before the end'); ok(whole(q('.zone')), 'still whole');
     P().begin(101, 4); game().moves = 1; P().sync(); P().fast = true; { const m = best(); await P().tryMove(m.a, m.b); } P().fast = false; ok($('card').open, 'lost'); await click($('cNo')); clean('lost');
-    await beat(101); await click($('celMap')); ok(q('.brk'), 'the first victory'); P().begin(6, 3); await sleep(40); P().goMap(); clean('left for a level midway'); isOpen('left midway');
+    await beat(101); await click($('celMap')); ok(q('.brk'), 'the first victory'); P().begin(6, 3); await sleep(40); await laid(); P().goMap(); clean('left for a level midway'); isOpen('left midway');
     await beat(101); await click($('celMap')); clean('beaten again'); isOpen('beaten again');
     await start(); await beat(101); await click($('celMap')); ok(q('.brk'), 'again a first one'); await open(412, 883, localStorage.getItem(KEY), false); clean('a reload midway'); isOpen('a reload midway');
     await start(); await beat(101); await open(412, 883, localStorage.getItem(KEY), false); clean('a reload on the result'); isOpen('a reload on the result');
@@ -579,7 +587,7 @@ async function tests() {
     await start(); await beat(108); await click($('celMap')); ok(q('.ghost'), 'the first time'); await click(q('.hole')); eq($('cTitle').textContent, 'Lord Gulp', 'a tap meanwhile is answered at once'); await click($('cYes')); await sleep(40); P().goMap(108); still('left for his battle midway');
     game() && P().goMap(108); await beat(108); await click($('celMap')); still('beaten again'); P().begin(108, 4); game().moves = 1; P().sync(); P().fast = true; { const m = best(); await P().tryMove(m.a, m.b); } P().fast = false; await click($('cNo')); still('lost against him later');
     await start(); await beat(108); await click($('celMap')); await open(412, 883, localStorage.getItem(KEY), false); P().goMap(108); still('a reload midway'); await start(); await beat(108); P().fast = true; await click($('celMap')); still('reduced motion');
-    P().fast = false; P().goMap(108); await sleep(120); const turns = () => q('.hole .whirl').getAnimations().filter(a => a.playState === 'running').length; if (!W.matchMedia('(prefers-reduced-motion: reduce)').matches) { eq(turns(), 1, 'he turns'); eq(qa('.hole *').flatMap(e => e.getAnimations()).length, 1, 'and nothing else of him moves'); } $('map').scrollTop = 0; await sleep(150); eq(turns(), 0, 'but not out of sight');
+    P().fast = false; P().goMap(108); await sleep(120); const turns = () => q('.hole .whirl').getAnimations().filter(a => a.playState === 'running').length; if (!W.matchMedia('(prefers-reduced-motion: reduce)').matches) { await comes(() => turns() === 1); eq(turns(), 1, 'he turns'); eq(qa('.hole *').flatMap(e => e.getAnimations()).length, 1, 'and nothing else of him moves'); } $('map').scrollTop = 0; await sleep(150); await comes(() => !turns()); eq(turns(), 0, 'but not out of sight');
   });
   await t('every feeling of a guardian lies on plain face: eyes, brows and mouth keep clear of hats, crowns, rings, patches, craters and the outline', async () => {
     await open(412, 883, st()); const box = Object.assign(W.document.createElement('div'), {}); box.style.cssText = 'position:fixed;left:0;top:0;width:164px;z-index:99'; W.document.body.append(box); const bad = new Set();
@@ -594,7 +602,7 @@ async function tests() {
     box.remove(); eq([...bad].join('; '), '', 'too close');
   });
   await t('the waves on a card stay below the mouth of every guardian, also on a small phone', async () => {
-    for (const [w, h] of [[280, 653], [320, 568], [412, 883], [640, 360]]) for (let n = 0; n < 8; n++) { await open(w, h, st({ openTo: 0, best: upTo(n), through: n > 3 })); P().goMap(101 + n); await sleep(20); P().askLevel(101 + n); await sleep(30); const c = $('cScene'), top = Math.min(...[...c.querySelectorAll('.cw,.ground')].map(e => rect(e).top + rect(e).height * .2)), art = rect(c.querySelector('.bossart')), low = m => { c.dataset.mood = m === 'calm' ? '' : m; const b = Math.max(...[...c.querySelectorAll(`.m-${m} .mouth > :is(path,ellipse,rect)`)].map(e => rect(e).bottom)); delete c.dataset.mood; ok(b > 0, 'a mouth'); return b; };
+    for (const [w, h] of [[280, 653], [320, 568], [412, 883], [640, 360]]) for (let n = 0; n < 8; n++) { await open(w, h, st({ openTo: 0, best: upTo(n), through: n > 3 })); P().goMap(101 + n); await sleep(20); await laid(); P().askLevel(101 + n); await sleep(30); const c = $('cScene'), top = Math.min(...[...c.querySelectorAll('.cw,.ground')].map(e => rect(e).top + rect(e).height * .2)), art = rect(c.querySelector('.bossart')), low = m => { c.dataset.mood = m === 'calm' ? '' : m; const b = Math.max(...[...c.querySelectorAll(`.m-${m} .mouth > :is(path,ellipse,rect)`)].map(e => rect(e).bottom)); delete c.dataset.mood; ok(b > 0, 'a mouth'); return b; };
       for (const m of ['calm', 'smug']) ok(low(m) + 3 < top, `${w} x ${h}, guardian ${n + 1}: mouth down to ${low(m).toFixed(0)}, waves from ${top.toFixed(0)}`); ok(art.top > rect(c).top - 4, `${w} x ${h}, guardian ${n + 1}: the whole head is on the card`); }
   });
   await t('no star of the sky shines through the words at the end of space', async () => {
@@ -604,13 +612,13 @@ async function tests() {
     const read = root => [root, ...root.querySelectorAll('*')].map(e => [...e.childNodes].filter(c => c.nodeType === 3).map(c => c.data).join('') + ' ' + ['aria-label', 'title', 'alt', 'placeholder'].map(a => e.getAttribute(a) || '').join(' ')).join(' ');
     const check = m => { const s = read(W.document.body) + ' ' + W.document.title; ok(!/boss/i.test(s), m + ' says boss: ' + s.match(/.{0,30}boss.{0,30}/i)?.[0]); const rest = s.replace(/Black Hole/g, ''); ok(!/black holes?/i.test(rest), m + ' calls something else a black hole: ' + rest.match(/.{0,30}black hole.{0,30}/i)?.[0]); };
     for (const done of [false, true]) { await open(412, 883, st({ openTo: 0, best: done ? Object.fromEntries(P().LEVELS.map(l => [l.id, { score: 9, stars: 3 }])) : won(1), through: true }));
-      for (const at of [1, 21]) { P().goMap(at); await sleep(20); check('map from ' + at); if (!done && at === 21) ok(/^The last guardian of space\.$/.test(q('.mapend').textContent), 'the word is there'); await click($('menuBtn')); for (const x of ['play', 'stats', 'rules']) { await click($('mt-' + x)); check('menu ' + x); } ok(/A guardian waits/.test($('tab-rules').textContent), 'and in the rules'); eq(/Whirl/.test($('rBoard').textContent), at === 21, 'the whirl is explained in space'); await click($('menuClose')); } }
+      for (const at of [1, 21]) { P().goMap(at); await sleep(20); await laid(); check('map from ' + at); if (!done && at === 21) ok(/^The last guardian of space\.$/.test(q('.mapend').textContent), 'the word is there'); await click($('menuBtn')); for (const x of ['play', 'stats', 'rules']) { await click($('mt-' + x)); check('menu ' + x); } ok(/A guardian waits/.test($('tab-rules').textContent), 'and in the rules'); eq(/Whirl/.test($('rBoard').textContent), at === 21, 'the whirl is explained in space'); await click($('menuClose')); } }
     for (const lv of P().LEVELS) { P().askLevel(lv.id); check(lv.name + ' card'); P().lost(lv, P().E.goals(lv).map(g => ({ ...g, left: g.n }))); check(lv.name + ' lost'); $('card').close(); P().begin(lv.id, 3); await sleep(5); check(lv.name); P().celebrate(lv, 5000, 2, null); check(lv.name + ' won'); $('cel').hidden = true; }
   });
   await t('what crosses the map points the way it goes, starts and ends out of sight, and in space nothing bobs or swells', async () => {
     const nose = { gull: -1, school: -1, blues: -1, turtle: -1, whale: -1, comet: -1, ferry: 1, sail: 1, ufo: 0, satellite: 0, ice: 0, cinders: 0, shards: 0 };   // drawn facing left, right, or the same on both sides
     for (const from of [1, 21]) {
-      await open(412, 883, st({ best: won(20), through: true }), false); P().goMap(from); await sleep(60); let n = 0;
+      await open(412, 883, st({ best: won(20), through: true }), false); P().goMap(from); await sleep(60); await laid(); let n = 0;
       for (const e of qa('#map .life.swim')) {
         const a = e.getAnimations()[0], T = a?.effect.getTiming(), name = e.dataset.a; if (!a && W.matchMedia('(prefers-reduced-motion: reduce)').matches) continue; ok(a, name + ' moves'); a.pause();
         const at = f => { a.currentTime = T.delay + T.duration * (1 + f); return rect(e); }, A = at(0), M = at(.1), N = at(.2), B = at(.9999), dx = N.left - M.left, w = W.innerWidth + 1, out = r => r.right <= 1 || r.left >= w - 2;
@@ -629,15 +637,15 @@ async function tests() {
   });
   await t('the gate stands on its hill at every width, with every text, and nothing solid in space is see-through', async () => {
     for (const done of [20, 40]) { await open(412, 883, st({ best: { ...won(done), 108: { score: 1, stars: 1 } }, through: true }), false);
-      for (const w of [320, 360, 412, 844, 1280]) for (const [id, z, g] of [[20, 3, 'gate']]) { frame.style.width = w + 'px'; P().goMap(id); await sleep(60);
+      for (const w of [320, 360, 412, 844, 1280]) for (const [id, z, g] of [[20, 3, 'gate']]) { frame.style.width = w + 'px'; P().goMap(id); await sleep(60); await laid();
         const zone = $('map').querySelector('.zone[data-z="' + z + '"]'), gate = zone?.querySelector('#' + g + ' svg'), hill = zone?.querySelector(`.life[data-a="hill"] path`); ok(gate && hill, g + ' and what it stands in are there at ' + w + ' after ' + done);
         const over = rect(gate).bottom - rect(hill).top; ok(over >= 12 && over <= 60, g + ' stands ' + Math.round(over) + ' px into it at ' + w + ' after ' + done); } }
-    frame.style.width = '412px'; P().goMap(21); await sleep(60);
+    frame.style.width = '412px'; P().goMap(21); await sleep(60); await laid();
     for (const e of qa('#map .life')) if (/^(home|satellite|ferry|door|ufo|ice|sail|cinders|shards|crystal)$/.test(e.dataset.a)) for (const x of [e, e.querySelector('svg')]) eq(css(x).opacity, '1', e.dataset.a + ' is solid');
   });
   await t('space is no heavier than the sea: nothing as big as the screen fades or turns, and the sky of a level is off behind the map', async () => {
     const big = () => W.document.getAnimations().filter(a => { const e = a.effect.target; if (!e || !e.getClientRects().length || e.ownerSVGElement) return false; const r = rect(e); return r.width * r.height > W.innerWidth * W.innerHeight / 4; }).map(a => a.animationName);
-    await open(412, 883, st({ best: won(24), through: true }), false); for (const id of [21, 26, 31, 36]) { P().goMap(id); await sleep(60); ok(W.document.getAnimations().length > 20, 'things do move'); eq(big().join(), '', 'on the map at ' + id); } eq($('sky').getClientRects().length, 0, 'the sky of a level is off');
+    await open(412, 883, st({ best: won(24), through: true }), false); for (const id of [21, 26, 31, 36]) { P().goMap(id); await sleep(60); await laid(); ok(W.document.getAnimations().length > 20, 'things do move'); eq(big().join(), '', 'on the map at ' + id); } eq($('sky').getClientRects().length, 0, 'the sky of a level is off');
     for (const g of qa('#map [fill^="url(#nb"]')) { const d = W.document.getElementById(g.getAttribute('fill').slice(5, -1)); ok(d && d.closest('#map'), 'the clouds have colours of their own, not those of the sky that is off'); }
     P().begin(24, 7); await landed(); eq(big().join(), '', 'in a level'); ok($('sky').getClientRects().length, 'the sky is there'); eq(qa('#sky .spark').length, 27, 'stars that twinkle'); ok(qa('#sky .spark').every(e => rect(e).width < 5), 'each its own size'); if (!W.matchMedia('(prefers-reduced-motion: reduce)').matches) eq(css(q('.pit img')).animationTimingFunction, 'steps(144)', 'the hole turns in steps');
     $('warp').hidden = false; for (const [w, h] of [[412, 915], [844, 390]]) { frame.style.width = w + 'px'; frame.style.height = h + 'px'; await sleep(40); const e = q('#warp i'); ok(e.offsetWidth >= Math.hypot(w, h) - 1, 'the swirl reaches every corner'); ok(e.offsetWidth < Math.max(w, h) * 1.45, 'and is no larger than that asks'); } $('warp').hidden = true;
@@ -666,7 +674,7 @@ async function tests() {
     for (const [id, a] of [[1, 'sea'], [22, 'space']]) {
       await open(412, 883); for (const l of P().LEVELS) P().S.best[l.id] = { score: 9000, stars: 2 }; P().S.through = true; P().goMap(id);
       const m = $('map'), under = q('.top').getBoundingClientRect().bottom, bg = W.getComputedStyle(q('.top'), '::before'); ok(/calc\(100% - 28px\)/.test(bg.backgroundImage) && bg.bottom === '-28px', a + ' header is solid down to its edge: ' + bg.backgroundImage);
-      for (const h of qa('.zone h2')) for (const gap of [-30, -10, 0, 3, 60]) { m.scrollTop += h.getBoundingClientRect().top - under - gap; await sleep(60); const r = h.getBoundingClientRect(); if (Math.abs(r.top - under - gap) > 2) continue; for (let n = 0; n < 25 && +css(h).opacity !== (gap > 30 ? 1 : 0); n++) await sleep(20); eq(+css(h).opacity, gap > 30 ? 1 : 0, h.textContent + ' sign, ' + gap + 'px from the header'); }
+      for (const h of qa('.zone h2')) for (const gap of [-30, -10, 0, 3, 60]) { m.scrollTop += h.getBoundingClientRect().top - under - gap; await sleep(60); const r = h.getBoundingClientRect(); if (Math.abs(r.top - under - gap) > 2) continue; await comes(() => +css(h).opacity === (gap > 30 ? 1 : 0)); eq(+css(h).opacity, gap > 30 ? 1 : 0, h.textContent + ' sign, ' + gap + 'px from the header'); }
       eq(qa('.way mask rect').length, qa('.lvl').length, a + ' dots make room for every row of stars');
     }
     for (const id of [1, 8, 20, 101]) { P().begin(id, 3); eq(W.getComputedStyle(q('.top'), '::before').content, 'none', 'no shade over the panel'); const y = qa('#hud small').map(e => Math.round(e.getBoundingClientRect().top)); eq(new Set(y).size, 1, 'level ' + id + ' panel words in one line: ' + y); }
@@ -709,6 +717,7 @@ async function tests() {
     const H = () => W.history, step = () => H().state?.step || 0, rest = async (n, m) => { for (let i = 0; i < 100 && step() !== n; i++) await sleep(10); await sleep(60); eq(step(), n, m + ': steps to go back'); };
     const back = async (n, m) => { H().back(); await rest(n, m); }, lvl = id => q('.lvl[data-id="' + id + '"]');
     await open(412, 883, st({ best: won(20), through: true })); P().goMap(3); await rest(0, 'map');
+    W.crypto.getRandomValues = a => a.fill(5);   // always the same board: about one in 3000 is won with the first move, and then there is no level to go back from
     for (const id of [3, 21]) { P().goMap(id);
       await click($('menuBtn')); await rest(1, 'Menu'); await back(0, 'back from the Menu'); ok(!$('menu').open && P().screen === 'map', 'the Menu closed, still on the map');
       await click(lvl(id)); await rest(1, 'card'); await back(0, 'back from the card'); ok(!$('card').open && P().screen === 'map', 'the card closed');
@@ -727,7 +736,7 @@ async function tests() {
   });
   await t('the title finds its size again after the header was squeezed, hidden or left without room', async () => {
     for (const [w, h] of [[412, 919], [919, 412], [320, 568]]) for (const lv of [0, 21]) {
-      await open(w, h, st({ best: won(20), through: true })); lv ? P().begin(lv, 3) : P().goMap(21); await sleep(60);
+      await open(w, h, st({ best: won(20), through: true })); lv ? P().begin(lv, 3) : P().goMap(21); await sleep(60); await laid();
       const e = $('tTitle'), top = q('.top'), size = () => parseFloat(css(e).fontSize), full = size(), N = w + ' x ' + h + (lv ? ' in a level' : ' on the map'), back = async m => { for (let i = 0; i < 40 && size() !== full; i++) await sleep(20); eq(size(), full, N + ' after ' + m); };
       const again = () => lv ? P().begin(lv, 3) : P().goMap(21); ok(full > 12, N + ' readable: ' + full);
       top.style.setProperty('width', '190px', 'important'); again(); await sleep(60); top.style.removeProperty('width'); await back('a narrow header');
@@ -757,14 +766,14 @@ async function tests() {
     await open(412, 883); await open(412, 883, st({ openTo: 0, best: all(), through: true }), false); if (W.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let bad = [], first = {};
     for (const [w, h] of [[412, 883], [1280, 1000]]) { frame.style.width = w + 'px'; frame.style.height = h + 'px'; for (const at of [1, 21]) {
-      P().goMap(at); await sleep(60); for (let i = 0; i < 40 && loops($('map')).length <= 60; i++) await sleep(50); const l = loops($('map')); ok(l.length > 60, 'there is much that moves: ' + l.length); bad.push(...inStep(l, h)); const s = sign(l); const now = s.split(','), then = (first[at] ??= s).split(','), twinkles = x => x.startsWith('spark'), [few, many] = [now, then].sort((a, b) => a.length - b.length); let k = 0; for (const x of many) if (x === few[k]) k++; eq(k, few.length, 'the same rhythms every time the map is drawn'); eq(now.filter(x => !twinkles(x)).join(), then.filter(x => !twinkles(x)).join(), 'the same things move');   // stars of a place out of sight are not drawn, so there may be fewer of those
+      P().goMap(at); await sleep(60); await laid(); for (let i = 0; i < 40 && loops($('map')).length <= 60; i++) await sleep(50); const l = loops($('map')); ok(l.length > 60, 'there is much that moves: ' + l.length); bad.push(...inStep(l, h)); const s = sign(l); const now = s.split(','), then = (first[at] ??= s).split(','), twinkles = x => x.startsWith('spark'), [few, many] = [now, then].sort((a, b) => a.length - b.length); let k = 0; for (const x of many) if (x === few[k]) k++; eq(k, few.length, 'the same rhythms every time the map is drawn'); eq(now.filter(x => !twinkles(x)).join(), then.filter(x => !twinkles(x)).join(), 'the same things move');   // stars of a place out of sight are not drawn, so there may be fewer of those
       for (const p of l) { if (p.a.effect.getTiming().direction.includes('alternate') || !p.e.checkVisibility({ contentVisibilityAuto: true })) continue; const T = p.T, look = f => { p.a.currentTime = p.a.effect.getTiming().delay + T * (60 + f); const c = css(p.e), m = new W.DOMMatrix(c.transform); return [+c.opacity, m.a, m.b, m.c, m.d, m.e, m.f, rect(p.e)]; }, A = look(0), B = look(.99999), hidden = r => r[0] < .01 || r[7].right <= 1 || r[7].left >= w - 1; if (/^(lamp|lamp0)$/.test(p.name) || (hidden(A) && hidden(B))) continue; ok(Math.abs(A[0] - B[0]) < .15 && [1, 2, 3, 4].every(i => Math.abs(A[i] - B[i]) < .06) && Math.abs(A[5] - B[5]) < 1.5 && Math.abs(A[6] - B[6]) < 1.5, p.name + ' jumps where it begins again: ' + A.slice(0, 7) + ' and ' + B.slice(0, 7)); }
     } }
     for (const id of [23, 24, 34]) { P().begin(id, 7); await landed(); bad.push(...inStep([...loops($('sky')), ...loops(q('#board')).filter(p => p.e.closest('.pit'))], 1e4)); }
     P().goMap(1); for (const id of [1, 21]) { P().askLevel(id); await sleep(20); bad.push(...inStep(loops($('cScene')).filter(p => p.name !== 'bossbob'), 1e4)); $('card').close(); }
     eq([...new Set(bad)].join('; '), '', 'in step');
     // the two gulls: over four minutes no two flaps of one after another fall together with flaps of the other
-    P().goMap(1); await sleep(40); const flaps = qa('.life.fly').map(b => { const a = b.querySelector('.wing').getAnimations()[0], o = a.effect.getTiming(), t = []; const low = a.effect.getKeyframes().filter(k => /scale\(1\.2, -/.test(k.transform)).map(k => k.computedOffset), mid = low.filter((v, i) => i % 2 === 0).map((v, i) => (v + low[i * 2 + 1]) / 2); for (let n = 0; n * o.duration < 24e4; n++) for (const m of mid) { const at = (n + m) * o.duration + o.delay; if (at > 0) t.push(at); } return t.sort((x, y) => x - y); });
+    P().goMap(1); await sleep(40); await laid(); const flaps = qa('.life.fly').map(b => { const a = b.querySelector('.wing').getAnimations()[0], o = a.effect.getTiming(), t = []; const low = a.effect.getKeyframes().filter(k => /scale\(1\.2, -/.test(k.transform)).map(k => k.computedOffset), mid = low.filter((v, i) => i % 2 === 0).map((v, i) => (v + low[i * 2 + 1]) / 2); for (let n = 0; n * o.duration < 24e4; n++) for (const m of mid) { const at = (n + m) * o.duration + o.delay; if (at > 0) t.push(at); } return t.sort((x, y) => x - y); });
     ok(flaps.every(f => f.length > 60), 'they flap'); let run = 0, most = 0; for (const x of flaps[0]) { run = flaps[1].some(y => Math.abs(x - y) < 150) ? run + 1 : 0; most = Math.max(most, run); } ok(most < 2, 'the gulls flap in step, ' + most + ' times one after another');
   });
   await t('both wings of a gull beat together, with the clock running by itself', async () => {
@@ -829,7 +838,7 @@ async function tests() {
       await click(q(`.lvl[data-id="${id}"]`)); ok(['Play'].includes($('cYes').textContent) && !/part way|unfinished/.test($('cNote').textContent), `level ${id} card: ${$('cYes').textContent}, ${$('cNote').textContent}`); $('card').close();
     }
   });
-  await t('leaving in the middle of a cascade is safe', async () => { await open(412, 883, null, false); P().begin(2, 6); await sleep(50); const m = best(); P().tryMove(m.a, m.b); await sleep(120); await click($('backBtn')); eq(P().screen, 'map', 'map'); await sleep(900); eq(P().screen, 'map', 'still the map'); P().fast = true; P().enter(); same('back again'); });
+  await t('leaving in the middle of a cascade is safe', async () => { await open(412, 883, null, false); P().begin(2, 6); await sleep(50); await laid(); const m = best(); P().tryMove(m.a, m.b); await sleep(120); await click($('backBtn')); eq(P().screen, 'map', 'map'); await sleep(900); eq(P().screen, 'map', 'still the map'); P().fast = true; P().enter(); same('back again'); });
   await t('sound: the speaker, the switch and M are one setting; muted shows a bold X and plays nothing', async () => {
     await open(412, 883); await click($('soundBtn')); ok($('soundBtn').querySelector('.mx') && +$('soundBtn').querySelector('.mx').getAttribute('stroke-width') > 2.5, 'bold X'); eq($('optSound').getAttribute('aria-checked'), 'false', 'switch'); const n = P().heard.length; P().begin(1, 2); const m = best(); await P().tryMove(m.a, m.b); eq(P().heard.length, n, 'silent'); key('m'); ok(P().S.sound && !$('soundBtn').querySelector('.mx'), 'on again');
     const a = rect($('soundBtn').querySelector('path')); ok(a.width > 0, 'speaker drawn');
@@ -850,7 +859,7 @@ async function tests() {
   await t('the menu is laid out in parts: headings, number tiles in even rows, switches at the right, type big enough to read, nothing loose or empty', async () => {
     const mid = st({ best: won(8), tries: 23, wins: 11 });
     for (const [w, h] of [[375, 812], [280, 653], [768, 1024], [1280, 800]]) for (const inside of [false, true]) {
-      const at = `${w} x ${h}, ${inside ? 'in a level' : 'map'}: `; await open(w, h, mid); if (inside) { P().begin(9, 7); await sleep(20); }
+      const at = `${w} x ${h}, ${inside ? 'in a level' : 'map'}: `; await open(w, h, mid); if (inside) { P().begin(9, 7); await sleep(20); await laid(); }
       for (const x of ['play', 'stats', 'rules']) {
         await click($('menuBtn')); await click($('mt-' + x)); const tb = $('tab-' + x), m = at + x + ', ', cards = [...tb.querySelectorAll('.kcard')].filter(e => rect(e).height);
         ok(cards.length >= 2, m + 'parts'); for (const c of cards) { const hd = c.querySelector('h3'); ok(hd && c.firstElementChild === hd && /Bungee/.test(css(hd).fontFamily), m + 'every part starts with a heading'); }
@@ -949,7 +958,7 @@ async function tests() {
   const painted = (x0, y0, x1, y1, from = 40) => { const c = q('canvas.paint'), C = rect(c), P = rect($('bossPic')), z = c.width / C.width, w = P.width * z, h = P.height * z, a = Math.round((P.left - C.left) * z + x0 * w), b = Math.round((P.top - C.top) * z + y0 * h), d = c.getContext('2d').getImageData(a, b, Math.max(1, Math.round((x1 - x0) * w)), Math.max(1, Math.round((y1 - y0) * h))).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > from; return n / (d.length / 4); };
   await t('one stage for the guardian, the tug of war and the castle: the same places on every kind of screen', async () => {
     for (const [w, h] of [[280, 653], [320, 568], [412, 883], [768, 1024], [844, 390], [640, 360], [568, 320]]) {
-      const at = {}; for (const id of [102, 202, 10]) { await open(w, h, flats([...upto9, 202, 10])); P().begin(id, 3); await sleep(60); at[id] = onStage(w + ', ' + id + ': '); eq($('tSub').hidden || !$('tSub').textContent, true, 'the name alone'); }
+      const at = {}; for (const id of [102, 202, 10]) { await open(w, h, flats([...upto9, 202, 10])); P().begin(id, 3); await sleep(60); await laid(); at[id] = onStage(w + ', ' + id + ': '); eq($('tSub').hidden || !$('tSub').textContent, true, 'the name alone'); }
       ['stage', 'picture', 'board', 'words', 'Nook'].forEach((n, i) => { if (n !== 'picture') { eq(at[202][i], at[10][i], `${w}: ${n} of the tug and the castle`); eq(at[202][i], at[102][i], `${w}: ${n} of the tug and the guardian`); } });
       for (const up of [[0, 0, 0], [2, 3, 1], [4, 4, 4]]) {
         P().S.game.build.up = [...up]; P().enter(); await sleep(60); onStage(w + ', castle ' + up + ': '); const c = rect(q('canvas.paint')), s = rect($('boss')), chip = rect(qa('.bchip')[1]); ok(c.left <= 0 && c.right >= W.innerWidth && c.top <= 0 && Math.abs(c.bottom - rect($('bossPic')).bottom) < 2, w + ': the picture reaches the edges of the screen and ends with the stage'); ok(c.height >= s.height - 2, w + ': and has all its room'); ok(painted(.1, 0, .9, .02) < .02, w + ': the castle does not reach the top');
@@ -1007,7 +1016,7 @@ async function tests() {
   }, 60);
   await t('beside the board: pieces that count fly over, those that do not stay; powers and a reload keep everything', async () => {
     await open(412, 883, flats([...upto9, 202]), false); if (!W.matchMedia('(prefers-reduced-motion: reduce)').matches) for (const [id, fits, n] of [[202, (s, c, all) => all.length === 1 && all[0].pull === 1, 3], [10, (s, c, all) => all.length === 1 && all[0].lay.length === 1 && all[0].gone.length === 3, 3], [10, (s, c, all) => all.length === 1 && !all[0].lay.length, 0]]) {
-      const m = seek(id, {}, fits); await sleep(900); let most = 0, call = 0, on = true; const watch = (async () => { while (on) { most = Math.max(most, qa('.over-there').length); call = Math.max(call, P().side?.state?.call || 0); await sleep(12); } })(); await P().tryMove(m.a, m.b); on = false; await watch; eq(most, n, id + ': pieces that fly over'); eq(call > 0, !n, id + ': what builds nothing makes the towers show what they want'); await sleep(500); eq(qa('.over-there').length, 0, 'all landed'); 
+      const m = seek(id, {}, fits); await sleep(900); let most = 0, call = 0, on = true; const watch = (async () => { while (on) { most = Math.max(most, qa('.over-there').length); call = Math.max(call, P().side?.state?.call || 0); await sleep(12); } })(); await P().tryMove(m.a, m.b); on = false; await watch; eq(most, n, id + ': pieces that fly over'); eq(call > 0, !n, id + ': what builds nothing makes the towers show what they want'); await sleep(500); await comes(() => !q('.over-there')); eq(qa('.over-there').length, 0, 'all landed'); 
     }
     for (const [id, x] of [[202, { at: 7, wait: 1 }], [10, { up: [2, 0, 0], wait: 3 }]]) {
       await open(412, 883, flats([...upto9, 202])); P().fast = true; P().begin(id, 6); const g = game(); Object.assign(g.tug || g.build, structuredClone(x)); g.moves = 9; g.charge.gold = 50; g.charge.swim = 70; P().sync(); P().hud(true); await P().power('swim'); eq(g.moves, 9, 'a power takes no move'); eq((g.tug || g.build).wait, x.wait || 3, 'and no time'); await P().power('gold'); eq(g.moves, 9, 'nor does the other'); same('board'); ok(!g.tug || g.tug.at >= 10, 'Rip current pulls');
@@ -1022,7 +1031,7 @@ async function tests() {
     const lv = root0.byId(id), R = root0.Engine.Side[lv.side.rule], T = root0.Stages[lv.side.scene], has = s => R.have(s, lv.side), need = R.need(lv.side), near = R.near ? R.near(lv.side) : { at: need - 1 }, some = R.some ? R.some(lv.side) : { at: Math.floor(need / 2) }, shows = () => { const a = P().side.state, b = game().side; for (const k of R.shown || ['at']) eq(JSON.stringify(a[k]), JSON.stringify(b[k]), 'the picture shows ' + k); };
     for (const fast of [true, false]) {
       await open(412, 883, flats(before, { through: true }), fast); let m = find({}, (s, all) => all1(s, all) && all[0].side.length && has(all[0].stands) > 0); ok(m, 'a move that helps'); eq($('goals').textContent, '', 'no number in the panel'); ok(P().side.state, 'the stage is painted'); shows(); if (!fast) await sleep(500); for (let i = 0; i < 40 && painted(0, .3, 1, 1) <= (id === 208 ? .06 : .15); i++) await sleep(25); ok(painted(0, .3, 1, 1) > (id === 208 ? .06 : .15), 'there is something to see');
-      const was = has(game().side), far = []; let on = true, most = 0; const watch = (async () => { while (on) { most = Math.max(most, qa('.over-there').length); await sleep(12); } })(); await P().tryMove(m.a, m.b); if (!fast) await sleep(1600); on = false; await watch; ok(has(game().side) > was, 'it goes on'); shows(); if (!fast && !R.quiet) ok(most > 0, 'the pieces fly over'); eq(qa('.over-there').length, 0, 'all landed'); ok($('hp').getAttribute('aria-label').length > 8, 'told in words'); same('board');
+      const was = has(game().side), far = []; let on = true, most = 0; const watch = (async () => { while (on) { most = Math.max(most, qa('.over-there').length); await sleep(12); } })(); await P().tryMove(m.a, m.b); if (!fast) await sleep(1600); on = false; await watch; ok(has(game().side) > was, 'it goes on'); shows(); if (!fast && !R.quiet) ok(most > 0, 'the pieces fly over'); await comes(() => !q('.over-there')); eq(qa('.over-there').length, 0, 'all landed'); ok($('hp').getAttribute('aria-label').length > 8, 'told in words'); same('board');
       m = find(some, (s, all) => all1(s, all) && !all[0].side.length); if (m && T.none) { await P().tryMove(m.a, m.b); ok($('say').textContent.length > 12 && !/undefined|NaN/.test($('say').textContent), 'said: ' + $('say').textContent); ok(P().heard.includes('idle'), 'its own sound'); shows(); }
     }
     // a reload in the middle, a damaged save, the powers, the Menu
@@ -1040,7 +1049,7 @@ async function tests() {
     await open(w, h, st({ openTo: 0, minis: 1, through: true, best: Object.fromEntries(root0.LEVELS.map(l => [l.id, { score: 9, stars: 3 }])) }));
     const ids = root0.LEVELS.filter(l => l.tug || l.build || l.side).map(l => l.id); eq(ids.length, 16, 'levels beside the board');
     for (const id of ids) {
-      P().begin(id, 5); await sleep(40); const c = q('canvas.paint'), u = q('canvas.under'), n = u.width, W1 = c.width, m = w + ' x ' + h + ', ' + P().byId(id).name, A = rect(c), B = rect(u), row = (e, y) => { const d = e.getContext('2d').getImageData(0, y, e.width, 1).data; return x => [0, 1, 2].map(k => d[x * 4 + k] * d[x * 4 + 3] / 255).concat(d[x * 4 + 3]); }, a = row(c, c.height - 1), b = row(u, 0), far = (p, o) => Math.max(...p.map((v, k) => Math.abs(v - o[k])));
+      P().begin(id, 5); await sleep(40); await laid(); const c = q('canvas.paint'), u = q('canvas.under'), n = u.width, W1 = c.width, m = w + ' x ' + h + ', ' + P().byId(id).name, A = rect(c), B = rect(u), row = (e, y) => { const d = e.getContext('2d').getImageData(0, y, e.width, 1).data; return x => [0, 1, 2].map(k => d[x * 4 + k] * d[x * 4 + 3] / 255).concat(d[x * 4 + 3]); }, a = row(c, c.height - 1), b = row(u, 0), far = (p, o) => Math.max(...p.map((v, k) => Math.abs(v - o[k])));
       ok(A.left <= 0 && A.right >= w && B.left <= 0 && B.right >= w && B.top <= A.bottom && B.bottom >= h - 1, m + ': both reach from edge to edge, and down to the end'); let step = [0], jumps = 0, was = -9;
       for (let x = 0; x < n; x++) { const v = b(x), d = Math.min(...[-2, -1, 0, 1, 2].map(o => far(v, a(Math.max(0, Math.min(W1 - 1, Math.round((x + o + .5) * W1 / n - .5))))))); if (d > step[0] && !(id === 10 && [-2, -1, 0, 1, 2].some(o => far(b(Math.max(1, Math.min(n - 1, x + o))), b(Math.max(0, Math.min(n - 2, x + o - 1)))) > 14))) step = [d, x]; if (x && far(v, b(x - 1)) > 14) { if (x - was > 4) jumps++; was = x; } }
       ok(step[0] <= 12, m + ': a step of ' + step[0].toFixed(0) + ' at ' + step[1]); ok(jumps <= (id === 10 ? 1 : 0), m + ': ' + jumps + ' things in the last row become stripes');   // the castle's beach goes into the sea there, once
@@ -1072,7 +1081,7 @@ async function tests() {
       const at = `bars ${L}/${R}, `, box = es => { const r = es.map(e => e.getBoundingClientRect()).filter(r => r.width); return [Math.min(...r.map(r => r.left)), w - Math.max(...r.map(r => r.right))]; };
       const clear = (m, ...es) => { const [l, r] = box(es); if (l < L - .5 || r < R - .5) bad.add(`${at}${m} is under the camera (${l.toFixed(1)} left, ${r.toFixed(1)} right)`); return [l, r]; };
       const mid = (m, ...es) => { const [l, r] = clear(m, ...es); if (!(Math.abs(l - r) <= 1)) bad.add(`${at}${m} is off the middle (${l.toFixed(1)} left, ${r.toFixed(1)} right)`); };
-      P().goMap(20); await sleep(40); mid('map header', $('menuBtn'), $('soundBtn')); const lines = qa('.zone h2,.zone > p').map(e => { const r = W.document.createRange(); r.selectNodeContents(e); return r; }); clear('map', ...qa('.lvl'), ...lines);
+      P().goMap(20); await sleep(40); await laid(); mid('map header', $('menuBtn'), $('soundBtn')); const lines = qa('.zone h2,.zone > p').map(e => { const r = W.document.createRange(); r.selectNodeContents(e); return r; }); clear('map', ...qa('.lvl'), ...lines);
       for (const lv of P().LEVELS) {
         P().askLevel(lv.id); mid(lv.name + ' card', q('#card .card')); $('card').close();
         P().begin(lv.id, 3); await sleep(20); mid(lv.name, $('hud'), $('board')); clear(lv.name + ' parts', $('menuBtn'), $('soundBtn'), $('say'), $('nook'), $('p-swim'), $('p-gold'));
@@ -1096,9 +1105,9 @@ async function tests() {
       let n = 0; await openText(k, w, h, st({ openTo: 0, minis: 1, through: true, best: Object.fromEntries(root0.LEVELS.map(l => [l.id, { score: 9, stars: 3 }])) }));
       // fonts may be rounded to whole pixels of this page, a phone has two or three times as many
       const near = (m, el, to, most = 1.45) => { if (!el || ![...el.childNodes].some(c => c.nodeType === 3 && c.data.trim()) || !rect(el).height || !one(el)) return; n++; const o = middle(el) - (typeof to === 'number' ? to : half(rect(to || el))); if (!(Math.abs(o) <= most)) bad.add(`${k * 100}% ${m} "${el.textContent.trim()}" ${o.toFixed(1)}`); };
-      P().goMap(3); await sleep(40); qa('.lvl .stone').forEach(e => [...e.childNodes].some(c => c.nodeType === 3 && c.data.trim()) && near('stone', e)); qa('.zone h2').forEach(e => near('place', e)); qa('.zone .zst').forEach(e => near('stars', e)); ok(n > 18, "stones measured: " + n);
+      P().goMap(3); await sleep(40); await laid(); qa('.lvl .stone').forEach(e => [...e.childNodes].some(c => c.nodeType === 3 && c.data.trim()) && near('stone', e)); qa('.zone h2').forEach(e => near('place', e)); qa('.zone .zst').forEach(e => near('stars', e)); ok(n > 18, "stones measured: " + n);
       for (const id of [1, 5, 10, 20, 207, 208, 101]) {
-        const lv = P().byId(id); P().begin(id, 5); await sleep(40); const row = middle($('vMoves')); near(lv.name + ', score beside moves', $('vScore'), row);
+        const lv = P().byId(id); P().begin(id, 5); await sleep(40); await laid(); const row = middle($('vMoves')); near(lv.name + ', score beside moves', $('vScore'), row);
         if (!$('goals').classList.contains('many')) for (const g of qa('#goals .goal')) { if (g.querySelector('img')) ok(Math.abs(half(rect(g.querySelector('img'))) - row) < 1.6, `${k * 100}% ${lv.name}: the goal's picture is ${(half(rect(g.querySelector('img'))) - row).toFixed(1)} from the moves`); near(lv.name + ', goal', g.querySelector('span'), row); }
         for (const e of qa('.bchip')) { near(lv.name + ', sign', e.querySelector('small')); near(lv.name + ', number', e.querySelector('b')); const s = e.querySelector('small'), b = e.querySelector('b'); if (s.textContent && /\d/.test(b.textContent)) near(lv.name + ', number beside its words', b, middle(s)); }
         for (const e of qa('.pow')) near('power', e.querySelector('span'));
@@ -1122,7 +1131,7 @@ async function tests() {
     const inside = (e, m) => { const r = rect(e); ok(clear(r), `${m} is off the screen (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`); };
     const popup = m => { const c = q('#card .card'); inside(c, m); inside($('cYes'), m + ' button'); ok(c.scrollHeight <= c.clientHeight + 1, `${m} scrolls: ${c.scrollHeight} in ${c.clientHeight}`); soft(() => lone($('card'), m)); $('card').close(); };
     await openText(text, w, h, st({ best: { ...won(20), 104: { score: 1, stars: 1 } } }));
-    if (bars) { ['top', 'right', 'bottom', 'left'].forEach((s, i) => W.document.documentElement.style.setProperty('--safe-area-inset-' + s, bars[i] + 'px')); P().goMap(20); await sleep(40); }
+    if (bars) { ['top', 'right', 'bottom', 'left'].forEach((s, i) => W.document.documentElement.style.setProperty('--safe-area-inset-' + s, bars[i] + 'px')); P().goMap(20); await sleep(40); await laid(); }
     eq(Math.round(rect($('menuBtn')).top - Math.max(0, (rect(q('.top')).height - T - parseFloat(css(q('.top')).paddingBottom) - rect($('menuBtn')).height) / 2)), T, 'the header starts right under the gap');
     for (const id of [1, 9, 103, 20, 40, 108]) for (const other of [false, true]) {   // with a game under way, on this level or on another one
       const g = P().E.start(P().byId(other ? 12 : id), 5); g.used = 4; g.moves -= 4; P().S.game = g; P().askLevel(id); eq(/unfinished/.test($('cNote').textContent), other, 'says that it ends a game'); eq($('cYes').textContent === 'Carry on', !other, 'carries on'); popup('card ' + id + (other ? ' that ends another game' : ' part way')); } P().S.game = null;
@@ -1136,7 +1145,7 @@ async function tests() {
     const seen = new Set(), some = P().LEVELS.filter(l => n < 3 || bars && l.boss || !seen.has(kindOf(l)) && seen.add(kindOf(l)));
     for (const lv of some) {
       P().askLevel(lv.id); popup('card ' + lv.id);
-      P().begin(lv.id, 3); await sleep(20); const N = lv.name + ': ', side = css($('play')).display === 'grid', B = lv.boss ? rect($('boss')) : null, hud = rect($('hud')), b = rect($('board')), s = rect($('say')), k = rect($('nook')), top = rect(q('.top'));
+      P().begin(lv.id, 3); await sleep(20); await laid(); const N = lv.name + ': ', side = css($('play')).display === 'grid', B = lv.boss ? rect($('boss')) : null, hud = rect($('hud')), b = rect($('board')), s = rect($('say')), k = rect($('nook')), top = rect(q('.top'));
       const parts = { hud, board: b, words: s, Nook: k, ...(B && { boss: B }), 'bubble drift': rect($('p-swim')), 'rip current': rect($('p-gold')) }, E = Object.entries(parts);
       E.forEach(([a, r], i) => { ok(clear(r), `${N}${a} is off the screen (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`); E.slice(i + 1).forEach(([c, o]) => ok(r.right <= o.left + 1 || o.right <= r.left + 1 || r.bottom <= o.top + 1 || o.bottom <= r.top + 1, `${N}${a} and ${c} overlap (${[r.left, r.top, r.right, r.bottom, o.left, o.top, o.right, o.bottom].map(Math.round)})`)); });
       ok(rect($('soundBtn')).bottom <= b.top + 1 || rect($('soundBtn')).right <= b.left, N + 'board clear of the buttons'); ok(rect($('menuBtn')).bottom <= hud.top + 1, N + 'panel clear of the buttons');
@@ -1147,12 +1156,14 @@ async function tests() {
     }
     ok(W.document.documentElement.scrollWidth <= w && W.document.documentElement.scrollHeight <= h, 'the page does not scroll');
     for (const x of ['play', 'stats', 'rules']) { await click($('menuBtn')); await click($('mt-' + x)); const tb = $('tab-' + x); ok(tb.scrollWidth <= tb.clientWidth, `menu ${x} fits across: ${tb.scrollWidth} in ${tb.clientWidth}`); inside($('menuClose'), 'menu close'); ok(tb.clientHeight > 120, 'menu has room: ' + tb.clientHeight); soft(() => lone(tb, 'menu ' + x)); await click($('menuClose')); }
+    // the goals of the level in the menu: what is asked and what is left keep apart
+    for (const lv of some) { P().begin(lv.id, 3); await click($('menuBtn')); await click($('mt-play')); for (const e of qa('#nowGoals .goalrow')) { const s = e.querySelector('span'), b = e.querySelector('b'), r = W.document.createRange(); r.selectNodeContents(s); if (b) for (const x of r.getClientRects()) { const y = rect(b); ok(x.right <= y.left - 3 || x.bottom <= y.top + 1 || y.bottom <= x.top + 1, `${lv.name}, menu: "${s.textContent}" runs into "${b.textContent}"`); } ok(e.scrollWidth <= e.clientWidth + 1, `${lv.name}, menu: "${e.textContent}" fits`); } await click($('menuClose')); }
     P().lost(P().LEVELS[8], [{ t: 'sand', n: 5, left: 5 }, { t: 'k', k: 5, n: 2, left: 2 }]); popup('out of moves'); for (const id of [202, 10]) { P().lost(P().byId(id), P().E.goals(P().byId(id)).map(g => ({ ...g, left: g.n }))); popup('out of moves, ' + id); }
     // every boss goes by its name: nothing in its cards or its fight says "boss"
     const named = (root, m) => { const s = [root, ...root.querySelectorAll('*')].map(e => [...e.childNodes].filter(c => c.nodeType === 3).map(c => c.data).join('') + ' ' + (e.getAttribute('aria-label') || '')).join(' '); ok(!/boss/i.test(s), m + ' says "boss"'); ok(!/undefined|^\s*,|, ,/.test(s), m + ' has a gap in its words'); };
     for (const lv of P().LEVELS.filter(l => l.boss)) {
       P().askLevel(lv.id); named($('card'), lv.name + ' card'); popup(lv.name + ' card'); P().lost(lv, P().E.goals(lv).map(g => ({ ...g, left: 680 }))); named($('card'), lv.name + ' out of moves'); popup(lv.name + ' out of moves');
-      P().begin(lv.id, 3); await sleep(20); named(q('.top'), lv.name + ' header'); named($('play'), lv.name + ' fight'); ok($('tSub').hidden, lv.name + ': the name stands alone'); ok($('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, lv.name + ': name fits'); soft(() => lone($('play'), lv.name));
+      P().begin(lv.id, 3); await sleep(20); await laid(); named(q('.top'), lv.name + ' header'); named($('play'), lv.name + ' fight'); ok($('tSub').hidden, lv.name + ': the name stands alone'); ok($('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, lv.name + ': name fits'); soft(() => lone($('play'), lv.name));
       const name = rect($('tTitle')), back = rect($('menuBtn')); ok(Math.abs(name.top + name.bottom - back.top - back.bottom) < 5, `${lv.name}: name level with the buttons (${((name.top + name.bottom - back.top - back.bottom) / 2).toFixed(1)})`);
     }
     for (const id of [5, 10, 15, 20, 25, 104]) { P().goMap(id); P().celebrate(P().byId(id), 88888, 2, null); if ([5, 10, 15, 20, 25].includes(id)) eq($('celNext').textContent, 'Next', 'button before the fight'); for (const e of ['celStars', 'celTitle', 'celPlace', 'celScore', 'celSub', 'celMap', 'celNext']) inside($(e), 'done, ' + e); ok($('celTitle').scrollWidth <= $('celTitle').clientWidth + 1, 'done, title fits'); soft(() => lone($('cel'), 'done')); const nx = $('celNext'), ln = W.document.createRange(); ln.selectNodeContents(nx); ok((w < 320 || ln.getClientRects().length === 1) && nx.scrollWidth <= nx.clientWidth + 1, `button "${nx.textContent}" fits on one line`); ok(!/boss/i.test($('cel').textContent), 'done says "boss"'); }

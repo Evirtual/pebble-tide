@@ -439,8 +439,8 @@ function enter() {
   $('blow').textContent = ''; setStage(lv);
   told = { ...S.game.charge };
   cur = S.game.c.findIndex(c => c.p);
-  build(); sync(); hud(true); fit(); setMood(baseMood());   // the panel first: three goals make it taller, and the board gets the room that is left
-  say(tip(), true); arrive(); restNudge(); warm();
+  build(); sync(); hud(true); say(tip(), true); fit(); setMood(baseMood());   // the panel and the words first: three goals or a second line make them taller, and the board gets the room that is left
+  arrive(); restNudge(); warm();
 }
 // One stage for all that is played against someone: the same places for the picture, the two signs and the bar, whoever is on it
 function setStage(lv) {
