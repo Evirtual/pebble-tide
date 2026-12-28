@@ -1,6 +1,6 @@
 // The painted stages of space. They go by the same rules as those of the sea (js/side.js), each in its own way
 (function ({ Scenes }) {
-const { cl, sm, mix, out, rnd, burst, fall, rr, shade, ball, put, dot, drops, spring, near, bez } = Scenes.kit, INK = '#1b1838', METAL = ['#f4f6ff', '#b4bde0', '#6f78ab'], GOLD = '#ffe27a';
+const { cl, sm, mix, out, rnd, burst, fall, rr, shade, ball, put, dot, drops, spring, near, bez, sign } = Scenes.kit, INK = '#1b1838', METAL = ['#f4f6ff', '#b4bde0', '#6f78ab'], GOLD = '#ffe27a';
 const image = (c, im, x, y, r, a = 1) => { if (im?.complete && im.naturalWidth) { c.globalAlpha = a; c.drawImage(im, x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; } };
 const halo = (c, x, y, r, col, a = 1) => { const g = c.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
 // what falls and flies has almost no weight here
@@ -42,10 +42,10 @@ Scenes.add('buggy', {
   set(s, d) { s.seq = [...d.seq]; s.way = way(s.seq); s.at = d.at; s.pop = s.seq.map((_, i) => +(i < d.at)); s.done = d.at >= s.seq.length; s.x = s.at ? s.way[s.at - 1].x + s.way[s.at - 1].w - 15 : X0 - 22; s.on = +s.done; s.drops = []; },
   spot: (s, i = s.at) => { const q = s.way[Math.min(i, s.way.length - 1)]; return [q.x + q.w / 2, q.y - 6]; },
   act: { step(s) { if (s.at < s.way.length) s.pop[s.at++] = .001; s.done = s.at >= s.way.length; return 420; }, call(s) { s.call = 1; return 600; } },
-  won(s) { s.done = true; },
-  icon(c, done) { if (done) { station(c, 46, 88, 1, 1, .4, 1.34); return; } put(c, 'M4 92Q24 76 50 78T96 88V96H4Z', shade(c, 0, 76, 0, 96, ...MOON), INK, 2.8); c.save(); c.translate(48, 78); c.scale(2.05, 2.05); buggy(c, 0, 1, -.04, .4, false, 0); c.restore(); },
+  won(s) { s.done = true; }, fin: s => !s.roll && s.on > .97, skip(s) { if (s.done) { const e = s.way.at(-1); s.x = e.x + e.w + 12; s.on = 1; } },
+  icon(c, done) { if (done) { station(c, 48.5, 80, 1, 1, .4, 1.26); return; } put(c, 'M4 92Q24 76 50 78T96 88V96H4Z', shade(c, 0, 76, 0, 96, ...MOON), INK, 2.8); c.save(); c.translate(48, 78); c.scale(2.05, 2.05); buggy(c, 0, 1, -.04, .4, false, 0); c.restore(); },
   step(s, dt) {
-    s.t += dt; float(s, dt, 150); let busy = false; s.call = Math.max(0, s.call - dt / .7);
+    s.t += dt; float(s, dt, 150); let busy = false; s.call = Math.max(0, s.call - dt / 1.3);
     s.pop = s.pop.map((v, i) => { if (v <= 0 || v >= 1) return v; const w = Math.min(1, v + dt / .4); busy = true; if (w >= 1) { const q = s.way[i]; burst(s, q.x + q.w, q.to + 8, 5, 30, '#e6e2f4', 0); } return w; });
     const free = s.pop.findIndex(v => v < 1), n = free < 0 ? s.at : free, to = s.done && free < 0 ? s.way.at(-1).x + s.way.at(-1).w + 12 : n ? s.way[n - 1].x + s.way[n - 1].w - 15 : X0 - 22; s.roll = to - s.x > .5; if (s.roll) { s.x += Math.min(to - s.x, dt * mix(24, 70, cl((to - s.x) / 26))); busy = true; if (Math.random() < dt * 9) s.drops.push({ x: s.x - 17, y: height(s, s.x - 14) - 2, vx: -18, vy: -8, r: 1.1 + Math.random() * 1.2, c: '#cfcbe4', l: .5 }); }
     if (s.done && !s.roll) { s.on = near(s.on, 1, dt, 2.6); busy = true; } return busy || s.drops.length || s.call;
@@ -61,7 +61,7 @@ Scenes.add('buggy', {
     c.setLineDash([3, 3]); s.way.forEach((q, i) => { if (i < s.at) return; const next = i === s.at, p = new Path2D(`M${q.x + 1} ${q.y - 2.5}L${q.x + q.w - 1} ${q.to - 2.5}V${q.to + 3.5}L${q.x + 1} ${q.y + 3.5}Z`); put(c, p, next ? 'rgba(255,226,122,.4)' : 'rgba(24,20,56,.3)', next ? GOLD : 'rgba(255,255,255,.75)', next ? 2.2 : 1.3); }); c.setLineDash([]);
     s.way.forEach((q, i) => { if (s.pop[i] > 0) track(c, q, s.pop[i] >= 1 ? 1 : out(s.pop[i])); });
     const a = Math.atan2(height(s, s.x + 11) - height(s, s.x - 11), 22), fade = s.done ? 1 - sm(ex + 2, ex + 11, s.x) : 1; if (fade > 0) { c.globalAlpha = fade; buggy(c, s.x, (height(s, s.x + 11) + height(s, s.x - 11)) / 2 - 3, a, t, s.roll, 1); c.globalAlpha = 1; }
-    if (s.at < n) { const q = s.way[s.at], lie = q.d === 'h', w = lie ? 42 : 17, h = lie ? 17 : 42, k = 1 + .05 * Math.sin(t * 3) + .2 * Math.sin(s.call * Math.PI * 3) * s.call, x = Math.max(q.x + q.w / 2 + 5, X0 + 16), y = Math.max(top + 5 + h / 2, q.to - (lie ? 36 : 24) - h / 2); c.save(); c.translate(x, y); c.scale(k, k); halo(c, 0, 0, 36, '255,226,122', .5); rr(c, -w / 2, -h / 2, w, h, 8.5); c.fillStyle = 'rgba(24,20,60,.9)'; c.fill(); c.lineWidth = 2.2; c.strokeStyle = GOLD; c.stroke(); for (const d of [-12, 0, 12]) dot(c, lie ? d : 0, lie ? 0 : d, 4.4, ball(c, lie ? d : 0, lie ? 0 : d, 4.6, '#ffffff', '#ffeaa0', '#ffc94a')); c.restore(); }
+    if (s.at < n) { const q = s.way[s.at], lie = q.d === 'h', w = lie ? 42 : 17, h = lie ? 17 : 42, [k, turn, dim] = sign(s, t), x = Math.max(q.x + q.w / 2 + 5, X0 + 16), y = Math.max(top + 5 + h / 2, q.to - (lie ? 36 : 24) - h / 2); c.save(); c.translate(x, y); c.scale(k, k); c.rotate(turn); halo(c, 0, 0, 36, '255,226,122', dim ? .15 : .5); rr(c, -w / 2, -h / 2, w, h, 8.5); c.fillStyle = 'rgba(24,20,60,.9)'; c.fill(); c.lineWidth = 2.2; c.strokeStyle = dim ? '#b9c0dc' : GOLD; c.stroke(); for (const d of [-12, 0, 12]) dot(c, lie ? d : 0, lie ? 0 : d, 4.4, ball(c, lie ? d : 0, lie ? 0 : d, 4.6, ...(dim ? ['#eef1fb', '#b9c0dc', '#8489b0'] : ['#ffffff', '#ffeaa0', '#ffc94a']))); c.restore(); }
     drops(s);
   },
 });
@@ -91,8 +91,9 @@ Scenes.add('scope', {
   set(s, d) { s.at = d.at; s.has = [...d.has]; s.land = s.land.map((_, k) => +s.has.includes(k)); s.eat = null; s.clear = d.at / s.n; s.drops = []; },
   spot: (s, i, ev) => [sx(ev?.k ?? 2), SY],
   act: { lay(s, e) { s.land[e.k] = .001; if (e.pearl) { s.eat = { t: 0, n: s.at }; s.at++; s.has = []; } else s.has.push(e.k); return 420; }, call(s) { s.call = 1; return 600; } },
+  fin: s => !s.eat && s.party > 1.6,
   won(s) { s.party = .001; for (let i = 0; i < 12; i++) s.drops.push({ x: VX + Math.cos(i / 12 * 6.3) * R, y: VY + Math.sin(i / 12 * 6.3) * R, vx: Math.cos(i / 12 * 6.3) * 40, vy: Math.sin(i / 12 * 6.3) * 40, r: 2, c: GOLD, l: 1 }); },
-  icon(c, done) { if (done) { view(c, 50, 50, 42, 1, 1); dot(c, 50, 50, 42, null, INK, 9); dot(c, 50, 50, 42, null, '#f4b14a', 4.5); return; } c.save(); c.translate(50, 53); c.scale(.72, .84); c.translate(-PX - 3, -PY - 5); scope(c, 0); c.restore(); },
+  icon(c, done) { if (done) { view(c, 50, 50, 42, 1, 1); dot(c, 50, 50, 42, null, INK, 9); dot(c, 50, 50, 42, null, '#f4b14a', 4.5); return; } c.save(); c.translate(50, 53); c.scale(.67, .8); c.translate(-PX - 3, -PY - 5); scope(c, 0); c.restore(); },
   step(s, dt) {
     s.t += dt; float(s, dt, 170); let busy = false; s.call = Math.max(0, s.call - dt / .7); s.land = s.land.map((v, k) => { if (v <= 0 || v >= 1) return v; busy = true; return Math.min(1, v + dt / .38); });
     const e = s.eat; if (e) { const was = e.t; e.t += dt; busy = true; const past = v => was < v && e.t >= v; if (past(.62)) burst(s, sx(2), SY - 24, 12, 60, '#c8f6ff', 0); if (past(EAT - .3)) { const [x, y] = lensAt(e.n); burst(s, x, y, 8, 46, '#ffffff', 0); } if (was < .55 && e.t >= .55) s.land = s.land.map((_, k) => +s.has.includes(k)); if (e.t > EAT) s.eat = null; }
@@ -144,7 +145,8 @@ Scenes.add('runway', {
     light(s, e) { const x = at(s, e.lamp); s.drops.push(...Array.from({ length: 12 }, (_, i) => ({ x, y: DECK - 22, vx: Math.cos(i / 12 * 6.3) * 44, vy: Math.sin(i / 12 * 6.3) * 44, r: 1.5 + i % 3 * .5, c: i % 2 ? '#c8fff2' : '#5ff0d0', l: .8 }))); if (!s.lit[e.lamp]) { s.lit[e.lamp] = 1; s.at++; } for (const w of e.want) if (!s.want.some(q => q[0] === w[0])) s.grow[w[0]] = 0; s.want = structuredClone(e.want).filter(w => !s.lit[w[0]]); s.done = s.at >= s.n; if (s.done) s.rush = Math.max(1.2, (6.2832 - (s.a % 6.2832)) / .8); return 420; },
     call(s) { s.call = 1; return 600; },
   },
-  icon(c, done) { if (done) { c.save(); c.translate(50, 56); ship(c, 0, 0, -.08, 1.27, 0, 1, 0); c.restore(); return; } c.save(); c.translate(50, 92); c.scale(2.6, 2.6); c.translate(-50, -DECK); light(c, { n: 1, want: [], glow: [.51], dark: 1, grow: [0], pics: [] }, 0, 0, 50); c.restore(); },
+  icon(c, done) { if (done) { c.save(); c.translate(50, 56); ship(c, 0, 0, -.08, 1.24, 0, 1, 0); c.restore(); return; } c.save(); c.translate(50, 92); c.scale(2.6, 2.6); c.translate(-50, -DECK); light(c, { n: 1, want: [], glow: [.51], dark: 1, grow: [0], pics: [] }, 0, 0, 50); c.restore(); },
+  fin: s => s.land >= 1,
   won(s) { for (let i = 0; i < s.n; i++) burst(s, at(s, i), DECK - 26, 4, 60, i % 2 ? '#c8fff2' : '#5ff0d0', 0); },
   step(s, dt) {
     s.t += dt; float(s, dt, 190); s.call = Math.max(0, s.call - dt / .7); s.low = near(s.low, s.at / s.n, dt, 1.8); let on = false; s.glow = s.glow.map((v, i) => { const w = near(v, s.lit[i] || 0, dt, 4.5); on ||= w !== v; return w; }); s.grow = s.grow.map(v => { if (v < .98) on = true; return near(v, 1, dt, 6); });
@@ -197,7 +199,7 @@ Scenes.add('warm', {
   spot: (s, i, ev) => { const k = Math.max(0, Math.min(N - 1, Math.floor(ev?.bad ? s.heat - .01 : s.at / s.n * N))); return [px(k), BASE - SIZE[k] * (ev?.bad ? 1.5 : .66)]; },
   act: { go(s, e) { const was = s.at; s.at = e.at; s.done = e.at >= s.n; if (e.bad) { s.cold = 1; const a = Math.floor(e.at / s.n * N), b = Math.min(N - 1, Math.floor(Math.max(0, was - .1) / s.n * N)); for (let i = Math.min(a, b); i <= b; i++) { s.chill[i] = 1; burst(s, px(i), BASE - SIZE[i] * 1.5, 7, 46, '#c8fff0', 0); } } else { const i = Math.min(N - 1, Math.floor(was / s.n * N)); burst(s, px(i), BASE - SIZE[i] * .5, 9, 56, '#ffc56e', 0); } return 420; }, call(s) { s.call = 1; return 600; } },
   won(s) { for (let i = 0; i < N; i++) burst(s, px(i), BASE - SIZE[i], 6, 64, i % 2 ? '#ffe27a' : '#ff9f5a', 0); },
-  icon(c, done) { if (done === 'foe') { gem(c, 50, 86, 4.6, 0); return; } c.save(); c.translate(50, 86); c.scale(1.26, 1.44); c.translate(-50, -BASE); dome(c, 50, 34, done ? 1 : 0, .4, 0, 0, 1); c.restore(); },
+  icon(c, done) { if (done === 'foe') { gem(c, 50, 83, 3.9, 0); return; } c.save(); c.translate(50, 86); c.scale(1.26, 1.44); c.translate(-50, -BASE); dome(c, 50, 34, done ? 1 : 0, .4, 0, 0, 1); c.restore(); },
   step(s, dt) {
     s.t += dt; float(s, dt, 190); const was = s.heat; if (s.cold < .6) s.heat = near(s.heat, s.at / s.n * N, dt, s.cold ? 4 : 2.6); s.cold = Math.max(0, s.cold - dt / 1.2); s.chill = s.chill.map(v => Math.max(0, v - dt / 1.7)); s.call = Math.max(0, s.call - dt / .7);
     return Math.abs(was - s.heat) > .002 || s.drops.length || s.cold || s.call || s.chill.some(v => v);
@@ -254,21 +256,21 @@ Scenes.add('sail', {
     gust(s, e) { s.at = e.at; s.done = e.at >= s.n; s.gust = 1; s.hot = e.hot ? 1 : 0; const x = tx(s.x) + 4; for (let i = 0, n = e.hot ? 20 : 9; i < n; i++) s.drops.push({ x: x + (rnd(i + s.t) - .5) * 30, y: SY - 15 + (rnd(i * 3 + s.t) - .5) * 40, vx: -26 - 40 * rnd(i + 8), vy: (rnd(i + 5) - .5) * 40, r: 1.2 + 1.7 * rnd(i + 2), c: i % 2 ? '#fff6d0' : GOLD, l: .9 }); return 420; },
     pull(s, e) { s.at = e.at; s.pull = 1; s.was = s.turn; s.turn = e.turn; s.flip = 0; return 700; }, call(s) { s.call = 1; return 600; },
   },
-  won(s) { s.done = true; },
-  icon(c, done) { if (done === 'foe') { c.save(); c.translate(50, 50); c.scale(.98, .98); c.translate(-SX, -SY); sun(c, SX, SY, 36, .4, true); face(c, .4, 0, 0); c.restore(); return; } c.save(); c.translate(50, 54); c.scale(.94, .94); boat(c, 0, 0, .3, done ? .8 : .1); c.restore(); if (done) for (const [x, y] of [[88, 20], [13, 32]]) put(c, star5(x, y, 9), GOLD, INK, 2.2); },
+  won(s) { s.done = true; }, fin: s => s.go >= 1,
+  icon(c, done) { if (done === 'foe') { c.save(); c.translate(50, 50); c.scale(.96, .96); c.translate(-SX, -SY); sun(c, SX, SY, 36, .4, true); face(c, .4, 0, 0); c.restore(); return; } c.save(); c.translate(50, 54); c.scale(.94, .94); boat(c, 0, 0, .3, done ? .8 : .1); c.restore(); if (done) for (const [x, y] of [[88, 20], [13, 32]]) put(c, star5(x, y, 9), GOLD, INK, 2.2); },
   step(s, dt) {
     s.t += dt; float(s, dt, 190); const was = s.x, to = s.at / s.n; if (!(s.gust > .82 || s.pull > .74)) s.x = near(s.x, to, dt, s.pull ? 3.4 : 2.8); s.open = near(s.open, +(s.done && s.x > .955), dt, 7); s.gust = Math.max(0, s.gust - dt / 1.2); s.pull = Math.max(0, s.pull - dt / 1.35); s.full = near(s.full, s.pull > .2 ? -.85 : s.done || s.gust > .12 ? 1 : .2, dt, s.pull ? 7 : 5); s.call = Math.max(0, s.call - dt / .7); s.hot = Math.max(0, s.hot - dt / 1.1); if (s.flip < 1 && s.pull < .3) s.flip = Math.min(1, s.flip + dt / .5); s.tired = near(s.tired, s.done ? 1 : sm(.5, 1, s.x) * .6, dt, 1.8);
-    if (s.done && s.x > .985 && s.go < 1) { const g = s.go; s.go = Math.min(1, s.go + dt / 1.5); if (g < .35 && s.go >= .35) for (let i = 0; i < 16; i++) s.drops.push({ x: GX, y: SY, vx: Math.cos(i * .393) * 60, vy: Math.sin(i * .393) * 74, r: 1.8, c: i % 2 ? '#c8fff2' : '#ffe27a', l: .9 }); }
+    if (s.done && s.x > .985 && s.go < 1) { const g = s.go; s.go = Math.min(1, s.go + dt / 1.5); if (g < .8 && s.go >= .8) for (let i = 0; i < 16; i++) s.drops.push({ x: GX, y: SY, vx: Math.cos(i * .393) * 60, vy: Math.sin(i * .393) * 74, r: 1.8, c: i % 2 ? '#c8fff2' : '#ffe27a', l: .9 }); }
     return Math.abs(was - s.x) > .0004 || s.gust || s.pull || s.drops.length || s.call || s.hot || s.flip < 1 || s.done && s.go < 1;
   },
   draw(s, c, { l, r, sky }) {
-    const t = s.t, f = s.go * s.go * (3 - 2 * s.go), x = tx(s.x) + f * 66, y = SY + 3 * Math.sin(t * 1.2), k = mix(.98, .6, f), p = 1 - s.pull, suck = s.pull ? sm(0, .16, p) * (1 - sm(.8, 1, p)) : 0;
+    const t = s.t, f = s.go * s.go * (3 - 2 * s.go), x = tx(s.x) + f * (GX - tx(1)), y = SY + 3 * Math.sin(t * 1.2), gone = sm(.6, 1, s.go), k = mix(.98, .62, sm(0, .6, s.go)) * (1 - .9 * gone), p = 1 - s.pull, suck = s.pull ? sm(0, .16, p) * (1 - sm(.8, 1, p)) : 0;
     for (let i = 0; i < 26; i++) { c.globalAlpha = .3 + .5 * (.5 + .5 * Math.sin(t * (.7 + rnd(i + 9)) + i * 2)); dot(c, l + rnd(i) * (r - l), 4 + rnd(i + 30) * 156, .7 + rnd(i + 5) * .9, '#fff3d8'); } c.globalAlpha = 1;
     c.save(); c.translate(SX, SY); const z = 1 + .05 * suck * Math.sin(p * 40) * .3 - .05 * suck; c.scale(z, 2 - z); c.translate(-SX, -SY); sun(c, SX, SY, R, t); face(c, t, suck, s.tired); c.restore();
     for (let q = 0; q < 14; q++) { const a = GX - 28 - q * 15; if (a < x + 52) break; c.globalAlpha = .5; dot(c, a, SY + 2 * Math.sin(t * 1.6 + q), 1.9, '#ffe9b8'); } c.globalAlpha = 1; gate(c, GX, SY, s.open, t, false);
     // bows of light run from the boat into its mouth, narrower and narrower
     const bows = front => { if (suck < .02) return; const far = x - MX + 30; for (let i = 0; i < 7; i++) { const u = (p * 2.6 + i / 7) % 1, d = mix(far, 6, u), a = mix(.3, .62, u) * Math.min(1, 34 / Math.max(20, d * .3)); if ((d > far - 34) !== front) continue; c.lineCap = 'round'; c.globalAlpha = suck * Math.sin(Math.min(1, u * 1.15) * Math.PI) * .95; for (const [w, col] of [[7, 'rgba(255,150,60,.45)'], [3, '#fff0b0']]) { c.beginPath(); c.arc(MX - 6, MY, d, -a - .12, a - .12); c.lineWidth = w; c.strokeStyle = col; c.stroke(); } } c.globalAlpha = 1; };
-    bows(false); const u = s.flip, im = s.pics[s.seq[u < .5 ? s.was : s.turn]], tilt = suck ? Math.sin(t * 38) * .8 * suck : 0; boat(c, x + tilt + (s.call ? 2 * Math.sin(s.call * 25) * s.call : 0), y, t, s.full, k, im, u < .5 ? 1 - u * 2 : out((u - .5) * 2), Math.max(Math.sin(Math.min(1, s.hot * 1.5) * Math.PI), .6 * s.call * Math.abs(Math.sin(s.call * 9)))); bows(true); gate(c, GX, SY, s.open, t, true); drops(s);
+    bows(false); c.globalAlpha = 1 - sm(.9, 1, s.go); const u = s.flip, im = s.pics[s.seq[u < .5 ? s.was : s.turn]], tilt = suck ? Math.sin(t * 38) * .8 * suck : 0; boat(c, x + tilt + (s.call ? 2 * Math.sin(s.call * 25) * s.call : 0), y, t, s.full, k, im, u < .5 ? 1 - u * 2 : out((u - .5) * 2), Math.max(Math.sin(Math.min(1, s.hot * 1.5) * Math.PI), .6 * s.call * Math.abs(Math.sin(s.call * 9)))); c.globalAlpha = 1; if (gone && gone < 1) halo(c, GX, SY, 46, '200,255,242', .8 * Math.sin(gone * Math.PI)); bows(true); gate(c, GX, SY, s.open, t, true); drops(s);
   },
 });
 }
@@ -289,6 +291,9 @@ function rocket(c, t, happy) {
   put(c, 'M-9 -9L-13 -1H13L9 -9Z', '#5a628f', INK, 2.2); put(c, 'M0 -114C21 -94 25 -48 16 -8H-16C-25 -48 -21 -94 0 -114Z', shade(c, -20, 0, 20, 0, '#ffffff', '#d2daf5', '#7c86bd'), INK, 2.7); put(c, 'M0 -114C11 -103.500 17 -91 19 -78H-19C-17 -91 -11 -103.500 0 -114Z', shade(c, -18, 0, 18, 0, '#ff9f84', '#e8543e', '#9c2f3a'), INK, 2.5);
   dot(c, 0, -58, 10.5, '#ffd98a', INK, 2.3); dot(c, 0, -58, 7.2, ball(c, 0, -58, 7.5, '#e6fbff', '#74c6f2', '#2a6ca8'), INK, 1.8); dot(c, -2.4, -60.6, 1.9, '#fff'); put(c, 'M-18.500 -30H18.500', null, '#e8543e', 4.4); put(c, 'M-12 -72Q-16 -48 -11 -16', null, 'rgba(255,255,255,.85)', 3);
 }
+// the way up after the win: it goes on until the rocket and its flame have left the screen at the top (sky)
+const flight = (s, sky) => [s.lift && s.lift < .5 ? Math.sin(s.t * 70) * 1.1 : 0, -(PAD - sky + 60) * sm(.18, 1.35, s.lift) ** 1.7 / sm(.18, 1.35, 1) ** 1.7];
+const fire = (c, s) => { const h = (24 + 14 * sm(.3, .6, s.lift)) * (1 + .22 * Math.sin(s.t * 40)) * sm(.02, .16, s.lift); put(c, `M-11 -2Q-15 ${h * .6} 0 ${h}Q15 ${h * .6} 11 -2Z`, '#ffa53c'); put(c, `M-6 -2Q-8 ${h * .35} 0 ${h * .6}Q8 ${h * .35} 6 -2Z`, '#fff6d0'); };
 // what stands in the middle: a gauge. Past the red mark the fuller tank shuts
 function gauge(c, x, y, v, t) {   // v: -1 all on the left to 1
   c.save(); c.translate(x, y); put(c, 'M-29 7V0A29 29 0 0 1 29 0V7Q29 10 26 10H-26Q-29 10 -29 7Z', shade(c, -29, -29, 29, 10, ...METAL), INK, 2.5); put(c, 'M-24 3V0A24 24 0 0 1 24 0V3Z', '#fff8e6', INK, 1.7);
@@ -301,10 +306,10 @@ Scenes.add('tanks', {
   set(s, d) { s.l = d.l; s.r = d.r; s.L = d.l; s.R = d.r; s.ang = (s.r - s.l) * .022; s.va = 0; s.sl = +(s.l - s.r >= s.tip && s.l < s.n); s.sr = +(s.r - s.l >= s.tip && s.r < s.n); s.jets = []; s.drops = []; s.off = s.l + s.r >= s.n * 2; s.lift = 0; },
   spot: (s, i, ev) => [CX + tk(ev?.side === 'l' ? -1 : 1), 24],
   act: { load(s, e) { const sd = e.side === 'l' ? -1 : 1; s.jets.push({ sd, ok: e.ok, t: 0 }); if (e.ok) s[e.side]++; return 420; }, call(s) { s.va += .4; return 600; } },
-  won(s) { s.off = true; s.lift = .001; },
+  won(s) { s.off = true; s.lift = .001; }, fin: s => s.lift >= 1, skip(s) { if (s.lift) s.lift = 1; },   // with reduced motion it has left
   icon(c, done) {
     if (done === 'foe') { c.save(); c.translate(50, 98); c.scale(1, .86); c.rotate(-.16); c.translate(66 + 4, 0); c.restore(); c.save(); c.translate(50, 64); c.scale(1.62, 1.62); gauge(c, 0, 0, -1.05, 0); c.restore(); return; }
-    c.save(); c.translate(50, 95); c.scale(.56, .78); tank(c, -1, done ? 1 : .22, .5, 0); tank(c, 1, done ? 1 : .22, .8, 0); c.restore(); c.save(); c.translate(50, 95); c.scale(.8, .8); rocket(c, 0); c.restore();
+    c.save(); c.translate(50, 95); c.scale(.505, .78); tank(c, -1, done ? 1 : .22, .5, 0); tank(c, 1, done ? 1 : .22, .8, 0); c.restore(); c.save(); c.translate(50, 95); c.scale(.8, .8); rocket(c, 0); c.restore();
   },
   step(s, dt) {
     s.t += dt; float(s, dt, 190); for (const d of s.drops) if (d.g) d.vy += 170 * dt; const wait = sd => s.jets.filter(j => j.ok && j.sd === sd && j.t < .3).length, L = s.l - wait(-1), R = s.r - wait(1); s.L = near(s.L, L, dt, 7); s.R = near(s.R, R, dt, 7); s.sl = near(s.sl, +(L - R >= s.tip && L < s.n), dt, 9); s.sr = near(s.sr, +(R - L >= s.tip && R < s.n), dt, 9); for (let i = 0; i < 2; i++) { const h = dt / 2; s.va += ((R - L) * .022 - s.ang) * 60 * h - s.va * 5 * h; s.ang += s.va * h; }
@@ -312,10 +317,11 @@ Scenes.add('tanks', {
     if (s.lift && s.lift < 1) { s.lift = Math.min(1, s.lift + dt / 2.1); for (let i = 0; i < 2; i++) { const a = (Math.random() - .5) * 2; s.drops.push({ x: CX + a * 14, y: PAD - 4, vx: a * 90, vy: -12 - Math.random() * 20, r: 3 + Math.random() * 5, c: Math.random() < .5 ? 'rgba(255,240,220,.75)' : 'rgba(255,196,150,.7)', l: .8 }); } }
     return s.jets.length || s.drops.length || Math.abs(s.va) > .02 || Math.abs(s.L - L) > .01 || Math.abs(s.R - R) > .01 || s.lift && s.lift < 1;
   },
-  draw(s, c, { l, r }) {
-    const t = s.t, u = s.lift, up = 260 * sm(.18, 1, u) ** 1.7, shake = u && u < .5 ? Math.sin(t * 70) * 1.1 : 0; sun(c, r - 34, 34, 21, t); put(c, 'M' + (l - 6) + ' 130Q' + (l + 50) + ' 98 ' + (l + 106) + ' 118T' + (l + 216) + ' 106T' + (r + 8) + ' 114V170H' + (l - 6) + 'Z', 'rgba(120,40,44,.42)'); ground(c, l, r, PAD + 6, ['#e08a58', '#a84f3c', '#6c2c3c'], INK, 1.4);
+  front(s, c, { sky }) { const [x, y] = flight(s, sky); if (s.lift && s.lift < 1) { c.save(); c.translate(CX, PAD); c.rotate(s.ang); c.translate(x, y); fire(c, s); rocket(c, s.t); c.restore(); } },
+  draw(s, c, { l, r, sky }) {
+    const t = s.t, u = s.lift, [shake, high] = flight(s, sky); sun(c, r - 34, 34, 21, t); put(c, 'M' + (l - 6) + ' 130Q' + (l + 50) + ' 98 ' + (l + 106) + ' 118T' + (l + 216) + ' 106T' + (r + 8) + ' 114V170H' + (l - 6) + 'Z', 'rgba(120,40,44,.42)'); ground(c, l, r, PAD + 6, ['#e08a58', '#a84f3c', '#6c2c3c'], INK, 1.4);
     // the pad stands on a spring in the middle and leans to the heavy side
-    put(c, 'M' + (CX - 26) + ' ' + (PAD + 17) + 'L' + (CX - 13) + ' ' + (PAD + 3) + 'H' + (CX + 13) + 'L' + (CX + 26) + ' ' + (PAD + 17) + 'Z', shade(c, CX - 20, 0, CX + 20, 0, ...METAL), INK, 2.4); c.save(); c.translate(CX, PAD); c.rotate(s.ang); if (u) { const f = sm(.02, .16, u); c.save(); c.translate(shake, -up); const h = (34 + 10 * Math.sin(t * 40)) * f; put(c, 'M-11 -2Q-15 ' + h * .6 + ' 0 ' + h + 'Q15 ' + h * .6 + ' 11 -2Z', '#ffa53c'); put(c, 'M-6 -2Q-8 ' + h * .35 + ' 0 ' + h * .6 + 'Q8 ' + h * .35 + ' 6 -2Z', '#fff6d0'); rocket(c, t); c.restore(); } else rocket(c, t);
+    put(c, 'M' + (CX - 26) + ' ' + (PAD + 17) + 'L' + (CX - 13) + ' ' + (PAD + 3) + 'H' + (CX + 13) + 'L' + (CX + 26) + ' ' + (PAD + 17) + 'Z', shade(c, CX - 20, 0, CX + 20, 0, ...METAL), INK, 2.4); c.save(); c.translate(CX, PAD); c.rotate(s.ang); if (u) { if (u < 1) { c.save(); c.translate(shake, high); fire(c, s); rocket(c, t); c.restore(); } } else rocket(c, t);
     tank(c, -1, s.L / s.n * (1 - sm(.05, .5, u)), t, -s.ang * 2, s.sl); tank(c, 1, s.R / s.n * (1 - sm(.05, .5, u)), t, -s.ang * 2, s.sr); rr(c, -108, -4, 216, 9, 4); c.fillStyle = shade(c, 0, -4, 0, 5, ...METAL); c.fill(); c.lineWidth = 2.4; c.strokeStyle = INK; c.stroke(); for (let i = -6; i <= 6; i++) dot(c, i * 16, .5, 1.5, '#4d568a');
     for (const j of s.jets) if (j.t < .4) { const p = cl(j.t / .3), y = mix(-128, -TH - 8, p * p); c.globalAlpha = 1 - sm(.3, .4, j.t); put(c, 'M' + tk(j.sd) + ' ' + (y - 11) + 'Q' + (tk(j.sd) + 8) + ' ' + y + ' ' + tk(j.sd) + ' ' + (y + 6) + 'Q' + (tk(j.sd) - 8) + ' ' + y + ' ' + tk(j.sd) + ' ' + (y - 11) + 'Z', shade(c, 0, y - 10, 0, y + 6, '#fff3b0', '#ff9f3c'), INK, 1.9); c.globalAlpha = 1; } c.restore(); gauge(c, CX, PAD + 12, (s.R - s.L) / s.tip, t); drops(s);
   },
@@ -343,8 +349,8 @@ Scenes.add('stars', {
   set(s, d) { s.at = d.at; s.glow = s.glow.map((_, i) => +(i < d.at)); s.draw = E.map(([a, b]) => +(Math.max(a, b) < d.at)); s.done = d.at >= 10; s.fill = +s.done; s.drops = []; },
   spot: (s, n = 0) => P[Math.min(9, s.at + n)],
   act: { star(s) { if (s.at > 9) return 0; const [x, y] = P[s.at]; s.drops.push(...Array.from({ length: 12 }, (_, i) => ({ x, y, vx: Math.cos(i * .524) * 50, vy: Math.sin(i * .524) * 50, r: 1.3 + i % 3 * .6, c: i % 2 ? '#fff6d0' : GOLD, l: .8 }))); s.glow[s.at++] = .001; s.done = s.at > 9; return 420; }, call(s) { s.call = 1; return 600; } },
-  won(s) { s.done = true; },
-  icon(c, done) { c.save(); c.translate(50, 50); c.scale(.395, .62); c.translate(-199, -80); if (done) nook(c, .4, 1, INK); c.lineCap = 'round'; for (const e of E) { put(c, line(e), null, INK, 17); put(c, line(e), null, done ? GOLD : '#d6ccff', 8.5); } c.restore(); P.forEach(([x, y], i) => { if (done && i > 6) return; put(c, star5(50 + (x - 199) * .395, 50 + (y - 80) * .62, i > 7 ? 8.5 : 12.5), done ? '#ffe27a' : '#efeaff', INK, 3); }); },
+  won(s) { s.done = true; }, fin: s => s.fill >= 1,
+  icon(c, done) { c.translate(50, 50); c.scale(.95, .95); c.translate(-50, -50); c.save(); c.translate(50, 50); c.scale(.395, .62); c.translate(-199, -80); if (done) nook(c, .4, 1, INK); c.lineCap = 'round'; for (const e of E) { put(c, line(e), null, INK, 17); put(c, line(e), null, done ? GOLD : '#d6ccff', 8.5); } c.restore(); P.forEach(([x, y], i) => { if (done && i > 6) return; put(c, star5(50 + (x - 199) * .395, 50 + (y - 80) * .62, i > 7 ? 8.5 : 12.5), done ? '#ffe27a' : '#efeaff', INK, 3); }); },
   step(s, dt) { s.t += dt; float(s, dt, 190); let busy = false; s.call = Math.max(0, s.call - dt / .7); s.glow = s.glow.map(v => { if (v <= 0 || v >= 1) return v; busy = true; return Math.min(1, v + dt / .5); }); s.draw = s.draw.map((v, i) => { if (v >= 1 || !(s.glow[E[i][0]] > .35 && s.glow[E[i][1]] > .35)) return v; busy = true; return Math.min(1, v + dt / .5); }); if (s.done && s.glow.every(v => v >= 1) && s.fill < 1) { s.fill = Math.min(1, s.fill + dt / 1.1); busy = true; } return busy || s.drops.length || s.call; },
   draw(s, c, { l, r, sky }) {
     const t = s.t, f = s.fill * s.fill * (3 - 2 * s.fill), bob = f * 2.4 * Math.sin(t * 1.2); HOLE(c, 356, 30, .8, t); for (let i = 0; i < 60; i++) { c.globalAlpha = .2 + .45 * (.5 + .5 * Math.sin(t * (.6 + rnd(i + 9)) + i * 2)); dot(c, l + rnd(i) * (r - l), sky + 4 + rnd(i + 50) * (160 - sky), .6 + rnd(i + 5) * .9, i % 4 ? '#fff' : '#d9b8ff'); } c.globalAlpha = 1; c.save(); c.translate(0, bob); c.lineCap = 'round';
@@ -378,8 +384,8 @@ Scenes.add('beacon', {
   set(s, d) { s.has = [...d.has]; s.wait = d.wait; s.fly = []; s.pull = null; s.done = s.has.every((n, k) => n >= s.of[k]); s.on = s.done ? Math.max(s.on, .01) : 0; if (!s.t) s.on = +s.done; },
   spot: (s, i, ev) => floorAt(ev?.k ?? 0, ev?.i ?? 0),
   act: { part(s, e) { s.has[e.k]++; s.fly.push({ k: e.k, i: e.i, t: 0 }); return 420; }, call(s) { s.call = 1; return 600; }, pull(s, e) { s.pull = { k: e.k, t: 0 }; if (e.k >= 0) s.has[e.k]--; return PULL * 1000; } },
-  won(s) { s.done = true; },
-  icon(c, done) { c.save(); c.translate(50, 95); c.scale(1.18, 1.18); c.translate(-TOWER[2].x, -FOOT); if (done) { c.fillStyle = 'rgba(255,238,170,.8)'; const y = FOOT - 46; for (const d of [-1, 1]) { c.beginPath(); c.moveTo(82 + d * 10, y); c.lineTo(82 + d * 45, y - 13); c.lineTo(82 + d * 45, y + 13); c.fill(); } } foot(c, 82); part(c, 2, ...floorAt(2, 0), +!!done, 0); c.restore(); },
+  won(s) { s.done = true; }, fin: s => s.on > .97,
+  icon(c, done) { c.save(); c.translate(50, 95); c.scale(1.12, 1.12); c.translate(-TOWER[2].x, -FOOT); if (done) { c.fillStyle = 'rgba(255,238,170,.8)'; const y = FOOT - 46; for (const d of [-1, 1]) { c.beginPath(); c.moveTo(82 + d * 10, y); c.lineTo(82 + d * 42.5, y - 12); c.lineTo(82 + d * 42.5, y + 12); c.fill(); } } foot(c, 82); part(c, 2, ...floorAt(2, 0), +!!done, 0); c.restore(); },
   step(s, dt) {
     s.t += dt; float(s, dt, 190); s.call = Math.max(0, s.call - dt / .7); for (const f of s.fly) { const was = f.t; f.t += dt; if (was < .3 && f.t >= .3) { const [x, y] = floorAt(f.k, f.i), { w, h } = TOWER[f.k]; for (const d of [-1, 1]) burst(s, x + d * w / 2, y + h / 2, 4, 40, '#fff0b8', 0); } } const n = s.fly.length; s.fly = s.fly.filter(f => f.t < .5);
     if (s.pull) { const p = s.pull; const was = p.t; p.t += dt; if (p.k >= 0 && p.t > .35 && p.t < .8 && Math.random() < dt * 40) { const [x, y] = floorAt(p.k, 0); s.drops.push({ x: x + (Math.random() - .5) * 40, y: y + 6, vx: 30 + Math.random() * 50, vy: -20 - Math.random() * 40, r: 1.2 + Math.random() * 1.6, c: '#d9ccf4', l: .8 }); } if (was < 1.4 && p.t >= 1.4 && p.k >= 0) s.sink = 1; if (p.t >= PULL) s.pull = null; } s.sink = Math.max(0, s.sink - dt / .5);

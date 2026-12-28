@@ -106,7 +106,7 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 #nook .eyes,.who .eyes,#sub .eyes{transform-origin:50% 50%;animation:blink 4.6s infinite}@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
 #nook .claw,.who .claw,#sub .claw{animation:claw 2.6s ease-in-out infinite alternate}#nook .claw.r,.who .claw.r,#sub .claw.r{animation-direction:alternate-reverse}@keyframes claw{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
 #nook.hop svg{animation:hop .5s ease-out}@keyframes hop{30%{transform:translateY(-16px) rotate(-4deg)}60%{transform:none}78%{transform:translateY(-5px) rotate(3deg)}}
-#nook.sad .mouth{transform:scaleY(-1)}
+#nook.sad .mouth,#cScene .who.sad .mouth{transform:scaleY(-1);transform-box:fill-box;transform-origin:50% 50%}
 .quake{animation:quake .3s linear}@keyframes quake{20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,-1px)}80%{transform:translate(2px,1px)}}
 
 /* ---------- cards, menu ---------- */

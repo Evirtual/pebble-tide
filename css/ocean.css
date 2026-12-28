@@ -86,7 +86,7 @@
 #blow{position:relative;z-index:9;grid-area:1/1/3/4;place-self:center;width:0;height:0;display:grid;place-content:center;opacity:0;pointer-events:none;white-space:nowrap;font:400 34px/1 Bungee,sans-serif;color:#fff;text-shadow:0 3px 0 #7a1230,0 0 3px #5a0f2c,0 0 16px #ff5a4a;will-change:transform,opacity}
 #bossPic{grid-area:1/1/3/4;width:100%;height:var(--sh);align-self:end;display:grid;place-items:center}#bossPic>svg{display:block;width:100%;height:var(--sh);animation:bossbob 2.2s ease-in-out infinite alternate}@keyframes bossbob{from{transform:translateY(3px)}to{transform:translateY(-4px)}}
 .bchip small{font:600 13px/1.2 Rubik;color:var(--dim);white-space:nowrap}.bchip b{position:relative;display:grid;place-items:center;height:26px;min-width:20px;font:400 21px/1 Bungee}.bchip img{width:auto;height:26px}.bchip>*{flex:none}.bchip img.dots{width:58px;height:15px}.bchip em{position:absolute;right:-5px;bottom:-4px;font:400 14px/1 Bungee;color:#8ff0b8;text-shadow:0 0 3px #06263d,0 0 3px #06263d}
-.bchip.soon b{color:#ffb0a0}
+.bchip.soon b{color:#ffb0a0}.bchip{transition:opacity .4s}#boss.won .bchip{opacity:0}   /* once it is won, nothing is asked for any more */
 #hp{grid-column:1/-1;position:relative;height:16px;margin:5px 30px 0;border-radius:8px;background:#0006;box-shadow:inset 0 0 0 1px #ffffff40;overflow:hidden}
 #hp i{position:absolute;inset:0;border-radius:8px;transform-origin:0 50%;background:linear-gradient(#ff9a86,#d8324f);transition:transform .35s ease-out}
 
@@ -113,7 +113,6 @@
 #cScene .preview{position:relative;height:104px;margin-bottom:14px;max-width:60%;filter:drop-shadow(0 6px 8px #0006)}
 #cScene .bossart{position:relative;width:166px;margin-top:6px;animation:bossbob 1.6s ease-in-out infinite alternate}
 #cScene .who{position:relative;width:132px;margin-top:16px;line-height:0}#cScene .who svg{width:100%;overflow:visible}
-#cScene .who.sad .mouth{transform:scaleY(-1);transform-box:fill-box}
 .cw{position:absolute;left:0;bottom:-1px;width:200%;height:min(17%,34px);fill:#22657f;animation:cw 7s linear infinite}.cw+.cw{bottom:min(1.4%,4px);fill:#7fd4e855;animation-duration:11s;animation-direction:reverse}@keyframes cw{to{transform:translateX(-50%)}}
 #card[open] .pv{transform-box:fill-box;transform-origin:50% 50%;animation:pv .4s cubic-bezier(.2,1.7,.4,1) both}@keyframes pv{from{transform:scale(0);opacity:0}}
 #card[open] .gline{animation:gl .4s .2s cubic-bezier(.2,1.4,.4,1) both}#card[open] .gline+.gline{animation-delay:.3s}@keyframes gl{from{transform:translateX(-30px);opacity:0}}
@@ -183,9 +182,9 @@
 /* ---------- the tug of war and the castle, on the stage of a boss (js/beside.js, js/scenes.js) ---------- */
 #boss:not([data-on="boss"]) #bossPic{height:calc(var(--sh) + 12px)}
 /* a painted stage shows by itself how far things are: no bar, and its room goes to the picture. Its canvas is as wide as the screen (js/scenes.js) */
-#boss[data-on="paint"] #hp{visibility:hidden;grid-row:3}#boss[data-on="paint"] #bossPic{grid-area:1/1/4/4;height:auto;align-self:stretch;margin:0 -6px;width:auto;min-height:0}.paint,.under,.air{position:absolute;z-index:-1;pointer-events:none}.air{z-index:-3;width:100vw;height:100vh;opacity:0;transition:opacity .9s}.under{z-index:-2}.air.pier{background:linear-gradient(#050b26,#0a1640 34%,#0b2350 52%,#061a38)}.air.steps{background:linear-gradient(#0c1436,#1a2350 34%,#15345c 52%,#0a2140)}#boss[data-on="paint"] #bossPic{position:relative;display:block}#boss[data-on="paint"] .bchip:has(small:empty){display:none}
+#boss[data-on="paint"] #hp{visibility:hidden;grid-row:3}#boss[data-on="paint"] #bossPic{grid-area:1/1/4/4;height:auto;align-self:stretch;margin:0 -6px;width:auto;min-height:0}.paint,.under,.air{position:absolute;z-index:-1;pointer-events:none}.paint~.front{position:absolute;z-index:6;pointer-events:none}.air{z-index:-3;width:100vw;height:100vh;opacity:0;transition:opacity .9s}.under{z-index:-2}.air.pier{background:linear-gradient(#050b26,#0a1640 34%,#0b2350 52%,#061a38)}.air.steps{background:linear-gradient(#0c1436,#1a2350 34%,#15345c 52%,#0a2140)}#boss[data-on="paint"] #bossPic{position:relative;display:block}#boss[data-on="paint"] .bchip:has(small:empty){display:none}
 #boss[data-on="tug"] #bossPic{position:relative}.bed{position:absolute;inset:0;z-index:-1;pointer-events:none}
-.scene{position:relative;height:100%;aspect-ratio:36/13}.scene>div,.scene .load,.scene img[class]{position:absolute}.scene img{display:block;width:100%;height:100%}
+.scene{position:relative;width:min(100%,(var(--sh) + 12px)*36/13);aspect-ratio:36/13;align-self:end}.scene>div,.scene .load,.scene img[class]{position:absolute}.scene img{display:block;width:100%;height:100%}
 .scene .ropes{overflow:hidden}.scene .load{transition:transform .55s cubic-bezier(.3,1.25,.5,1)}
 /* Nook and the crab lean into it when they pull and are dragged forward when the other one does. In between both sway, each in its own time */
 .puller{transform-origin:50% 96%;transition:transform .28s ease-out}.puller img{transform-origin:50% 96%;animation:sway 2.3s ease-in-out infinite alternate}.puller.cr img{animation-duration:1.7s;animation-delay:-.9s}@keyframes sway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}

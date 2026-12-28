@@ -125,7 +125,7 @@ SCENES.castle = {
 function open(host, name, o) {   // o: calm() no motion, held() keep still for a moment, seen() in sight, and what the scene itself wants
   const S = SCENES[name], [bw, bh, by] = S.box; host.innerHTML = '<i class="air"></i><canvas class="under" aria-hidden="true"></canvas><canvas class="paint" aria-hidden="true"></canvas>'; const [air, under, c] = host.children, g = c.getContext('2d'), u = under.getContext('2d'); air.className += ' ' + name;
   const pic = src => { const i = new Image(); i.onload = () => wake(); i.src = src; return i; }, s = Object.assign(S.start({ ...o, pics: (o.pics || []).map(pic) }), { t: 0 });
-  let id = 0, last = 0, drawn = 0, k = 1, d = 1, left = 0, right = 0, sky = 0, fade = null, stale = true, until = 0, over = false;
+  let front = null, fc = null, id = 0, last = 0, drawn = 0, k = 1, d = 1, left = 0, right = 0, sky = 0, fade = null, stale = true, alive = false, won = false, over = false;   // alive: something happens here that has to be seen to its end, also while the board moves
   // The scene keeps its shape: as large as fits, on the ground. The canvas itself is as wide as the screen and begins at its upper edge, so nothing of the
   // picture ends before the screen does. Below it the last row of the picture goes on behind the board and fades there (under), so that row
   // holds nothing but ground, water or sky. Where the ground is not level there, the scene draws how it goes on itself (deep)
@@ -133,30 +133,40 @@ function open(host, name, o) {   // o: calm() no motion, held() keep still for a
     const w = host.clientWidth, h = host.clientHeight, full = document.documentElement.clientWidth, r = host.getBoundingClientRect(), high = Math.round(r.top + h); d = Math.min(2.5, devicePixelRatio || 1); if (!w || !h) return false; const W = Math.round(full * d), H = Math.round(high * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     k = Math.min(w / bw, h / bh); left = (r.left + (w - bw * k) / 2) / k; right = full / k - left; s.top = h / k - bh; sky = by - s.top - r.top / k;
     c.style.cssText = `left:${-r.left}px;top:${-r.top}px;width:${full}px;height:${high}px`; under.style.cssText = `left:${-r.left}px;top:${h - 1}px;width:${full}px;height:${Math.max(0, innerHeight - high + 1)}px`; air.style.left = -r.left + 'px'; air.style.top = -r.top + 'px';
+    if (front) { const fh = Math.max(1, Math.round(r.top + 1)); front.width = W; front.height = Math.round(fh * d); front.style.cssText = `left:${-r.left}px;top:${-r.top}px;width:${full}px;height:${fh}px`; }
     const uh = S.deep ? Math.max(2, innerHeight - high + 1) : 64; if (under.width !== full || under.height !== uh) { under.width = full; under.height = uh; stale = true; fade = u.createLinearGradient(0, 0, 0, uh); for (const [at, a] of [[0, 1], [.05, .9], [.16, .56], [.3, .28], [.55, .09], [.9, 0]]) fade.addColorStop(at, `rgba(0,0,0,${a})`); } return true;
   };
-  const paint = () => { if (!c.width || c.width < 2) { if (!fit()) return; } X = g; L0 = -left; R0 = right; kit.sky = sky; X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, c.width, c.height); X.setTransform(d * k, 0, 0, d * k, left * d * k, -sky * d * k); X.lineCap = 'butt'; X.lineJoin = 'round'; X.globalAlpha = 1; S.draw(s, X, { l: L0, r: R0, top: by - s.top, sky }); drawn++; c.dataset.n = drawn;
+  const paint = () => { if (!c.width || c.width < 2) { if (!fit()) return; } X = g; L0 = -left; R0 = right; kit.sky = sky; X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, c.width, c.height); X.setTransform(d * k, 0, 0, d * k, left * d * k, -sky * d * k); X.lineCap = 'butt'; X.lineJoin = 'round'; X.globalAlpha = 1; const show = () => S.draw(s, X, { l: L0, r: R0, top: by - s.top, sky }); if (stale && s.drops?.length) { const was = s.drops; s.drops = []; show(); ground(); s.drops = was; X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, c.width, c.height); X.setTransform(d * k, 0, 0, d * k, left * d * k, -sky * d * k); } show(); drawn++; c.dataset.n = drawn;
+    if (front) { X = fc; X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, front.width, front.height); X.setTransform(d * k, 0, 0, d * k, left * d * k, -sky * d * k); X.lineCap = 'butt'; X.lineJoin = 'round'; S.front(s, X, { sky }); X = g; if (S.fin(s)) { front.remove(); front = null; } }
     if (S.air) { const a = S.air(s).toFixed(2); if (air.style.opacity !== a) air.style.opacity = a; }
-    if (!stale && (s.T || drawn % 24)) return; stale = false;   // the ground hardly changes, and what a wave does stays in the picture
+    if (stale || !(alive || s.T || drawn % 24)) ground();   // the ground hardly changes. What a wave does, a spark or a flame stays in the picture: in the last row it would become a stripe
+  };
+  const ground = () => { stale = false;
     const uw = under.width, uh = under.height; u.setTransform(1, 0, 0, 1, 0, 0); u.globalCompositeOperation = 'copy'; u.drawImage(c, 0, c.height - 1, c.width, 1, 0, 0, uw, uh); if (S.deep) { u.globalCompositeOperation = 'source-over'; u.setTransform(k, 0, 0, k, left * k, -(by + bh) * k); S.deep(u, by + bh); u.setTransform(1, 0, 0, 1, 0, 0); } u.globalCompositeOperation = 'destination-in'; u.fillStyle = fade; u.fillRect(0, 0, uw, uh); };
   const loop = now => {
-    id = 0; if (over || !host.contains(c) || !o.seen()) return; if (o.calm()) { S.skip?.(s); s.drops = []; paint(); return; }
-    const dt = Math.min(.25, (now - last) / 1000), busy = now < until; if (!busy && (dt < .031 || o.held())) { if (o.held()) last = now; id = requestAnimationFrame(loop); return; }
-    last = now; const more = S.step(s, dt); if (more) until = Math.max(until, now + 60); paint(); id = requestAnimationFrame(loop);
+    id = 0; if (over || !host.contains(c) || !o.seen()) return; if (o.calm()) { alive = false; S.skip?.(s); s.drops = []; paint(); return; }
+    const dt = Math.min(.25, (now - last) / 1000), busy = alive; if (!busy && (dt < .031 || o.held())) { if (o.held()) last = now; id = requestAnimationFrame(loop); return; }
+    last = now; alive = !!S.step(s, dt); paint(); id = requestAnimationFrame(loop);
   };
   const wake = () => { if (!id && !over) { last = performance.now(); id = requestAnimationFrame(loop); } };
   const sizes = new ResizeObserver(() => { if (!over && host.contains(c) && fit()) paint(); }); sizes.observe(host); sizes.observe(document.documentElement);
   return {
     set(d) { S.set(s, d); if (fit()) paint(); wake(); },
-    act(what, d) { until = performance.now() + 100; const r = S.act[what](s, d); wake(); return r; },
+    act(what, d) { alive = true; const r = S.act[what](s, d); wake(); return r; },
     still(what, d) { S.act[what](s, d); if (S.still) { s.T = S.still; } s.hit = s.broke = true; if (fit()) paint(); },   // one clear picture of what happens
     // where it is on the page
     spot(...a) { const [x, y] = S.spot(s, ...a); return { left: (x + left) * k, top: (y - sky) * k, width: 0, height: 0 }; },
-    won() { S.won?.(s); wake(); }, get state() { return s; }, close() { over = true; sizes.disconnect(); cancelAnimationFrame(id); },
+    // front: what flies on over the panel and the title, out of the screen. busy: the ending is still to be seen
+    won() { won = true; S.won?.(s); alive = true; if (S.front && !o.calm() && !front) { front = document.createElement('canvas'); front.className = 'front'; host.append(front); fc = front.getContext('2d'); fit(); } wake(); },
+    get busy() { return !o.calm() && !over && (won && S.fin ? !S.fin(s) : alive); },
+    get state() { return s; }, close() { over = true; sizes.disconnect(); cancelAnimationFrame(id); },
   };
 }
+// the three dots that show how the next step wants its line: [size, turn, pale]. After three that lay the other way (s.call, from 1 down to 0) they first
+// lie like those did, pale, and then turn the way it takes
+const sign = (s, t) => { const p = 1 - s.call, u = sm(.36, .6, p), v = s.call ? sm(0, .1, p) * (1 - u) : 0; return [1 + .05 * Math.sin(t * 3) + .24 * Math.sin(Math.PI * cl((p - .5) / .5)), -v * Math.PI / 2, v > .5]; };
 // what the scenes in the other files draw with. The canvas comes first in each of these
-const kit = { cl, sm, mix, out, rnd, bez, burst, fall,
+const kit = { sign, cl, sm, mix, out, rnd, bez, burst, fall,
   rr: (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); },
   shade: (c, x0, y0, x1, y1, ...q) => { const g = c.createLinearGradient(x0, y0, x1, y1); q.forEach((v, i) => g.addColorStop(i / (q.length - 1), v)); return g; },
   ball: (c, x, y, r, ...q) => { const g = c.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r * 1.1); q.forEach((v, i) => g.addColorStop(i / (q.length - 1), v)); return g; },
@@ -170,5 +180,5 @@ const kit = { cl, sm, mix, out, rnd, bez, burst, fall,
   sea(c, y, t, l, r, bottom, a = 1, col = ['#4fb4f2', '#1d6fb4'], top = '#d8f3ff') { const w = x => y + a * (1.8 * Math.sin(x * .045 + t * 1.5) + .9 * Math.sin(x * .1 - t * 2.1)); c.beginPath(); c.moveTo(l - 4, bottom); for (let x = l - 4; x <= r + 4; x += 4) c.lineTo(x, w(x)); c.lineTo(r + 4, bottom); c.closePath(); c.fillStyle = kit.shade(c, 0, y, 0, bottom, ...col); c.fill(); c.beginPath(); for (let x = l - 4; x <= r + 4; x += 4) c.lineTo(x, w(x)); c.lineWidth = 2; c.strokeStyle = top; c.stroke(); return w; } };
 // a small square picture of what a scene is about: done or not yet, or what works against the player. It is drawn once
 const small = {}, icon = (name, what = false) => small[name + what] ||= (() => { const e = document.createElement('canvas'), c = e.getContext('2d'); e.width = e.height = 240; c.scale(2.4, 2.4); c.lineJoin = 'round'; SCENES[name].icon(c, what); return e.toDataURL(); })();
-root.Scenes = { open, icon, kit, add: (name, scene) => { SCENES[name] = scene; }, names: () => Object.keys(SCENES), size: name => SCENES[name].box };
+root.Scenes = { open, icon, drawIcon: (name, c, what) => SCENES[name].icon(c, what), kit, add: (name, scene) => { SCENES[name] = scene; }, names: () => Object.keys(SCENES), size: name => SCENES[name].box };
 })(globalThis);

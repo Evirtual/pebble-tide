@@ -12,6 +12,9 @@
 //   rule                name and text for the Rules
 (function (root) {
 const N = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four'], up = t => t[0].toUpperCase() + t.slice(1), some = (n, one, many = one + 's') => `${N[n] || n} ${n === 1 ? one : many}`;
+// Stone Steps and Moon Buggy: first what the three dots mean, as they lie now. Once something is built, and the next two want the same line, that four of a kind build both
+const dots = (s, parts) => { const across = s.seq[s.at] === 'h'; return s.at && s.seq[s.at + 1] === s.seq[s.at] ? `Match four ${across ? 'side by side' : 'on top of each other'} now and build two ${parts}.` : `Three dots ${across ? 'side by side: match a line across.' : 'on top of each other: match a line down.'}`; };
+const idle = s => `Nothing built. The dots want a line ${s.seq[s.at] === 'h' ? 'across' : 'down'}.`;
 root.Stages = {
   pier: {
     aim: 'Light all the lamps', won: 'The whole pier is lit!',
@@ -67,22 +70,24 @@ root.Stages = {
   steps: {
     aim: 'Build the way to the top', won: 'The light is on!',
     lost: n => n === 1 ? 'One step was missing' : `${up(some(n, 'step'))} were missing`,
+    tip: s => dots(s, 'steps'),
     told: (s, q) => `${s.at} of ${q.n} steps are built. The next one needs a line ${s.seq[s.at] === 'h' ? 'across' : 'down'}`,
     act: ev => ['step', ev.d === 'h' ? 'plank' : 'stone'],
     say: (did, s, q) => did.length > 1 ? 'Two steps at once!' : s.at === q.n - 1 ? 'One more step!' : '',
-    none: s => `The next step needs a line ${s.seq[s.at] === 'h' ? 'across, side by side' : 'down, one above the other'}.`,
+    none: idle,
     fell: 'What falls into line by itself brings points. Your own lines build.',
-    rule: ['Stone Steps', 'Lines across build forward, lines down build up. The three dots show which way the next step needs. Four or more build two steps when both fit.'],
+    rule: ['Stone Steps', 'The three dots show the line the next step needs. Side by side: a line across. On top of each other: a line down. Four or more build two steps when both fit.'],
   },
   buggy: {
     aim: 'Build the way to the station', won: 'The buggy is home!',
     lost: n => n === 1 ? 'One part of the way was missing' : `${up(N[n] || n)} parts of the way were missing`,
+    tip: s => dots(s, 'parts'),
     told: (s, q) => `${s.at} of ${q.n} parts of the way are built. The next one needs a line ${s.seq[s.at] === 'h' ? 'across' : 'down'}`,
     act: ev => ['step', ev.d === 'h' ? 'track' : 'ramp'],
     say: (did, s, q) => did.length > 1 ? 'Two parts of the way at once!' : s.at === q.n - 1 ? 'One more part!' : '',
-    none: s => `The next part needs a line ${s.seq[s.at] === 'h' ? 'across, side by side' : 'down, one above the other'}.`,
+    none: idle,
     fell: 'What falls into line by itself brings points. Your own lines build.',
-    rule: ['Moon Buggy', 'Lines across drive on, lines down climb. The three dots show which way the next part needs. Four or more build two when both fit.'],
+    rule: ['Moon Buggy', 'The three dots show the line the next part of the way needs. Side by side: a line across. On top of each other: a line down. Four or more build two parts when both fit.'],
   },
   scope: {
     aim: 'Make three lenses', won: 'What a view!',
