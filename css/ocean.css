@@ -1,6 +1,6 @@
 /* ---------- the map: four waters, one under the other ---------- */
 /* It fills the whole window, under the bar at the top too. The water behind it is one picture, painted by paintSea in app.js */
-#map{position:absolute;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw}
+#map{position:absolute;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw;background:linear-gradient(transparent 50%,var(--ground,var(--nav)) 50%)}   /* seen only past the end of the map: its ground goes on */
 #mapIn{padding:var(--hd,64px) 0 0}
 .top{position:relative}.top::before{content:"";position:absolute;z-index:-1;top:0;bottom:-28px;left:50%;width:100vw;margin-left:-50vw;pointer-events:none;background:linear-gradient(var(--top),var(--low,var(--top)) calc(100% - 28px),color-mix(in srgb,var(--low,var(--top)) 55%,transparent) calc(100% - 14px),transparent)}   /* solid behind the title, so nothing on the map shows through it */
 #app#app.inlevel .top::before{content:none}   /* only the map scrolls under the header; in a level the shade would cover the top of the panel */
@@ -161,4 +161,4 @@
 @property --foot{syntax:"<color>";inherits:false;initial-value:#0000}
 :is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]){--nav:#17103f}
 #map[data-foot="4"]::after{--foot:#14142e}#map[data-foot="5"]::after{--foot:#0e2448}#map[data-foot="6"]::after{--foot:#2a080e}#map[data-foot="7"]::after{--foot:#0d0720}
-@media (display-mode:standalone) and (pointer:coarse) and (max-width:767px){:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]){--nav:#072b40}#map[data-foot]::after{--foot:var(--nav)}}
+@media (display-mode:standalone) and (pointer:coarse) and (max-width:767px){:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]){--nav:#072b40}#map[data-foot]::after{--foot:var(--nav)}#map{--ground:var(--nav)!important}}

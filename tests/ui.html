@@ -368,6 +368,13 @@ const st = o => ({ v: 1, sound: true, hints: true, best: {}, tries: 0, wins: 0, 
           const q0 = rect(e); ok(q0.left < x && q0.right > x && q0.top < y && q0.bottom > spots[1][1], 'laid over the level'); for (const [i, j] of spots) { const hit = W.document.elementsFromPoint(i, j), top = hit.findIndex(h => b.contains(h)), it = hit.findIndex(h => e.contains(h)); ok(top >= 0 && (it < 0 || it > top), `level ${b.dataset.id} is covered by ${e.className}: ${hit.slice(0, 5).map(h => h.className.baseVal ?? h.className ?? h.tagName).join(" > ")} (${top}, ${it})`); if (it > top) n++; } e.style.cssText = old; } }
       ok(n > 100, 'looked at ' + n); }
   });
+  await t('pulled past its end, the map shows its own ground and not the colour of the header', async () => {
+    for (const w of [412, 1280]) for (const at of [1, 21]) {
+      await open(w, 883, st({ best: won(40), through: true })); P().goMap(at); const m = $('map'); m.scrollTop = 1e6; await sleep(120); m.dispatchEvent(new W.Event('scroll')); await sleep(60);
+      const last = s => css(q(s)).backgroundImage.match(/rgba?\([^)]*\)/g).at(-1), ground = last('#mapIn'); eq(last('#map'), ground, w + ' at ' + at + ': behind the lower half'); ok(/^linear-gradient\(rgba\(0, 0, 0, 0\) 50%, rgb/.test(css(q('#map')).backgroundImage), 'and nothing behind the upper half: ' + css(q('#map')).backgroundImage);
+      near(rect(m).bottom, 883, 'down to the edge of the screen'); near(rect($('mapIn')).bottom, 883, 'where the map ends');
+    }
+  });
   await t('what crosses the map points the way it goes, starts and ends out of sight, and in space nothing bobs or swells', async () => {
     const nose = { gull: -1, school: -1, blues: -1, turtle: -1, whale: -1, comet: -1, ferry: 1, sail: 1, ufo: 0, satellite: 0, ice: 0, cinders: 0, shards: 0 };   // drawn facing left, right, or the same on both sides
     for (const from of [1, 21]) {

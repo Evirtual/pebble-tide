@@ -224,6 +224,7 @@ function paintSea() {
   depth = Ocean.DEPTH[world].map(([z, q, c, t]) => [q === 'head' ? head : z || q ? zs[z].offsetTop + zs[z].offsetHeight * q : 0, c, rgb(t)]);
   if (depth[2][0] < head + 45) depth[2][0] = head + 45;   // a high bar, under a camera hole: the next colour keeps its distance
   document.body.classList.toggle('covered', $('mapIn').offsetHeight >= $('map').clientHeight);   // space is short: on a very tall window the page shows below it
+  $('map').style.setProperty('--ground', depth.at(-1)[1]);   // what shows for a moment where a phone lets the map be pulled past its end
   $('mapIn').style.background = `linear-gradient(${depth.map(([y, c]) => `${c} ${y.toFixed(1)}px`).join(',')})`;
 }
 function barAt(y) {
