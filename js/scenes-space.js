@@ -1,0 +1,126 @@
+// The painted stages of space. They go by the same rules as those of the sea (js/side.js), each in its own way
+(function ({ Scenes }) {
+const { cl, sm, mix, out, rnd, burst, fall, rr, shade, ball, put, dot, drops, spring, near, bez } = Scenes.kit, INK = '#1b1838', METAL = ['#f4f6ff', '#b4bde0', '#6f78ab'], GOLD = '#ffe27a';
+const image = (c, im, x, y, r, a = 1) => { if (im?.complete && im.naturalWidth) { c.globalAlpha = a; c.drawImage(im, x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; } };
+const halo = (c, x, y, r, col, a = 1) => { const g = c.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
+// what falls and flies has almost no weight here
+const float = (s, dt, floor) => { for (const d of s.drops) d.vy -= 190 * dt; fall(s, dt, floor); };
+const ground = (c, l, r, y, col, line, wave = 3) => { const g = new Path2D(); g.moveTo(l - 4, 190); for (let x = l - 4; x <= r + 4; x += 6) g.lineTo(x, y + wave * Math.sin(x * .019 + 2) + wave * .4 * Math.sin(x * .05)); g.lineTo(r + 4, 190); put(c, g, shade(c, 0, y, 0, y + 40, ...col), line, 2.2); };
+const crater = (c, x, y, w, a = 1) => { c.globalAlpha = a; c.beginPath(); c.ellipse(x, y, w, w * .26, 0, 0, 7); c.fillStyle = 'rgba(52,46,86,.42)'; c.fill(); c.beginPath(); c.ellipse(x, y + 1, w, w * .26, 0, .2, 2.9); c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,255,255,.6)'; c.stroke(); c.globalAlpha = 1; };
+const MOON = ['#d9d6ea', '#a29dc0', '#6a6590'];
+
+// ---------- Moon Buggy: flat track leads on, a ramp leads up. The buggy drives as far as there is a way, and at the top the station lights up ----------
+{
+const X0 = 46, Y0 = 134, RISE = 9.5, way = seq => { let x = X0, y = Y0; return seq.map(d => { const q = { x, y, w: d === 'h' ? 22 : 17, d }; x += q.w; if (d === 'v') y -= RISE; q.to = y; return q; }); };
+const height = (s, x) => { for (const q of s.way) if (x <= q.x + q.w) return x < q.x ? q.y : mix(q.y, q.to, (x - q.x) / q.w); return s.way.at(-1)?.to ?? Y0; };
+function track(c, q, k) {   // k: how much of it is there already
+  const x = q.x + q.w * k, y = mix(q.y, q.to, k);
+  if (q.d === 'v') {   // a ramp: blocks of moon rock, and a rough plate with a grip on top of them
+    const p = new Path2D(`M${q.x - .5} ${q.y - 1}L${x + .5} ${y - 1}V${y + 15}Q${mix(q.x, x, .5)} ${q.y + 13} ${q.x - .5} ${q.y + 11}Z`); put(c, p, shade(c, q.x, q.to, q.x + 4, q.y + 14, '#e9e6f6', '#a7a1c6', '#625c8c'), INK, 1.9); if (k > .7) put(c, `M${q.x + 8} ${q.y - 3}L${q.x + 6.5} ${q.y + 11}M${q.x + 7.5} ${q.y + 4}L${q.x + 16} ${q.y + 2}`, null, 'rgba(27,24,56,.4)', 1.3);
+    put(c, `M${q.x - .5} ${q.y - 3.4}L${x + .5} ${y - 3.4}V${y + .6}L${q.x - .5} ${q.y + .6}Z`, '#ffc24d', INK, 1.7); for (const u of [.25, .5, .75]) if (k > u) { const a = mix(q.x, q.x + q.w, u), b = mix(q.y, q.to, u); put(c, `M${a - 1.2} ${b - 2.8}L${a + 1.2} ${b - .2}`, null, 'rgba(120,58,14,.75)', 1.6); } return;
+  }
+  // a flat plate of metal on two crossed struts
+  if (k > .8) for (const [a, b] of [[3, q.w - 4], [q.w - 3, 4]]) { put(c, `M${q.x + a} ${q.y + 1}L${q.x + b} ${q.y + 13}`, null, INK, 3.8); put(c, `M${q.x + a} ${q.y + 1}L${q.x + b} ${q.y + 13}`, null, '#9aa3cc', 1.5); }
+  put(c, `M${q.x - .5} ${q.y - 3.4}H${x + .5}V${q.y + 2.4}H${q.x - .5}Z`, '#8b94c4', INK, 1.9); c.fillStyle = '#e6eafc'; c.fillRect(q.x + .6, q.y - 2.4, Math.max(0, q.w * k - 1.2), 2.5); if (k > .9) for (const u of [.18, .82]) dot(c, q.x + q.w * u, q.y + .9, .9, '#3c4376');
+}
+function buggy(c, x, y, a, t, roll, joy) {
+  c.save(); c.translate(x, y); c.rotate(a); const b = roll ? Math.sin(t * 21) * .5 : 0; c.translate(0, b);
+  put(c, 'M-11 -15L-14 -29', null, INK, 1.8); c.save(); c.translate(-14, -30); c.rotate(-.5 + .2 * Math.sin(t * 1.2)); put(c, 'M-6 -3Q0 5 6 -3Z', shade(c, -6, -3, 6, 3, ...METAL), INK, 1.7); dot(c, 0, -5, 1.5, '#ff8f74', INK, 1); c.restore();
+  put(c, 'M-2 -15Q0 -27 10 -26Q16 -25 17 -15Z', shade(c, 0, -26, 14, -14, '#e6fbff', '#9fdcf6', '#4f9fce'), INK, 2.1); put(c, 'M3 -17Q4.500 -22.500 9 -23', null, 'rgba(255,255,255,.9)', 1.7);
+  put(c, 'M-18 -8Q-18 -15.500 -11 -15.500H15Q21 -15 21.500 -8Q21 -5 17 -5H-15Q-18 -5 -18 -8Z', shade(c, 0, -16, 0, -4, '#ffd98a', '#f7a23e', '#c4661e'), INK, 2.2); rr(c, -14, -12.5, 9, 4.4, 1.6); c.fillStyle = '#fff3d0'; c.fill(); c.lineWidth = 1.4; c.stroke(); dot(c, 20, -9.5, 2.2, '#fffbe0', INK, 1.3); if (joy) halo(c, 27, -8, 15, '255,244,190', .55);
+  for (const d of [-11, 12]) { c.save(); c.translate(d, -5 - b); c.rotate(x * .16); dot(c, 0, 0, 6.6, ball(c, 0, 0, 7, '#7b81ac', '#464b78', '#2b2e54'), INK, 2); for (let i = 0; i < 6; i++) { c.rotate(1.047); put(c, 'M0 -4.600V-6.400', null, '#aab2d8', 1.5); } dot(c, 0, 0, 2.5, '#e8ecff', INK, 1.2); c.restore(); }
+  c.restore();
+}
+function station(c, x, y, on, open, t, k = 1) {   // a dome with a door; x, y: the middle of its foot
+  c.save(); c.translate(x, y); c.scale(k, k); if (on > .02) halo(c, 0, -20, k > 1 ? 36 : 52, '255,226,140', .5 * on); rr(c, -34, -25, 14, 25, 3); c.fillStyle = shade(c, -34, 0, -20, 0, ...METAL); c.fill(); c.lineWidth = 2.2; c.strokeStyle = INK; c.stroke(); rr(c, -31.5, -19, 9, 19, 4); c.fillStyle = open > .4 ? '#ffe9a6' : '#454a7c'; c.fill(); c.lineWidth = 1.7; c.stroke();
+  put(c, 'M-20 0V-14Q-19 -42 7 -42Q33 -42 34 -14V0Z', shade(c, -20, -40, 34, 0, '#f4fbff', '#a9cdf0', '#5e76b4'), INK, 2.5); put(c, 'M-20 -14H34M-5 -39V-14M19 -39.500V-14', null, 'rgba(27,24,56,.38)', 1.7); put(c, 'M-14 -20Q-11 -34 1 -37.500', null, 'rgba(255,255,255,.9)', 2.5);
+  for (let i = 0; i < 3; i++) dot(c, -8 + i * 15, -7, 3.6, on > .1 + i * .25 ? '#ffe27a' : '#3b4274', INK, 1.7); put(c, 'M22 -39V-55', null, INK, 2); const f = Math.sin(t * 2.2) * 1.4; put(c, `M22 -56L36 ${-52 + f}L22 -47Z`, shade(c, 22, -56, 36, -48, '#ffb08c', '#e8543e'), INK, 1.7); c.restore();
+}
+Scenes.add('buggy', {
+  box: [398, 168, 0],
+  start: () => ({ seq: [], at: 0, way: [], pop: [], x: X0 - 22, on: 0, drops: [], done: false, call: 0 }),
+  set(s, d) { s.seq = [...d.seq]; s.way = way(s.seq); s.at = d.at; s.pop = s.seq.map((_, i) => +(i < d.at)); s.done = d.at >= s.seq.length; s.x = s.at ? s.way[s.at - 1].x + s.way[s.at - 1].w - 15 : X0 - 22; s.on = +s.done; s.drops = []; },
+  spot: (s, i = s.at) => { const q = s.way[Math.min(i, s.way.length - 1)]; return [q.x + q.w / 2, q.y - 6]; },
+  act: { step(s) { if (s.at < s.way.length) s.pop[s.at++] = .001; s.done = s.at >= s.way.length; return 420; }, call(s) { s.call = 1; return 600; } },
+  won(s) { s.done = true; },
+  icon(c, done) { if (done) { station(c, 46, 88, 1, 1, .4, 1.34); return; } put(c, 'M4 92Q24 76 50 78T96 88V96H4Z', shade(c, 0, 76, 0, 96, ...MOON), INK, 2.8); c.save(); c.translate(48, 78); c.scale(2.05, 2.05); buggy(c, 0, 1, -.04, .4, false, 0); c.restore(); },
+  step(s, dt) {
+    s.t += dt; float(s, dt, 150); let busy = false; s.call = Math.max(0, s.call - dt / .7);
+    s.pop = s.pop.map((v, i) => { if (v <= 0 || v >= 1) return v; const w = Math.min(1, v + dt / .4); busy = true; if (w >= 1) { const q = s.way[i]; burst(s, q.x + q.w, q.to + 8, 5, 30, '#e6e2f4', 0); } return w; });
+    const free = s.pop.findIndex(v => v < 1), n = free < 0 ? s.at : free, to = s.done && free < 0 ? s.way.at(-1).x + s.way.at(-1).w + 12 : n ? s.way[n - 1].x + s.way[n - 1].w - 15 : X0 - 22; s.roll = to - s.x > .5; if (s.roll) { s.x += Math.min(to - s.x, dt * mix(24, 70, cl((to - s.x) / 26))); busy = true; if (Math.random() < dt * 9) s.drops.push({ x: s.x - 17, y: height(s, s.x - 14) - 2, vx: -18, vy: -8, r: 1.1 + Math.random() * 1.2, c: '#cfcbe4', l: .5 }); }
+    if (s.done && !s.roll) { s.on = near(s.on, 1, dt, 2.6); busy = true; } return busy || s.drops.length || s.call;
+  },
+  draw(s, c, { l, r, top }) {
+    if (!s.way.length) return; const t = s.t, e = s.way.at(-1), ex = e.x + e.w, ey = e.to, n = s.way.length;
+    // home in the sky, far hills, then the ground that climbs a little below the track
+    const hx = 84, hy = 34 + Math.sin(t * .4); halo(c, hx, hy, 34, '120,190,255', .35); dot(c, hx, hy, 15, ball(c, hx, hy, 16, '#c8f0ff', '#4aa6ea', '#1c4f9c'), INK, 2); c.save(); c.beginPath(); c.arc(hx, hy, 14, 0, 7); c.clip(); put(c, `M${hx - 13} ${hy - 6}Q${hx - 5} ${hy - 12} ${hx + 1} ${hy - 6}T${hx - 4} ${hy + 3}T${hx - 13} ${hy - 6}ZM${hx + 3} ${hy + 3}Q${hx + 9} ${hy} ${hx + 12} ${hy + 5}T${hx + 3} ${hy + 11}Z`, '#6fcf97'); put(c, `M${hx - 12} ${hy + 6}Q${hx - 3} ${hy + 2} ${hx + 5} ${hy - 3}`, null, 'rgba(255,255,255,.75)', 2.6); c.restore();
+    put(c, `M${l - 6} 140Q${l + 40} 104 ${l + 92} 122T${l + 210} 108T${r + 8} 92V180H${l - 6}Z`, 'rgba(120,112,166,.38)');
+    const P = [[l - 6, 140], [X0 - 10, Y0 + 6]]; s.way.forEach((q, i) => P.push([q.x + q.w * .5, (q.y + q.to) / 2 + 9 + 2 * rnd(i + 3)])); P.push([ex, ey + 4], [ex + 78, ey + 4], [r + 8, ey + 14], [r + 8, 180], [l - 6, 180]);
+    const g = new Path2D(); g.moveTo(...P[0]); for (let i = 1; i < P.length - 5; i++) g.quadraticCurveTo(...P[i], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2); P.slice(-5).forEach(p => g.lineTo(...p)); g.closePath(); put(c, g, shade(c, 40, 60, 230, 180, ...MOON), INK, 2.3); c.save(); c.clip(g); for (const [x, y, w] of [[96, 152, 17], [170, 140, 13], [226, 151, 21], [292, 128, 15], [330, 152, 18], [262, 122, 8]]) crater(c, x, y, w, .85); c.restore();
+    station(c, ex + 45, ey + 4, s.on, s.done ? 1 : 0, t);
+    c.setLineDash([3, 3]); s.way.forEach((q, i) => { if (i < s.at) return; const next = i === s.at, p = new Path2D(`M${q.x + 1} ${q.y - 2.5}L${q.x + q.w - 1} ${q.to - 2.5}V${q.to + 3.5}L${q.x + 1} ${q.y + 3.5}Z`); put(c, p, next ? 'rgba(255,226,122,.4)' : 'rgba(24,20,56,.3)', next ? GOLD : 'rgba(255,255,255,.75)', next ? 2.2 : 1.3); }); c.setLineDash([]);
+    s.way.forEach((q, i) => { if (s.pop[i] > 0) track(c, q, s.pop[i] >= 1 ? 1 : out(s.pop[i])); });
+    const a = Math.atan2(height(s, s.x + 11) - height(s, s.x - 11), 22), fade = s.done ? 1 - sm(ex + 2, ex + 11, s.x) : 1; if (fade > 0) { c.globalAlpha = fade; buggy(c, s.x, (height(s, s.x + 11) + height(s, s.x - 11)) / 2 - 3, a, t, s.roll, 1); c.globalAlpha = 1; }
+    if (s.at < n) { const q = s.way[s.at], lie = q.d === 'h', w = lie ? 42 : 17, h = lie ? 17 : 42, k = 1 + .05 * Math.sin(t * 3) + .2 * Math.sin(s.call * Math.PI * 3) * s.call, x = Math.max(q.x + q.w / 2 + 5, X0 + 16), y = Math.max(top + 5 + h / 2, q.to - (lie ? 36 : 24) - h / 2); c.save(); c.translate(x, y); c.scale(k, k); halo(c, 0, 0, 36, '255,226,122', .5); rr(c, -w / 2, -h / 2, w, h, 8.5); c.fillStyle = 'rgba(24,20,60,.9)'; c.fill(); c.lineWidth = 2.2; c.strokeStyle = GOLD; c.stroke(); for (const d of [-12, 0, 12]) dot(c, lie ? d : 0, lie ? 0 : d, 4.4, ball(c, lie ? d : 0, lie ? 0 : d, 4.6, '#ffffff', '#ffeaa0', '#ffc94a')); c.restore(); }
+    drops(s);
+  },
+});
+}
+
+// ---------- Big Telescope: one of each piece melts into a lens. With every lens the picture in the round window gets sharper ----------
+{
+const PX = 142, PY = 82, TILT = -.42, VX = 322, VY = 62, R = 41, sx = k => 90 + k * 30, SY = 139, along = u => [PX + Math.cos(TILT) * u, PY + Math.sin(TILT) * u], lensAt = i => along([-16, 12, 42][i]);
+const lens = (c, x, y, a, k, g = 1) => { c.save(); c.translate(x, y); c.rotate(a); c.scale(k, k); c.beginPath(); c.ellipse(0, 0, 5.4, 14.5, 0, 0, 7); c.fillStyle = shade(c, -5, -14, 5, 14, '#ffffff', '#9ff0ff', '#3fa9da'); c.globalAlpha *= g; c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); put(c, 'M-2 -9Q-3.500 0 -1.500 8', null, 'rgba(255,255,255,.95)', 1.7); c.restore(); };
+function scope(c, t, s) {   // the tube, open at the side so that its three places can be seen
+  for (const [a, b] of [[-26, 48], [26, 48], [2, 52]]) { put(c, `M${PX} ${PY + 8}L${PX + a} ${PY + b}`, null, INK, 7.4); put(c, `M${PX} ${PY + 8}L${PX + a} ${PY + b}`, null, '#a4acd2', 3.4); }
+  c.save(); c.translate(PX, PY); c.rotate(TILT); const tube = (x, w, h, col) => { rr(c, x, -h / 2, w, h, 4); c.fillStyle = shade(c, 0, -h / 2, 0, h / 2, ...col); c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(); };
+  tube(-64, 16, 17, ['#8a90bc', '#565c8e', '#343960']); tube(-50, 20, 27, METAL); tube(-32, 92, 40, ['#ffffff', '#c3cbea', '#767fb2']); tube(57, 15, 48, ['#ffd98a', '#f4a13c', '#b8601f']); rr(c, -26, -12, 80, 24, 7); c.fillStyle = 'rgba(26,24,66,.88)'; c.fill(); c.lineWidth = 1.8; c.stroke(); put(c, 'M-26 -16.500H50', null, 'rgba(255,255,255,.9)', 2.2); c.restore();
+  dot(c, PX, PY + 9, 7, ball(c, PX, PY + 9, 7, '#ffe6a8', '#f4a13c', '#a85a1c'), INK, 2);
+}
+function view(c, x, y, r, clear, t) {   // what it sees: colours that run into each other at first, a world with rings at the end
+  c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip(); c.fillStyle = shade(c, x - r, y - r, x + r, y + r, '#33206e', '#1c1548', '#0c0b28'); c.fillRect(x - r, y - r, r * 2, r * 2); const b = 1 - clear;
+  halo(c, x - r * .4, y + r * .3, r * .9, '230,110,220', .5); halo(c, x + r * .5, y - r * .4, r * .8, '90,170,255', .5); for (let i = 0; i < 16; i++) { const a = x - r + rnd(i + 2) * r * 2, d = y - r + rnd(i + 33) * r * 2, q = r * (.02 + .02 * rnd(i + 5)); c.globalAlpha = clear * (.6 + .4 * Math.sin(t * 2 + i * 2)) + .12; dot(c, a, d, q + b * r * .06, '#fff'); } c.globalAlpha = 1;
+  if (b > .03) for (let i = 0; i < 9; i++) { const a = i * .7, d = r * .3 * b; halo(c, x + Math.cos(a) * d, y + Math.sin(a) * d, r * (.75 + .25 * b), i % 2 ? '255,201,138' : '255,150,185', .2 + .22 * b); } c.globalAlpha = sm(.3, 1, clear);
+  c.save(); c.translate(x, y); c.rotate(-.34); c.scale(r / 41, r / 41); const ring = (a, e) => { for (const [w, col] of [[8.6, INK], [5.6, '#ffe3a4'], [1.4, '#d99a5c']]) { c.beginPath(); c.ellipse(0, 0, 30, 8.5, 0, a, e); c.lineWidth = w; c.strokeStyle = col; c.stroke(); } }; ring(Math.PI, 6.2832); dot(c, 0, 0, 17, ball(c, 0, 0, 18, '#ffe9c4', '#ff9f7c', '#c04a7e'), INK, 2.2); c.save(); c.beginPath(); c.arc(0, 0, 16, 0, 7); c.clip(); put(c, 'M-18 -6Q0 0 18 -6M-18 5Q0 11 18 5', null, 'rgba(255,240,210,.5)', 3.4); c.restore(); ring(0, Math.PI); c.restore(); c.globalAlpha = 1;
+  put(c, `M${x - r * .72} ${y - r * .3}Q${x - r * .6} ${y - r * .72} ${x - r * .16} ${y - r * .82}`, null, 'rgba(255,255,255,.55)', r * .09); c.restore();
+}
+const EAT = 1.7;
+Scenes.add('scope', {
+  box: [398, 168, 0],
+  start: o => ({ n: o.n, at: 0, has: [], land: [0, 0, 0, 0, 0], eat: null, clear: 0, drops: [], pics: o.pics, call: 0, party: 0 }),
+  set(s, d) { s.at = d.at; s.has = [...d.has]; s.land = s.land.map((_, k) => +s.has.includes(k)); s.eat = null; s.clear = d.at / s.n; s.drops = []; },
+  spot: (s, i, ev) => [sx(ev?.k ?? 2), SY],
+  act: { lay(s, e) { s.land[e.k] = .001; if (e.pearl) { s.eat = { t: 0, n: s.at }; s.at++; s.has = []; } else s.has.push(e.k); return 420; }, call(s) { s.call = 1; return 600; } },
+  won(s) { s.party = .001; for (let i = 0; i < 12; i++) s.drops.push({ x: VX + Math.cos(i / 12 * 6.3) * R, y: VY + Math.sin(i / 12 * 6.3) * R, vx: Math.cos(i / 12 * 6.3) * 40, vy: Math.sin(i / 12 * 6.3) * 40, r: 2, c: GOLD, l: 1 }); },
+  icon(c, done) { if (done) { view(c, 50, 50, 42, 1, 1); dot(c, 50, 50, 42, null, INK, 9); dot(c, 50, 50, 42, null, '#f4b14a', 4.5); return; } c.save(); c.translate(50, 53); c.scale(.72, .84); c.translate(-PX - 3, -PY - 5); scope(c, 0); c.restore(); },
+  step(s, dt) {
+    s.t += dt; float(s, dt, 170); let busy = false; s.call = Math.max(0, s.call - dt / .7); s.land = s.land.map((v, k) => { if (v <= 0 || v >= 1) return v; busy = true; return Math.min(1, v + dt / .38); });
+    const e = s.eat; if (e) { const was = e.t; e.t += dt; busy = true; const past = v => was < v && e.t >= v; if (past(.62)) burst(s, sx(2), SY - 24, 12, 60, '#c8f6ff', 0); if (past(EAT - .3)) { const [x, y] = lensAt(e.n); burst(s, x, y, 8, 46, '#ffffff', 0); } if (was < .55 && e.t >= .55) s.land = s.land.map((_, k) => +s.has.includes(k)); if (e.t > EAT) s.eat = null; }
+    const to = (s.at - (e && e.t < EAT - .3 ? 1 : 0)) / s.n, was = s.clear; s.clear = near(s.clear, to, dt, 2.4); if (s.party) s.party += dt; return busy || s.drops.length || s.call || Math.abs(was - s.clear) > .001 || s.party && s.party < 1.6;
+  },
+  draw(s, c, { l, r }) {
+    const t = s.t, e = s.eat; ground(c, l, r, 126, MOON, INK); for (const [x, y, w] of [[50, 139, 13], [292, 144, 20], [354, 137, 11]]) crater(c, x, y, w);
+    // its look: from the tube to the round window
+    { const [a, b] = along(74), g = c.createLinearGradient(a, b, VX, VY); g.addColorStop(0, `rgba(160,236,255,${.16 + .3 * s.clear})`); g.addColorStop(1, `rgba(160,236,255,${.05 + .1 * s.clear})`); c.fillStyle = g; c.beginPath(); c.moveTo(a - 7, b - 18); c.lineTo(VX - 14, VY - R + 2); c.lineTo(VX - 14, VY + R - 2); c.lineTo(a + 9, b + 20); c.fill(); }
+    scope(c, t, s); for (let i = 0; i < s.n; i++) { const [x, y] = lensAt(i); if (i < s.at && !(e && e.n === i && e.t < EAT - .3)) lens(c, x, y, TILT, .78); else { c.save(); c.translate(x, y); c.rotate(TILT); c.setLineDash([2.6, 2.6]); c.beginPath(); c.ellipse(0, 0, 4.4, 10.8, 0, 0, 7); c.lineWidth = 1.5; c.strokeStyle = 'rgba(200,240,255,.9)'; c.stroke(); c.restore(); } }
+    const k = 1 + (s.party ? .07 * Math.sin(Math.min(1, s.party / 1.4) * Math.PI * 3) * (1 - Math.min(1, s.party / 1.4)) : 0); if (s.clear > .05) halo(c, VX, VY, R + 22, '150,220,255', .4 * s.clear); view(c, VX, VY, R * k, s.clear, t); dot(c, VX, VY, R * k, null, INK, 8.5); dot(c, VX, VY, R * k, null, shade(c, VX - R, VY - R, VX + R, VY + R, '#ffe6a8', '#f4a13c', '#a85a1c'), 4.4);
+    // a tray with one place for each piece
+    rr(c, sx(0) - 19, SY - 15, 158, 30, 15); c.fillStyle = 'rgba(28,24,66,.82)'; c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke();
+    for (let q = 0; q < 5; q++) { const x = sx(q), v = s.land[q], im = s.pics[q], beg = s.call && v <= 0 ? 1 + .16 * Math.abs(Math.sin(s.call * Math.PI * 3)) * s.call : 1; if (e && e.t < .62 && v > 0) { const u = sm(.08 + q * .02, .58, e.t); image(c, im, mix(x, sx(2), u), mix(SY, SY - 24, u) - Math.sin(u * Math.PI) * 10, 12 * (1 - .7 * u), 1 - sm(.85, 1, u)); continue; } const full = v > 0; dot(c, x, SY, 12.6 * beg, full ? 'rgba(64,56,120,.95)' : 'rgba(18,16,46,.7)', full ? GOLD : 'rgba(255,255,255,.7)', full ? 2.3 : 1.5); if (full) image(c, im, x, SY - (1 - Math.min(1, v * 1.6)) * 8, 11.4 * mix(.5, 1, v >= 1 ? 1 : spring(v, 2))); else image(c, im, x, SY, 9.8 * beg, .4); }
+    if (e && e.t > .55 && e.t < EAT - .3) { const u = sm(.85, EAT - .3, e.t), [x, y] = lensAt(e.n), g = spring(cl((e.t - .55) / .5), 2); halo(c, mix(sx(2), x, u), mix(SY - 26, y, u) - Math.sin(u * Math.PI) * 22, 26, '190,245,255', .7); lens(c, mix(sx(2), x, u), mix(SY - 26, y, u) - Math.sin(u * Math.PI) * 22, mix(0, TILT, u), g * mix(1.15, .78, u)); }
+    drops(s);
+  },
+});
+}
+
+const ICE = ['#f2fbff', '#a9d4ee', '#5d8fc0'];
+const ringed = (c, x, y, k, a = 1) => { c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(-.3); c.scale(k, k); const ring = (u, v) => { for (const [q, w, col] of [[44, 6, 'rgba(214,240,255,.75)'], [35, 4, 'rgba(160,200,240,.6)']]) { c.beginPath(); c.ellipse(0, 0, q, q * .24, 0, u, v); c.lineWidth = w; c.strokeStyle = col; c.stroke(); } }; ring(Math.PI, 6.2832); dot(c, 0, 0, 22, ball(c, 0, 0, 23, '#e9fbff', '#8fc6ee', '#3c67ae')); c.save(); c.beginPath(); c.arc(0, 0, 22, 0, 7); c.clip(); put(c, 'M-24 -8Q0 0 24 -8M-24 6Q0 14 24 6', null, 'rgba(255,255,255,.3)', 5); c.restore(); ring(0, Math.PI); c.restore(); };
+
+const FIRE = ['#ffd98a', '#f28a3c', '#a83a2c'];
+// a star close by: its edge is never still
+const sun = (c, x, y, r, t, near) => { if (!near) halo(c, x, y, r * 2, '255,190,90', .5); halo(c, x, y, r * 1.45, '255,226,140', .6); for (const [far, col, v] of [[.17, 'rgba(255,150,60,.5)', 1], [.09, 'rgba(255,206,96,.75)', -1.3]]) { const f = new Path2D(); for (let i = 0; i <= 90; i++) { const a = i / 90 * 6.2832, q = r * (1 + far * (.62 + .24 * Math.sin(a * 6 + t * v) + .2 * Math.sin(a * 9 - t * v * 1.4))); f.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } put(c, f, col); } const e = new Path2D(); e.arc(x, y, r, 0, 7); put(c, e, ball(c, x, y, r, '#fffbe0', '#ffd257', '#f58a2c'), '#8a3418', 2.6); c.save(); c.clip(e); for (let i = 0; i < 7; i++) { const a = rnd(i) * 6.28 + t * .05, q = r * (.25 + .6 * rnd(i + 5)); c.globalAlpha = .28; dot(c, x + Math.cos(a) * q, y + Math.sin(a) * q, r * (.1 + .12 * rnd(i + 9)), i % 2 ? '#fff6c8' : '#e8642a'); } c.globalAlpha = 1; c.restore(); };
+
+const HOLE = (c, x, y, k, t) => { halo(c, x, y, 40 * k, '190,120,255', .45); c.save(); c.translate(x, y); c.rotate(-.35); c.scale(k, k); const arm = (u, v) => { for (const [q, w, col] of [[30, 7, 'rgba(255,150,120,.55)'], [25, 4, '#ffd08a'], [21, 2.2, '#fff4d2']]) { c.beginPath(); c.ellipse(0, 0, q, q * .28, 0, u, v); c.lineWidth = w; c.strokeStyle = col; c.stroke(); } }; arm(Math.PI, 6.2832); dot(c, 0, 0, 13, '#0b0820', '#ffb98a', 1.8); arm(0, Math.PI); c.rotate(t * .9); c.restore(); };
+const star5 = (x, y, r, a = 0, q = .46) => { const p = new Path2D(); for (let i = 0; i < 10; i++) { const u = i * .62832 - 1.5708 + a, d = i % 2 ? r * q : r; p.lineTo(x + Math.cos(u) * d, y + Math.sin(u) * d); } p.closePath(); return p; };
+
+})(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

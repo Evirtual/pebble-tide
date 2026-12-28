@@ -113,7 +113,7 @@ biggest line:
 
 The other places have two each as well: a mini (ids from 201) and a medium stop (the old fifth level of the place). Three small files hold everything
 about one of them, and nothing about it is anywhere else: its rule in `js/side.js` (what one clearing does, what works against the player, when it is
-done, how a damaged save is mended), its picture in `js/scenes-sea.js`, and its words in `js/stages.js` (card, messages, Rules, and which part of the
+done, how a damaged save is mended), its picture in `js/scenes-sea.js` or `js/scenes-space.js`, and its words in `js/stages.js` (card, messages, Rules, and which part of the
 picture moves for what). A new one needs an entry in each and a level with `side: { rule, scene, ... }`; the tests in `tests/engine.test.mjs` and
 `tests/ui.html` then play it without another line.
 
@@ -124,6 +124,7 @@ picture moves for what). A new one needs an entry in each and a level with `side
 - Stone Steps (15): 13 steps, 12 moves. The next step needs a line across or a line down; four or more build two if both fit.
 - Pearl Clam (204): 3 pearls, 14 moves. Three of a kind lay one of it ready; one of each of the five kinds makes a pearl.
 - Turtle Trail (20): 48 strokes, 14 moves. Every piece is one stroke, every snail takes two back.
+- Big Telescope (205): 3 lenses, 14 moves, by the rule of the Pearl Clam. Moon Buggy (25): 13 parts of the way, 12 moves, by the rule of the Stone Steps.
 
 | | careful | casual | random | biggest line |
 | --- | --- | --- | --- | --- |
@@ -133,6 +134,8 @@ picture moves for what). A new one needs an entry in each and a level with `side
 | Stone Steps | 99% | 86% | 0% | 5% |
 | Pearl Clam | 94% | 75% | 5% | 50% |
 | Turtle Trail | 94% | 80% | 9% | 65% |
+| Big Telescope | 95% | 80% | 9% | 62% |
+| Moon Buggy | 100% | 86% | 1% | 5% |
 
 `moves` and the numbers of `tug`, `build` and `side` are the ones to change; the stars follow from the scores.
 

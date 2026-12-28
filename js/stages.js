@@ -74,5 +74,26 @@ root.Stages = {
     fell: 'What falls into line by itself brings points. Your own lines build.',
     rule: ['Stone Steps', 'Lines across build forward, lines down build up. The three dots show which way the next step needs. Four or more build two steps when both fit.'],
   },
+  buggy: {
+    aim: 'Build the way to the station', won: 'The buggy is home!',
+    lost: n => n === 1 ? 'One part of the way was missing' : `${up(N[n] || n)} parts of the way were missing`,
+    told: (s, q) => `${s.at} of ${q.n} parts of the way are built. The next one needs a line ${s.seq[s.at] === 'h' ? 'across' : 'down'}`,
+    act: ev => ['step', ev.d === 'h' ? 'track' : 'ramp'],
+    say: (did, s, q) => did.length > 1 ? 'Two parts of the way at once!' : s.at === q.n - 1 ? 'One more part!' : '',
+    none: s => `The next part needs a line ${s.seq[s.at] === 'h' ? 'across, side by side' : 'down, one above the other'}.`,
+    fell: 'What falls into line by itself brings points. Your own lines build.',
+    rule: ['Moon Buggy', 'Lines across drive on, lines down climb. The three dots show which way the next part needs. Four or more build two when both fit.'],
+  },
+  scope: {
+    aim: 'Make three lenses', won: 'What a view!',
+    open: q => ({ n: q.n }),
+    lost: (n, s) => `${up(some(3 - Math.floor((15 - n) / 5), 'lens', 'lenses'))} ${n > 5 ? 'were' : 'was'} missing`,
+    told: (s, q) => `${s.at} of ${q.n} lenses are in the telescope. ${s.has.length} of ${q.kinds.length} pieces lie ready for the next one`,
+    act: ev => ['lay', ev.pearl ? 'lens' : 'lay'], from: (ev, gone) => gone.filter(g => g.k === ev.k),
+    say: (did, s, q, K) => did.some(e => e.pearl) ? s.at === q.n - 1 ? 'A new lens! One more to go.' : s.at < q.n ? 'A new lens! The view gets clearer.' : '' : s.has.length === q.kinds.length - 1 ? `Only ${K[q.kinds.find(k => !s.has.includes(k))].many} are missing for a lens.` : '',
+    none: (s, q, K) => (l => `Those lie ready already. Still needed: ${l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0]}.`)(q.kinds.filter(k => !s.has.includes(k)).map(k => K[k].many)),
+    fell: 'What falls into line by itself brings points. Your own lines fill the tray.',
+    rule: ['Big Telescope', 'Clear three of a kind with your own line and one of them lies ready. One of each piece melts into a lens, and with every lens the view gets clearer.'],
+  },
 };
 })(typeof module !== 'undefined' && module.exports ? module.exports : globalThis);

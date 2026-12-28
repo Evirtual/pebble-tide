@@ -120,9 +120,9 @@ const LEVELS = [
   { name: 'Rocky Orbit', kinds: [0, 1, 2, 3, 4], moves: 12, goal: { rock: 1, k: { 3: 26 } }, stars: [11500, 16250],
     tip: 'Make a line right beside an asteroid to break it.',
     map: ['........', 'R......R', '........', '..o..o..', '........', 'Rr....rR', '........', '#......#'] },
-  { name: 'Frosty Crater', kinds: [0, 1, 2, 3, 4], moves: 13, goal: { sand: 1, k: { 2: 26 } }, stars: [12500, 16750],
-    tip: 'Frost holds a piece still, even against a whirl.',
-    map: ['#.....#', '..n.n..', '.......', '.s.o.s.', '.s...s.', '.ss.ss.', '.SSSSS.', '##...##'] },
+  { name: 'Moon Buggy', kinds: [0, 1, 2, 3, 4], moves: 12, goal: {}, medium: 1, side: { rule: 'steps', scene: 'buggy', n: 13 }, stars: [5750, 9000],
+    tip: 'Lines\u00a0across\u00a0drive\u00a0on. Lines\u00a0down\u00a0climb.',
+    map: ['#......#', '........', '........', '........', '........', '#......#'] },
 
   // P is a launch pad
   { name: 'First Flight', kinds: [0, 1, 2, 3, 4], moves: 14, goal: { lift: 2 }, stars: [6750, 10500],
@@ -191,6 +191,9 @@ const MINIS = [
   { id: 204, area: 3, name: 'Pearl Clam', kinds: [0, 1, 2, 3, 4], moves: 14, goal: {}, side: { rule: 'clam', scene: 'clam', n: 3, kinds: [0, 1, 2, 3, 4] }, stars: [7250, 10750],
     tip: 'One of each piece makes a pearl.',
     map: ['##....##', '........', '........', '........', '........', '##....##'] },
+  { id: 205, area: 4, name: 'Big Telescope', kinds: [0, 1, 2, 3, 4], moves: 14, goal: {}, side: { rule: 'clam', scene: 'scope', n: 3, kinds: [0, 1, 2, 3, 4] }, stars: [7750, 11500],
+    tip: 'One of each piece makes a lens.',
+    map: ['........', '........', '........', '........', '........', '##....##'] },
 ];
 MINIS.forEach(l => { l.mini = 1; LEVELS.splice(LEVELS.findIndex(q => q.id === l.area * 5 + 5), 0, l); });
 // The number a player sees is the stone's place on the way, all stones counted. The ids stay as they were, because the saves know the levels by them
