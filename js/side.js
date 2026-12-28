@@ -25,14 +25,15 @@ const Side = {
     line(s, q, c) { const k = Math.min(q.n - s.at, c.pair ? 2 : c.made); s.at += k; return Array.from({ length: k }, () => ({ bar: 1 })); },
     have: s => s.at, need: q => q.n, mend: (s, q) => ({ at: whole(s?.at, 0, q.n - 1, 0) }),
   },
-  // Load the Raft: what is cleared left of the middle becomes crates on the left, right of it on the right. A side that is two crates heavier lets the next slide off
+  // Load the Raft: what is cleared left of the middle becomes crates on the left, right of it on the right. A line in the middle, or as much on one side as on the other, goes to the side that has less. A side that is two crates heavier lets the next slide off
   raft: {
     start: () => ({ l: 0, r: 0 }),
     line(s, q, c) {
-      const L = c.gone.filter(g => g.k >= 0 && g.i % c.W < c.W / 2).length, R = c.all - L, a = L > R ? 'l' : R > L ? 'r' : s.l <= s.r ? 'l' : 'r', b = a === 'l' ? 'r' : 'l', out = [];
+      const m = (c.W - 1) / 2, side = d => c.gone.filter(g => g.k >= 0 && Math.sign(g.i % c.W - m) === d).length, L = side(-1), R = side(1), a = L > R ? 'l' : R > L ? 'r' : Side.raft.low(s), b = a === 'l' ? 'r' : 'l', out = [];
       for (let i = size(c.all); i > 0 && s[a] < q.n; i--) { const ok = s[a] - s[b] < q.tip; out.push({ side: a, ok, at: s[a] }); if (!ok) break; s[a]++; }
       return out;
     },
+    low: s => s.l <= s.r ? 'l' : 'r',   // where the middle goes
     have: s => s.l + s.r, need: q => q.n * 2, worth: s => s.l + s.r - Math.abs(s.l - s.r) * .3, shown: ['l', 'r'], some: () => ({ l: 4, r: 3 }), near: q => ({ l: q.n, r: q.n - 1 }),
     mend(s, q) { const l = whole(s?.l, 0, q.n, -1), r = whole(s?.r, 0, q.n, -1); return l < 0 || r < 0 || l + r >= q.n * 2 || Math.abs(l - r) > q.tip ? { l: 0, r: 0 } : { l, r }; },
   },

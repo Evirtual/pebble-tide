@@ -14,6 +14,8 @@
 const N = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four'], up = t => t[0].toUpperCase() + t.slice(1), some = (n, one, many = one + 's') => `${N[n] || n} ${n === 1 ? one : many}`;
 // Stone Steps and Moon Buggy: first what the three dots mean, as they lie now. Once something is built, and the next two want the same line, that four of a kind build both
 const dots = (s, parts) => { const across = s.seq[s.at] === 'h'; return s.at && s.seq[s.at + 1] === s.seq[s.at] ? `Match four ${across ? 'side by side' : 'on top of each other'} now and build two ${parts}.` : `Three dots ${across ? 'side by side: match a line across.' : 'on top of each other: match a line down.'}`; };
+// Load the Raft and Two Tanks: after the first loads, what a line in the middle does
+const middle = (s, does) => s.l + s.r > 0 && s.l + s.r < 9 ? `A line in the middle ${does}, as the arrow shows.` : '';
 const idle = s => `Nothing built. The dots want a line ${s.seq[s.at] === 'h' ? 'across' : 'down'}.`;
 root.Stages = {
   pier: {
@@ -41,10 +43,11 @@ root.Stages = {
     open: q => ({ n: q.n }),
     lost: n => n === 1 ? 'One crate was missing' : `${up(some(n, 'crate'))} were missing`,
     told: (s, q) => `${s.l} of ${q.n} crates on the left, ${s.r} of ${q.n} on the right`,
+    tip: s => middle(s, 'loads the lighter side'),
     act: ev => ev.ok ? ['load', 'crate'] : ['load', 'slip'],
     say: (did, s, q) => did.some(e => !e.ok) ? `Too heavy on the ${s.l > s.r ? 'left' : 'right'}! Load the ${s.l > s.r ? 'right' : 'left'} side first.` : s.l + s.r === q.n * 2 - 1 ? 'One more crate!' : s.l === q.n ? 'The left is full. Now the right.' : s.r === q.n ? 'The right is full. Now the left.' : '',
     none: (s, q) => s.l >= q.n ? 'The left is full. Clear pieces on the right.' : 'The right is full. Clear pieces on the left.',
-    rule: ['Load the Raft', 'Pieces cleared on the left half of the board load the left side, those on the right half the right side. Keep both about even: from a side that is too heavy the next crate slides off.'],
+    rule: ['Load the Raft', 'Pieces cleared on the left of the board load the left side, those on the right the right side. A line in the middle loads the lighter side, as the arrow shows. Keep both about even: from a side that is too heavy the next crate slides off.'],
   },
   clam: {
     aim: 'Make three pearls', won: 'Three pearls, and a happy clam!',
@@ -137,10 +140,11 @@ root.Stages = {
     open: q => ({ n: q.n, tip: q.tip }),
     lost: n => n <= 3 ? 'The tanks were almost full' : 'The tanks were not full yet',
     told: (s, q) => `The left tank is ${Math.round(s.l / q.n * 100)}% full, the right one ${Math.round(s.r / q.n * 100)}%`,
+    tip: s => middle(s, 'fills the emptier tank'),
     act: ev => ['load', ev.ok ? 'fuel' : 'spill'],
     say: (did, s, q) => did.some(e => !e.ok) ? `The ${s.l > s.r ? 'left' : 'right'} tank is shut. Fill the ${s.l > s.r ? 'right' : 'left'} one first.` : s.l + s.r === q.n * 2 - 1 ? 'One last drop!' : s.l === q.n ? 'The left is full. Now the right.' : s.r === q.n ? 'The right is full. Now the left.' : '',
     none: (s, q) => s.l >= q.n ? 'The left is full. Clear pieces on the right.' : 'The right is full. Clear pieces on the left.',
-    rule: ['Two Tanks', 'Pieces cleared on the left half of the board fill the left tank, those on the right half the right one. Watch the needle: past the red mark the fuller tank shuts until the other one has caught up.'],
+    rule: ['Two Tanks', 'Pieces cleared on the left of the board fill the left tank, those on the right the right one. A line in the middle fills the emptier tank, as the arrow shows. Watch the needle: past the red mark the fuller tank shuts until the other one has caught up.'],
   },
   stars: {
     aim: 'Light the star picture', won: 'It is Nook, made of stars!',

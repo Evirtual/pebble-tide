@@ -473,7 +473,7 @@ function build() {   // the ground: places, sand and the shore line; it stays pu
     if (c.h) return;
     const [x, y] = E.xy(st, i), d = el('cell' + ((x + y) % 2 ? ' alt' : '')), q = (a, e) => a || e ? 3 : 15;
     d.style.borderRadius = [q(has(x, y - 1), has(x - 1, y)), q(has(x, y - 1), has(x + 1, y)), q(has(x, y + 1), has(x + 1, y)), q(has(x, y + 1), has(x - 1, y))].map(v => v + 'px').join(' ');
-    if (LV().goal.bottle && E.shore(st, x) === i) d.classList.add('shore');
+    if (LV().goal.bottle && E.shore(st, x) === i) d.classList.add('shore'); if (halves() && x === (st.W - 1) / 2) d.classList.add('mid');
     at(d, i); b.append(d); cells[i] = { d, sand: null, over: null, sn: 0, on: 0, nn: 0 };
   });
   pits.clear(); E.holes(LV()).forEach((i, k) => { const h = el('pit', `<i><img src="${Art.hole()}" alt="" style="--n:${[144, 176, 128, 160, 192][k % 5]};--q:${k * 29}"></i>`); at(h, i); b.append(h); pits.set(i, h.firstChild); });
@@ -481,6 +481,7 @@ function build() {   // the ground: places, sand and the shore line; it stays pu
   doors = (st.doors || []).map((d, n) => d.map(i => { const h = el('door', `<i><img src="${Art.door(n)}" alt=""></i>`); at(h, i); b.append(h); return h; }));
   mark = null; if (st.star) { mark = { ring: el('mark', `<i><img src="${Art.mark()}" alt=""></i>`), n: el('markn', '<b></b>'), at: -1, wait: -1 }; b.append(mark.ring, mark.n); ring(st.star); }
   if (pads.size) { padPics = [...Array(E.TANK + 1).keys()].map(n => Art.pad(n)).concat(Art.flame()).map(src => { const im = new Image(); im.src = src; im.decode().catch(() => {}); return im; }); fuel(st.fuel); }
+  toSide = null; if (halves()) { const at0 = st.c.findIndex((c, i) => c.h && i % st.W === (st.W - 1) / 2); if (at0 >= 0) { toSide = el('toside', TO_SIDE); at(toSide, at0); b.append(toSide); } }   // the gap in the middle column says where a line there goes
   const c = el(''); c.id = 'cursor'; b.append(c); at(c, cur);
 }
 // The ring for the next star, with the moves left until then. It glows before the last of them, and only then
@@ -494,6 +495,9 @@ function ring({ at: i, wait }) {
 const doorAt = i => { const n = (S.game.doors || []).findIndex(d => d.includes(i)); return n < 0 ? null : { n, e: doors[n][S.game.doors[n].indexOf(i)] }; };
 function light(list) { $('board').querySelectorAll('.door b').forEach(e => e.remove()); list.forEach(i => { const d = doorAt(i); if (d) d.e.append(Object.assign(document.createElement('b'), { className: d.n ? 'gold' : '' })); }); }
 function linkUp(a, b, life = .7) { const d = doorAt(a); if (!d || calm()) return; const [x, y, c] = centre(a), [X, Y] = centre(b); add({ t: 'beam', x, y, X, Y, col: d.n ? '#ffe08a' : '#aefbe6', bend: c * .7, life }); }
+// Load the Raft and Two Tanks: the left and the right of the board belong to a side each, the middle to the one that has less
+const halves = () => LV().side?.rule === 'raft', TO_SIDE = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#0b2036" fill-opacity=".55" stroke="#fff" stroke-opacity=".5" stroke-width="2"/><path d="M10.500 24L23 12.500V19.500H37V28.500H23V35.500Z" fill="#ffd257" stroke="#1c1d3f" stroke-width="2.400" stroke-linejoin="round"/></svg>';
+let toSide = null;
 let padPics = [];   // every state of a pad and the flame, held ready so that none has to be worked out in the middle of a launch
 function fuel(list) { let k = 0; for (const p of pads.values()) { const n = list[k++]; if (p.n !== n) { p.pad.src = Art.pad(n); if (n > p.n && p.n >= 0 && !calm()) move(p.ship, [{ transform: 'none' }, { transform: `scale(${n >= E.TANK ? 1.3 : 1.12})` }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); p.n = n; } } }
 function ground(i, sand, rock, net) {   // draws what a place has on it, only when it changed
@@ -573,6 +577,7 @@ function hud(first) {
   }
   if (side) {
     const [g] = list; $('hp').firstChild.style.setProperty('--full', 1 - g.left / g.n);
+    if (toSide) { toSide.classList.toggle('r', E.Side.raft.low(shown.side) === 'r'); toSide.style.opacity = g.left ? '' : 0; }
     $('hp').setAttribute('aria-label', shown.tug ? `The chest: ${Math.round((1 - g.left / g.n) * 100)}% of the way to Nook` : lv.side ? sayOf(lv).told(shown.side, lv.side) : shown.build.up.map((n, i) => `${TOWER[lv.build.kinds[i]]} tower: ${n} of ${lv.build.storeys} floors`).join(', '));
     const q = shown.tug || shown.build || { wait: sayOf(lv).soon?.(shown.side, lv.side) ?? '' }; set($('soon'), g.left ? String(q.wait) : lv.side ? '' : '\u2713'); $('soon').parentNode.classList.toggle('soon', g.left > 0 && q.wait === 1); if (lv.side) { $('soonLbl').textContent = g.left && (waving && sayOf(lv).now || sayOf(lv).signs?.[1]) || ''; if (waving && g.left) { $('soon').textContent = ''; $('soon').parentNode.classList.add('soon'); } } if (lv.build && g.left) { $('soonLbl').textContent = waving ? 'Wave!' : 'Wave in'; $('soon').textContent = waving ? '' : String(Math.max(1, q.wait)); $('soon').parentNode.classList.toggle('soon', waving || q.wait <= 1); } else if (lv.build) $('soonLbl').textContent = '';
   }

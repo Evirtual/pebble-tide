@@ -295,7 +295,7 @@ const walk = (id, seed, pick, see) => { const lv = byId(id), st = E.start(lv, se
 const any = seed => (l, n) => l[(seed * 7 + n * 13) % l.length], clears = r => r.steps.filter(s => s.t === 'clear'), kinds = s => { const n = [0, 0, 0, 0, 0, 0]; s.gone.forEach(g => { if (g.k >= 0) n[g.k]++; }); return n; };
 test('tug of war: your line pulls by its size, what falls into place one step, and the crab pulls back on time, never past the start', () => {
   const lv = byId(202); let back = 0, short = 0, sizes = new Set(), won = 0, fell = 0;
-  for (let seed = 1; seed <= 80; seed++) walk(202, seed, any(seed), (was, st, r) => {
+  for (let seed = 1; seed <= 120; seed++) walk(202, seed, seed % 4 ? any(seed) : l => l.sort((a, b) => b.v - a.v)[0], (was, st, r) => {
     let at = was.tug.at; for (const [i, s] of clears(r).entries()) { const n = kinds(s).reduce((a, b) => a + b, 0), all = n > 4 ? 3 : n > 3 ? 2 : n > 2 ? 1 : 0, want = i ? Math.min(all, 1) : all; fell += want < all; assert.equal(s.pull, Math.min(want, lv.tug.steps - at)); at += s.pull; sizes.add(want); }
     const b = r.steps.filter(s => s.t === 'back'), due = !st.over && was.tug.wait === 1; assert.equal(b.length, +due); if (due) { back++; if (b[0].by < lv.tug.back) short++; assert.equal(b[0].by, Math.min(at, lv.tug.back)); at -= b[0].by; }
     assert.equal(st.tug.at, at); assert.ok(at >= 0 && at <= lv.tug.steps); assert.equal(st.over, at === lv.tug.steps ? 'won' : st.moves ? '' : 'lost'); if (!st.over) assert.equal(st.tug.wait, due ? lv.tug.every : was.tug.wait - 1);
@@ -350,7 +350,7 @@ const beside = LEVELS.filter(l => l.side), Side = E.Side;
 test('beside the board: every stage goes on by its own rule only, says what happened, and ends the level when it is done', () => {
   for (const lv of beside) {
     const R = Side[lv.side.rule], need = R.need(lv.side); let won = 0, did = 0;
-    for (let seed = 1; seed <= 40; seed++) walk(lv.id, seed, seed % 2 ? any(seed) : l => l.sort((a, b) => b.v - a.v)[0], (was, st, r) => {
+    for (let seed = 1; seed <= 60; seed++) walk(lv.id, seed, seed % 2 ? any(seed) : l => l.sort((a, b) => b.v - a.v)[0], (was, st, r) => {
       const all = clears(r).filter(s => s.gone.length + s.made.length); assert.ok(all.length && all.every((s, i) => s.first === !i && Array.isArray(s.side))); did += all.some(s => s.side.length);
       const mid = all.at(-1).stands, back = r.steps.filter(s => s.t === 'side'); assert.ok(back.length <= 1); assert.deepEqual(st.side, back.length ? back[0].side : lv.side.quiet || st.over || !R.after ? mid : st.side, lv.name);
       const now = R.have(st.side, lv.side), [g] = E.left(st, lv); assert.ok(now >= 0 && now <= need); assert.equal(g.left, need - now); assert.equal(st.over, now >= need ? 'won' : st.moves ? '' : 'lost'); if (st.over) assert.equal(back.length, 0, 'a move that ends it brings nothing against the player'); won += st.over === 'won';
@@ -368,6 +368,15 @@ const doing = (rule, q, ...lines) => { const s = Side[rule].start(q, () => 0), o
 test('the lamps: three of the piece in the bright one, in a line of your own; what falls lights none', () => {
   const q = { n: 3, own: 1, kinds: [0, 1, 2] }, s = Side.lamps.start(q, () => 0); assert.ok(s.seq.every((k, i) => k !== s.seq[i - 1]), 'never the same twice in a row');
   const [a, b, c] = s.seq; assert.deepEqual(doing('lamps', q, { n: { [b]: 5 } }, { n: { [a]: 2 } }, { n: { [a]: 3 }, own: false }, { n: { [a]: 3 } }, { n: { [b]: 3, [c]: 4 } })[1], [0, 0, 0, 1, 2]);
+});
+test('left, right and middle: the middle column goes to the side that has less, and so does a line that lies as much on one side as on the other', () => {
+  const q = { n: 12, tip: 2 }, line = (...xs) => ({ W: 7, all: xs.length, gone: xs.map(x => ({ i: 7 + x, k: 1 })) }), to = (s, ...xs) => Side.raft.line({ ...s }, q, line(...xs))[0]?.side;
+  for (const [l, r, side] of [[0, 0, 'l'], [3, 2, 'r'], [2, 3, 'l'], [12, 11, 'r'], [11, 12, 'l']]) { assert.equal(Side.raft.low({ l, r }), side); assert.equal(to({ l, r }, 3, 3, 3), side, 'a line down in the middle'); assert.equal(to({ l, r }, 2, 3, 4), side, 'a line across the middle'); }
+  assert.equal(to({ l: 3, r: 2 }, 1, 2, 3), 'l'); assert.equal(to({ l: 2, r: 3 }, 3, 4, 5), 'r'); assert.equal(to({ l: 5, r: 5 }, 2, 3, 4, 5), 'r');
+  for (const lv of beside.filter(l => l.side.rule === 'raft')) assert.equal(lv.map.filter(r => r[3] === '#').length, 1, lv.name + ': the gap for the arrow');
+});
+test('all that is played beside the board or against a guardian stands on seven columns and six rows', () => {
+  const l = LEVELS.filter(l => l.boss || l.side || l.tug || l.build); assert.equal(l.length, 24); for (const lv of l) { assert.equal(lv.map.length, 6, lv.name); for (const r of lv.map) { assert.equal(r.length, 7, lv.name); assert.equal([...r].map(c => c === '#').join(), [...r].reverse().map(c => c === '#').join(), lv.name + ': the same on both sides'); } }
 });
 test('the cage: every four or more break one bar, two specials swapped two, and never more than there are', () => {
   assert.deepEqual(doing('bars', { n: 4 }, {}, { made: 1 }, { made: 1, own: false }, { pair: true }, { made: 1 })[1], [0, 1, 1, 2, 0]);

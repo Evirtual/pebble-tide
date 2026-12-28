@@ -87,8 +87,8 @@
 #bossPic{grid-area:1/1/3/4;width:100%;height:var(--sh);align-self:end;display:grid;place-items:center}#bossPic>svg{display:block;width:100%;height:var(--sh);animation:bossbob 2.2s ease-in-out infinite alternate}@keyframes bossbob{from{transform:translateY(3px)}to{transform:translateY(-4px)}}
 .bchip small{font:600 13px/1.2 Rubik;color:var(--dim);white-space:nowrap}.bchip b{position:relative;display:grid;place-items:center;height:26px;min-width:20px;font:400 21px/1 Bungee}.bchip img{width:auto;height:26px}.bchip>*{flex:none}.bchip img.dots{width:58px;height:15px}.bchip em{position:absolute;right:-5px;bottom:-4px;font:400 14px/1 Bungee;color:#8ff0b8;text-shadow:0 0 3px #06263d,0 0 3px #06263d}
 .bchip.soon b{color:#ffb0a0}.bchip{transition:opacity .4s}#boss.won .bchip{opacity:0}   /* once it is won, nothing is asked for any more */
-#hp{grid-column:1/-1;position:relative;height:16px;margin:5px 30px 0;border-radius:8px;background:#0006;box-shadow:inset 0 0 0 1px #ffffff40;overflow:hidden}
-#hp i{position:absolute;inset:0;border-radius:8px;transform-origin:0 50%;background:linear-gradient(#ff9a86,#d8324f);transition:transform .35s ease-out}
+#hp{grid-column:1/-1;position:relative;height:12px;margin:5px 30px 0;border-radius:6px;background:#0006;box-shadow:inset 0 0 0 1px #ffffff40;overflow:hidden}
+#hp i{position:absolute;inset:0;border-radius:6px;transform-origin:0 50%;background:linear-gradient(#ff9a86,#d8324f);transition:transform .35s ease-out}
 
 /* ---------- powers, either side of Nook ---------- */
 #crew{display:grid;grid-template-columns:86px auto 86px;gap:14px;align-items:center;justify-content:center}
@@ -119,7 +119,7 @@
 #card[open] .gline img{animation:float 1.2s ease-in-out infinite alternate}
 #cScene .bub{animation-name:bubs;bottom:-14px}@keyframes bubs{0%{transform:none;opacity:0}20%{opacity:.8}100%{transform:translate(8px,-170px);opacity:0}}
 #cYes{animation:none}#card[open] #cYes{animation:invite 1.6s ease-in-out 1s infinite}@keyframes invite{0%,70%,100%{transform:none}85%{transform:scale(1.04)}}
-@media (max-height:700px){#cScene{height:106px;margin-bottom:14px}#cGoals{margin-top:17px}#cNote{margin-top:14px}.sign{padding-top:5px;padding-bottom:5px}.both .signs{margin-bottom:9px}#card .row2{margin-top:20px}#cScene .preview{height:76px;margin-bottom:10px}#cScene .bossart{width:128px}#cScene .who{width:100px}#boss{margin-top:8px}#hp{height:12px;margin-top:3px}
+@media (max-height:700px){#cScene{height:106px;margin-bottom:14px}#cGoals{margin-top:17px}#cNote{margin-top:14px}.sign{padding-top:5px;padding-bottom:5px}.both .signs{margin-bottom:9px}#card .row2{margin-top:20px}#cScene .preview{height:76px;margin-bottom:10px}#cScene .bossart{width:128px}#cScene .who{width:100px}#boss{margin-top:8px}#hp{height:10px;margin-top:3px}
 .pow i{width:46px;height:46px}.pow svg{width:27px;height:27px}.pow b{height:46px;font-size:18px}.pow{gap:3px}#crew{gap:10px}}
 .rp{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 4px var(--pc)}.rp svg{width:26px;height:26px}
 /* reduced motion and the tests: nothing here may move. Things that cross the water stand still where they can be seen */
@@ -196,7 +196,7 @@
 .puff{opacity:0}[data-pull="w"] .puff{animation:puff 2.7s .5s ease-out infinite both}@keyframes puff{0%{opacity:0;transform:translate(30%,20%) scale(.3)}25%{opacity:.9}60%,100%{opacity:0;transform:translate(-45%,-70%) scale(1.1)}}
 #play.moving .scene img,#play[hidden] .scene img{animation-play-state:paused}
 #boss:not([data-on="boss"]) #hp i{background:linear-gradient(#ffe9a0,#e8a93c);transform:scaleX(var(--full,0))}
-#board>.nothing{z-index:6;pointer-events:none}.nothing img{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 3px #0009)}
+#board>.nothing{z-index:6;pointer-events:none}#board .cell.mid{background:#ffffff26}.toside{z-index:1;display:grid;place-items:center;pointer-events:none;transition:opacity .3s}.toside svg{width:74%;height:74%;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}.toside.r svg{transform:scaleX(-1)}.nothing img{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 3px #0009)}
 
 /* ---------- the stops on the map: every stone is a circle, the ones without a number are larger and carry a picture ---------- */
 .lvl:is(.mini,.mid){width:92px;height:120px;margin-left:-46px}.lvl:is(.mini,.mid) .stone{width:84px;height:84px}.lvl:is(.mini,.mid) .stone img{width:60px}.lvl.mini.won .stone img{width:58px;margin-top:-4px}
@@ -205,5 +205,5 @@
 .lvl:is(.mini,.mid).lock .stone{background:radial-gradient(circle at 36% 26%,#6d93a3,#3f6c80 60%,#30566c);box-shadow:0 6px 0 #0000004d,0 0 0 4px #ffffff30}.lvl.lock:is(.mini,.mid) .stone img{filter:brightness(0) opacity(.4)}
 .lvl:is(.mini,.mid).now .stone{box-shadow:0 6px 0 #8a4a10,0 0 0 5px #ffd257,0 0 0 11px #ffd25750,0 0 34px #ffd257}
 .lvl:is(.mini,.mid)+#sub{margin-top:-100px}.lvl.boss .stone{width:108px;height:108px}.lvl.boss.hole .stone{width:calc(var(--w)*.7);height:calc(var(--w)*.7)}
-/* where the screen is high enough the stage takes the room that would stay empty over the board. --rh: how high the board is for its width, so that it keeps its size */
-@supports (height:1dvh){@media (orientation:portrait) and (max-width:600px){#boss{--sh:max(clamp(74px,min(13.4vh,30.7vw),140px),min(42vw,100dvh - 394px - var(--rh,1)*100vw,200px))}}}
+/* on a phone the stage with its bar takes about a sixth of the height, and less where the pieces would have to be smaller for it. --rh: how high the board is for its width */
+@supports (height:1dvh){@media (orientation:portrait) and (max-width:600px){#boss{--sh:clamp(80px,min(17dvh - 29px,100dvh - var(--rest,394px) - var(--rh,1)*(100vw - 26px)),200px)}}}

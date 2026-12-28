@@ -83,13 +83,15 @@ These are computer players. The numbers compare battles with each other, they do
 | Battle | Health | Never pairs | Casual | Careful |
 | --- | --- | --- | --- | --- |
 | Big Puff | 320 | 100% | 100% | 100% |
-| Duke Ray | 420 | 77% | 82% | 92% |
-| Baron Ink | 520 | 66% | 77% | 89% |
-| Old Lanternjaw | 680 | 51% | 78% | 86% |
+| Duke Ray | 380 | 73% | 84% | 91% |
+| Baron Ink | 450 | 65% | 78% | 89% |
+| Old Lanternjaw | 590 | 50% | 77% | 86% |
 | Grumblemoon | 540 | 56% | 78% | 86% |
-| Lady Frostring | 780 | 72% | 82% | 86% |
-| Captain Flare | 560 | 62% | 76% | 88% |
-| Lord Gulp | 680 | 52% | 88% | 94% |
+| Lady Frostring | 700 | 76% | 81% | 86% |
+| Captain Flare | 490 | 60% | 76% | 85% |
+| Lord Gulp | 600 | 54% | 91% | 93% |
+
+All battles, and all that is played beside the board, stand on seven columns and six rows, so that the pieces are large, and the stage with its bar takes about a sixth of a phone's height.
 
 ### Beside the board (Tug of War, Castle Walls)
 
@@ -100,17 +102,17 @@ These two use the stage of the battles. The board has nothing on it but pieces.
 - Castle Walls (id 10, `build`): three towers of 4 floors, for shells, sea stars and snails. Three of a kind in the player's own line lay a floor on its
   tower, four or more two. What falls into place builds nothing. After every third move a wave comes and takes the lowest floor of the first tower from the
   sea that is begun and not finished; a finished tower holds. It comes after everything has fallen, and what it takes is settled then, so the player can go
-  on while it is under way. A move that wins, and the last move, bring no wave. 15 moves.
+  on while it is under way. A move that wins, and the last move, bring no wave. 18 moves.
 
 The castle and all the others below are painted on a canvas as wide as the screen (`js/scenes.js`): calm at 30 pictures a second or fewer, nothing out of sight, one still picture with reduced motion.
 
-Over 300 games each, one bot looks at every move and values what the rule asks for, one looks at six moves only, one moves at random, one always takes the
+Over 1,000 games each, one bot looks at every move and values what the rule asks for, one looks at six moves only, one moves at random, one always takes the
 biggest line:
 
 | | careful | casual | random | biggest line |
 | --- | --- | --- | --- | --- |
-| Tug of War | 91% | 96% | 19% | 81% |
-| Castle Walls | 93% | 78% | 15% | 79% |
+| Tug of War | 91% | 90% | 1% | 71% |
+| Castle Walls | 91% | 83% | 3% | 84% |
 
 ### More of them (`lv.side`)
 
@@ -120,38 +122,38 @@ done, how a damaged save is mended), its picture in `js/scenes-sea.js` or `js/sc
 picture moves for what). A new one needs an entry in each and a level with `side: { rule, scene, ... }`; the tests in `tests/engine.test.mjs` and
 `tests/ui.html` then play it without another line.
 
-- Pier Lights (201): 7 lamps, 13 moves. Three or more of the piece in the bright lamp, in the player's own line, light it.
+- Pier Lights (201): 7 lamps, 14 moves. Three or more of the piece in the bright lamp, in the player's own line, light it.
 - Seahorse Cage (5): 10 bars, 14 moves. Every four or more together break one, two specials swapped break two.
-- Load the Raft (203): 12 crates on each side, 11 moves. What is cleared left of the middle loads the left, the rest the right: three pieces one crate, four two,
+- Load the Raft (203): 12 crates on each side, 11 moves. What is cleared left of the middle column loads the left, right of it the right, and a line in the middle the side that has less, where the arrow in the gap of the board points: three pieces one crate, four two,
   five or more three. From a side that is two crates ahead the next one slides off.
-- Stone Steps (15): 13 steps, 12 moves. The next step needs a line across or a line down; four or more build two if both fit.
-- Pearl Clam (204): 3 pearls, 14 moves. Three of a kind lay one of it ready; one of each of the five kinds makes a pearl.
-- Turtle Trail (20): 48 strokes, 14 moves. Every piece is one stroke, every snail takes two back.
-- Big Telescope (205): 3 lenses, 14 moves, by the rule of the Pearl Clam. Moon Buggy (25): 13 parts of the way, 12 moves, by the rule of the Stone Steps.
-- Runway Lights (206): 8 lights, 10 moves. Two lights wait at the same time, each for its own piece; the player chooses which comes first. Warm Station (30): 48 of warmth, 14 moves, by the rule of the Turtle Trail with gems for snails.
-- Sun Sail (207): 66 steps to the gate, 12 moves. Every piece of the player's own line is one step, the piece on the sail three. Every second move the sun
+- Stone Steps (15): 13 steps, 13 moves. The next step needs a line across or a line down; four or more build two if both fit.
+- Pearl Clam (204): 3 pearls, 16 moves. Three of a kind lay one of it ready; one of each of the five kinds makes a pearl.
+- Turtle Trail (20): 48 strokes, 15 moves. Every piece is one stroke, every snail takes two back.
+- Big Telescope (205): 3 lenses, 15 moves, by the rule of the Pearl Clam. Moon Buggy (25): 13 parts of the way, 13 moves, by the rule of the Stone Steps.
+- Runway Lights (206): 8 lights, 11 moves. Two lights wait at the same time, each for its own piece; the player chooses which comes first. Warm Station (30): 48 of warmth, 15 moves, by the rule of the Turtle Trail with gems for snails.
+- Sun Sail (207): 63 steps to the gate, 13 moves. Every piece of the player's own line is one step, the piece on the sail three. Every second move the sun
   takes ten back and shows another piece.
 - Two Tanks (35): 12 on each side, 11 moves, by the rule of Load the Raft.
-- Star Picture (208): 10 stars, 14 moves, by the rule of the Seahorse Cage.
-- Last Beacon (40): 5 blocks, 5 rooms and the light, 15 moves. Three lay a block, four a room, five or a corner bring the light; what is finished brings the
+- Star Picture (208): 10 stars, 15 moves, by the rule of the Seahorse Cage.
+- Last Beacon (40): 5 blocks, 4 rooms and the light, 15 moves. Three lay a block, four a room, five or a corner bring the light; what is finished brings the
   next smaller one instead. After every third move the Black Hole takes the lowest floor of the nearest unfinished tower; a finished one holds.
 
 | | careful | casual | random | biggest line |
 | --- | --- | --- | --- | --- |
-| Pier Lights | 99% | 91% | 16% | 69% |
-| Seahorse Cage | 92% | 75% | 9% | 64% |
-| Load the Raft | 91% | 80% | 12% | 61% |
-| Stone Steps | 99% | 86% | 0% | 5% |
-| Pearl Clam | 94% | 75% | 5% | 50% |
-| Turtle Trail | 94% | 80% | 9% | 65% |
-| Big Telescope | 95% | 80% | 9% | 62% |
-| Moon Buggy | 100% | 86% | 1% | 5% |
-| Runway Lights | 98% | 87% | 7% | 41% |
-| Warm Station | 95% | 82% | 14% | 67% |
-| Sun Sail | 90% | 77% | 8% | 76% |
-| Two Tanks | 92% | 83% | 14% | 64% |
-| Star Picture | 91% | 76% | 9% | 65% |
-| Last Beacon | 99% | 79% | 2% | 62% |
+| Pier Lights | 97% | 92% | 5% | 95% |
+| Seahorse Cage | 89% | 85% | 4% | 79% |
+| Load the Raft | 91% | 90% | 8% | 72% |
+| Stone Steps | 94% | 90% | 0% | 92% |
+| Pearl Clam | 87% | 84% | 3% | 83% |
+| Turtle Trail | 87% | 74% | 3% | 78% |
+| Big Telescope | 88% | 80% | 2% | 82% |
+| Moon Buggy | 97% | 93% | 1% | 95% |
+| Runway Lights | 92% | 89% | 6% | 92% |
+| Warm Station | 90% | 75% | 3% | 80% |
+| Sun Sail | 84% | 77% | 0% | 69% |
+| Two Tanks | 90% | 88% | 9% | 70% |
+| Star Picture | 87% | 84% | 5% | 79% |
+| Last Beacon | 86% | 76% | 4% | 85% |
 
 `moves` and the numbers of `tug`, `build` and `side` are the ones to change; the stars follow from the scores.
 
