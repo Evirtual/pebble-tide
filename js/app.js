@@ -464,7 +464,7 @@ function enter() {
 // One stage for all that is played against someone: the same places for the picture, the two signs and the bar, whoever is on it
 function setStage(lv) {
   const own = lv.boss ? ['Weak spot', 'Strikes in'] : lv.tug ? ['Pulls most', 'Pulls in'] : lv.build ? ['', 'Wave in'] : lv.side ? sayOf(lv).signs || ['', ''] : null, b = $('boss'), pic = $('bossPic');
-  side = null; b.classList.remove('won'); b.style.setProperty('--rh', S.game.H / S.game.W); b.hidden = !own; b.dataset.on = lv.boss ? 'boss' : lv.tug ? 'tug' : 'paint'; delete pic.dataset.mood; if (!own) return;
+  side = null; b.classList.remove('won'); b.style.setProperty('--rh', S.game.H / S.game.W); b.hidden = !own; $('app').classList.toggle('staged', !!own); b.dataset.on = lv.boss ? 'boss' : lv.tug ? 'tug' : 'paint'; delete pic.dataset.mood; if (!own) return;
   [$('weakLbl').textContent, $('soonLbl').textContent] = own; $('soon').textContent = ''; $('weak').dataset.k = ''; $('weak').innerHTML = lv.tug ? `<img class="dots" src="${Beside.dots()}" alt="five or more in a row">` : lv.side && sayOf(lv).mark ? (k => `<img src="${Art.piece({ k, s: 0 })}" alt="${K[k].many}">`)(sayOf(lv).mark(lv.side)) : '';
   $('hp').innerHTML = '<i></i>';
   const live = { calm, held: () => $('play').classList.contains('moving') || $('menu').open, seen: () => screen === 'play' && !!S.game };
@@ -767,15 +767,17 @@ function flyOver(list, r) {   // r: where to on the page
 // ---------- playing a move back, step by step ----------
 // A boss's face: calm until something happens. A hit hurts, a move that misses it makes it smug, it gets angry the move
 // before it strikes and while it does, worried when it is nearly beaten, and it falls asleep when it is.
-// The line under the goals leads through three stars. Up to the first it shows how much of the goals is done, and it goes back when that does; with the goals reached, the points carry it on
-// to the second and the third. It never touches a star that is not earned: before one it stops short, and when the star is earned it runs there and lights it, one star after the other
-const LINE = [0, 33, 66.5, 100], SHORT = 15;   // where it begins and where the stars stand, in % of it; how far before a star it stops, in px
+// The line under the goals leads from a circle through three stars. Up to the first it shows how much of the goals is done, and it goes back when that does. From there to the end it is one scale of
+// points, every point the same length. It begins at the points that put the second star on its place, which is close to what a player has when the goals are reached; with fewer the line waits at the
+// first star. It never touches a star that is not earned: before one it stops short, and when the star is earned it runs there and lights it, one star after the other
+const LINE = [0, 100 / 3, 200 / 3, 100], SHORT = '(var(--star)/2 + 2px)';   // where the circle and the stars stand, in % of the line; how far before a star it stops
+const onScale = n => { const [two, three] = LV().stars, base = 2 * two - three; return LINE[1] + (100 - LINE[1]) * Math.max(0, Math.min(1, (n - base) / (three - base))); };
 let run = { lit: 0, t: 0 };
 function runLine(list, first) {
   const lv = LV(), [two, three] = lv.stars, share = list.reduce((a, g) => a + 1 - g.left / g.n, 0) / list.length, met = list.every(g => !g.left), lit = met ? E.stars(lv, shown.score) : 0;
-  const part = !met ? share : lit > 2 ? 1 : lit > 1 ? (shown.score - two) / (three - two) : shown.score / two;
-  run.lit2 = lit; run.end = lit > 2 ? '100%' : `${LINE[lit]}% + ${part.toFixed(4)} * (${LINE[lit + 1] - LINE[lit]}% - ${SHORT}px)`;
+  run.lit2 = lit; run.end = lit > 2 ? '100%' : lit ? `min(${onScale(shown.score).toFixed(3)}%, ${LINE[lit + 1]}% - ${SHORT})` : `var(--star)*.42 + ${share.toFixed(4)} * (${LINE[1]}% - var(--star)*.42 - ${SHORT})`;   // the goals begin at the edge of the circle
   $('bar').setAttribute('aria-label', `${lit} of 3 stars. ${met ? 'The goals are reached' : `${Math.floor(share * 100)}% of the way to the first star, for the goals`}. The second is at ${num(two)} points, the third at ${num(three)}`);
+  if (first) $('bs0').src = Art.outset();
   if (first || fast) {
     clearTimeout(run.t); run.t = 0; run.lit = lit; [1, 2, 3].forEach(n => holder(n, n <= lit)); const b = $('bar'); b.classList.toggle('set', !!first); slide(run.end); if (first) { void b.offsetWidth; b.classList.remove('set'); }
   } else if (!run.t) onward();
