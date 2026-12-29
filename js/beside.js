@@ -31,7 +31,9 @@ const tower = (x, y, w, h, n, flag) => {   // n: how many storeys stand
   let o = n < 4 ? dash(n, 4 - n) : ''; for (let i = 0; i < n; i++) o += `<rect x="${x}" y="${st(i)}" width="${w}" height="${h}" rx="3" fill="url(#s)" stroke="${L}" stroke-width="3"/><path d="M${x + 4} ${st(i) + 5}h${w - 14}" stroke="#fff3cf" stroke-width="2.500" stroke-linecap="round"/><path d="M${x + (i % 2 ? w * .3 : w * .62)} ${st(i) + h * .45}v${h * .4}" stroke="#c58f48" stroke-width="2" stroke-linecap="round"/>`;
   if (n > 3) { const q = (w + 8) / 7, top = st(3); let d = `M${x - 4} ${top + 5}V${top - 8}`; for (let k = 0; k < 7; k++) d += `h${q.toFixed(2)}${k < 6 ? `v${k % 2 ? -7 : 7}` : ''}`; o += `<path d="M${x + w / 2} ${top - 4}v-24" stroke="#7a4a20" stroke-width="3.500" stroke-linecap="round"/><path d="M${x + w / 2 + 1} ${top - 28}l19 7-19 7Z" fill="${flag[0]}" stroke="${flag[1]}" stroke-width="2" stroke-linejoin="round"/><path d="${d}V${top + 5}Z" fill="#ffe0a0" stroke="${L}" stroke-width="3" stroke-linejoin="round"/><path d="M${x + w / 2 - 6} ${top + h + 12}v-11q6-9 12 0v11Z" fill="#6b3d1c" stroke="${L}" stroke-width="2"/>`; }
   return o; };
-const castle = done => once('castle' + !!done, '0 0 220 140', () => SANDY + '<ellipse cx="110" cy="130" rx="106" ry="8" fill="#000" opacity=".2"/><path d="M4 129Q60 121 110 122T216 129Q170 137 110 137T4 129Z" fill="#e9bf73" stroke="#a8702c" stroke-width="2.500"/>' + [2, 1, 0].map((n, i) => tower(18 + i * 66, 128, 52, 23, done ? 4 : [1, 2, 1][i], FLAGS[i])).join(''));
+const built = done => SANDY + '<ellipse cx="110" cy="130" rx="106" ry="8" fill="#000" opacity=".2"/><path d="M4 129Q60 121 110 122T216 129Q170 137 110 137T4 129Z" fill="#e9bf73" stroke="#a8702c" stroke-width="2.500"/>' + [2, 1, 0].map((n, i) => tower(18 + i * 66, 128, 52, 23, done ? 4 : [1, 2, 1][i], FLAGS[i])).join('');
+const castle = done => once('castle' + !!done, '0 0 220 140', () => built(done));
+const goal = () => once('castle goal', '3 7 214 131', () => built(true));   // the goal: finished, and cut to what is drawn
 const keep = done => once('keep' + !!done, done ? '6 4 72 128' : '8 30 68 102', () => SANDY + tower(14, 128, 56, 23, done ? 4 : 2, FLAGS[0]));   // one tower, where there is only room for something small
 
 // the wave that comes for it, on the card and in the rules
@@ -63,5 +65,5 @@ function open(host, lv, { nook, ground }) {
     spot: () => q('.load').lastChild.getBoundingClientRect(),
   };
 }
-root.Beside = { chest, castle, keep, wave, dots: () => once('dots', '0 0 100 26', () => DOTS), crab, open };
+root.Beside = { chest, castle, goal, keep, wave, dots: () => once('dots', '0 0 100 26', () => DOTS), crab, open };
 })(globalThis);

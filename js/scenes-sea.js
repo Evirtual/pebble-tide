@@ -33,6 +33,8 @@ Scenes.add('pier', {
   set(s, d) { s.seq = [...d.seq]; s.at = d.at; s.done = d.at >= s.n; s.glow = s.glow.map((_, i) => +(i < d.at)); s.day = d.at / s.n; s.grow = 1; s.drops = []; },
   spot: (s, i = s.at) => [at(s, Math.min(i, s.n - 1)), HEAD - 4],
   act: { light(s) { s.drops.push(...Array.from({ length: 12 }, (_, i) => ({ x: at(s, s.at), y: HEAD - 4, vx: Math.cos(i / 12 * 6.3) * 46, vy: Math.sin(i / 12 * 6.3) * 46 - 34, r: 1.5 + i % 3 * .5, c: i % 2 ? '#ffe27a' : '#ffb347', l: .8 }))); s.at++; s.grow = 0; s.done = s.at >= s.n; return 420; }, call(s) { s.grow = .2; return 600; } },
+  goal(c) { dot(c, 50, 10, 6.5, null, IRON, 9); dot(c, 50, 10, 6.5, null, '#8fa9ba', 4); put(c, 'M31 37H69L64 82H36Z', shade(c, 0, 37, 0, 82, '#ffe08a', '#ffab3d', '#f07f22'), IRON, 6); put(c, 'M50 46Q63 60 57 71Q50 78 43 71Q37 60 50 46Z', '#fffbe0');
+    put(c, 'M23 38Q28 20 50 18Q72 20 77 38Z', shade(c, 23, 0, 77, 0, '#a9c0cd', '#6b8596', '#42586a'), IRON, 5.5); rr(c, 29, 82, 42, 12, 4); c.fillStyle = shade(c, 29, 0, 71, 0, '#a9c0cd', '#6b8596', '#42586a'); c.fill(); c.lineWidth = 5.5; c.strokeStyle = IRON; c.stroke(); },
   icon(c, done) { if (done) { const g = c.createRadialGradient(50, 52, 4, 50, 52, 50); g.addColorStop(0, 'rgba(255,214,120,.95)'); g.addColorStop(.5, 'rgba(255,170,70,.4)'); g.addColorStop(1, 'rgba(255,160,60,0)'); c.fillStyle = g; c.fillRect(0, 0, 100, 100); } c.save(); c.translate(50, 91); c.scale(1.88, 1.88); c.translate(-50, -75); c.beginPath(); c.rect(0, 0, 100, 75.5); c.clip(); lamp(c, { n: 1, seq: [0], at: 1, glow: [+done], grow: 0, pics: [] }, 0, .3, 50); c.restore(); rr(c, 31, 90, 38, 7, 3); c.fillStyle = shade(c, 31, 0, 69, 0, '#8fa9ba', '#4b6272', '#24353f'); c.fill(); c.lineWidth = 3.4; c.strokeStyle = IRON; c.stroke(); },
   won(s) { for (let i = 0; i < s.n; i++) burst(s, at(s, i), HEAD - 16, 5, 74, i % 2 ? '#ffe27a' : '#ffb347', 0); },
   step(s, dt) {
@@ -103,6 +105,7 @@ Scenes.add('cage', {
   set(s, d) { s.at = Math.min(10, d.at); s.joy = s.at / 10; s.breaks = []; s.drops = []; if (s.at < 10) { s.free = s.lid = 0; s.out = false; } else { s.out = true; s.free = s.lid = 1; } },
   spot: (s, n = 0) => [bx(ORDER[Math.min(9, s.at + n)]), 80],
   act: { snap(s) { if (s.at > 9) return 0; const i = ORDER[s.at++]; s.breaks.push({ i, t: 0, a: 0 }); s.look = cl((bx(i) - 199) / 60, -1, 1); return 420; }, call(s) { s.call = 1; return 600; } },
+  goal(c) { horse(c, 49, 53, .8, 1, 1, 0, 0); },
   icon(c, done) { c.save(); horse(c, 49, done ? 53 : 56, done ? .8 : .66, 1, done ? 1 : 0, 0, 0); c.restore(); if (done) return; for (let i = 0; i < 5; i++) { c.save(); c.translate(12 + i * 19 - 50 + (i > 2 ? 0 : 0), 0); c.translate(50, 4); c.scale(1.25, .66); bar(c, 0, 0, 0); c.restore(); } for (const y of [15, 87]) { rr(c, 3, y - 1, 94, 11, 4); c.fillStyle = shade(c, 0, y, 0, y + 10, '#a9c0cd', '#6b8596', '#42586a'); c.fill(); c.lineWidth = 3; c.strokeStyle = IRON; c.stroke(); } },
   won(s) { s.out = true; }, fin: s => s.free >= 1 && s.lid >= 1,
   step(s, dt) {
@@ -177,6 +180,11 @@ Scenes.add('raft', {
     call(s) { s.va += .5; return 600; },
   },
   won(s) { s.off = true; }, fin: s => s.go >= GO,
+  goal(c) {
+    put(c, 'M50 6V70', null, WOOD, 7); const sail = 'M20 10H80Q88 32 78 54H22Q32 32 20 10Z'; put(c, sail, '#fff4dc'); c.save(); c.clip(new Path2D(sail)); for (const x of [31, 53, 75]) put(c, `M${x} 6Q${x + 7} 32 ${x} 58`, null, '#ef7b62', 10); c.restore(); put(c, sail, null, WOOD, 5);
+    for (const x of [21, 59]) { rr(c, x, 47, 21, 21, 3); c.fillStyle = shade(c, x, 47, x + 21, 68, '#f0b56e', '#c07c3c'); c.fill(); c.lineWidth = 4.5; c.strokeStyle = WOOD; c.stroke(); put(c, `M${x + 4} 64L${x + 17} 51`, null, WOOD, 3.5); }
+    rr(c, 7, 68, 86, 11, 5); c.fillStyle = '#c98848'; c.fill(); c.lineWidth = 5; c.strokeStyle = WOOD; c.stroke(); put(c, 'M2 84Q14 75 26 82T50 82T74 82T98 82V91Q86 97 74 92T50 93T26 93T2 92Z', shade(c, 0, 80, 0, 96, '#7fd2fb', '#2a80c8'), '#0f4372', 4);
+  },
   icon(c, done) {
     if (done === 'foe') {   // the heavy side dips, and a crate slides off
       c.translate(50, 50); c.scale(.93, .93); c.translate(-51, -48);
@@ -263,6 +271,8 @@ Scenes.add('steps', {
   spot: (s, i = s.at) => { const q = s.way[Math.min(i, s.way.length - 1)]; return [q.x + q.w / 2, q.y - 6]; },
   act: { step(s) { if (s.at < s.way.length) s.pop[s.at++] = .001; s.done = s.at >= s.way.length; return 420; }, call(s) { s.call = 1; return 1100; } },
   won(s) { s.done = true; }, fin: s => s.on > .97 && s.pos >= s.at + 1,
+  goal(c) { for (const d of [-1, 1]) put(c, `M${50 + d * 14} 27L${50 + d * 47} 14V42Z`, '#ffe99c'); put(c, 'M15 95Q20 83 36 83H64Q80 83 85 95Z', '#8f867a', '#3b3430', 5);
+    const t = 'M38 40H62L68 86H32Z'; put(c, t, '#ffffff'); c.save(); c.clip(new Path2D(t)); c.fillStyle = '#e8543e'; c.fillRect(20, 40, 60, 13); c.fillRect(20, 67, 60, 13); c.restore(); put(c, t, null, '#4a2430', 5); rr(c, 39, 22, 22, 18, 2); c.fillStyle = '#ffe27a'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#4a2430'; c.stroke(); put(c, 'M33 23L50 5L67 23Z', '#e8543e', '#4a2430', 5); },
   icon(c, done) { if (done) { const g = c.createRadialGradient(50, 26, 3, 50, 26, 26); g.addColorStop(0, 'rgba(255,226,130,.95)'); g.addColorStop(1, 'rgba(255,190,80,0)'); c.fillStyle = g; c.fillRect(0, 0, 100, 100); beam(c, 50, 23, -.12, 1, 49); beam(c, 50, 23, -.12, 1, 49); } put(c, 'M14 94Q18 82 32 82Q50 76 70 82Q84 84 88 94Z', shade(c, 0, 78, 0, 94, '#a89f92', '#6d655c'), '#3b3430', 3); tower(c, 50, 84, 1.06, done ? 1 : 0, 0); },
   step(s, dt) {
     s.t += dt; fall(s, dt, 150); let busy = false; s.call = Math.max(0, s.call - dt / 1.3);
@@ -345,6 +355,7 @@ Scenes.add('clam', {
   spot: (s, i, ev) => [sx(ev?.k ?? 2), sy(ev?.k ?? 2)],
   act: { lay(s, e) { s.land[e.k] = .001; if (e.pearl) { s.eat = { t: 0, n: s.at }; s.at++; s.has = []; } else s.has.push(e.k); s.done = s.at >= s.n; return 420; }, call(s) { s.call = 1; return 600; } },
   won(s) { s.party = .001; }, fin: s => !s.eat && s.party > 1.8,
+  goal(c) { c.save(); c.translate(50, 66); c.scale(.56, .62); clam(c, 1, 1, 1, [0, .3]); c.restore(); pearl(c, 50, 61, 13); },
   icon(c, done) { c.save(); c.translate(50, 66); c.scale(.56, .62); clam(c, 1, done ? 1 : .45, done ? 1 : 0, [0, .3]); c.restore(); if (done) pearl(c, 50, 61, 10.5); },
   step(s, dt) {
     s.t += dt; fall(s, dt, FLOOR + 14); let busy = false; s.call = Math.max(0, s.call - dt / .7); s.land = s.land.map((v, k) => { if (v <= 0 || v >= 1) return v; busy = true; const w = Math.min(1, v + dt / .38); if (w >= 1) burst(s, sx(k), sy(k), 4, 34, '#fff3c4', 0); return w; });
@@ -399,6 +410,7 @@ Scenes.add('turtle', {
   spot: (s, i, ev) => ev?.bad ? [mix(POST, tx(s.at / s.n) - 44, .5), MID - 4] : [tx(s.at / s.n), MID - 6],
   act: { go(s, e) { s.at = e.at; s.done = e.at >= s.n; if (e.bad) { s.pull = 1; for (let i = 0; i < 3; i++) burst(s, tx(s.x) - 40 + i * 30, MID + 16, 5, 50, '#d8f3ff', 0); } else { s.swim = 1; s.joy = 1; } return 420; }, call(s) { s.call = 1; return 600; } },
   won(s) { s.done = true; }, fin: s => s.away >= 1,
+  goal(c) { c.translate(43, 52); c.scale(.96, .96); turtle(c, 0, 0, .35, 1, 0, 0, .8); },
   icon(c, done) { if (done === 'foe') { c.save(); c.translate(44, 80); c.scale(2.7, 2.7); snail(c, 0, 0, 0, 0, 0, 0); c.restore(); return; } c.save(); c.translate(43, 52); c.scale(.96, .96); turtle(c, 0, 0, .35, done ? 1 : .2, done ? 0 : .5, 0, .8); c.scale(.8, .8); if (!done) net(c, 0, 0, 1, 0); c.restore(); },
   step(s, dt) {
     s.t += dt; fall(s, dt, FLOOR); const to = s.at / s.n, was = s.x; s.x = near(s.x, to, dt, s.pull > .05 ? 5.2 : 2.4); s.pull = Math.max(0, s.pull - dt / 1.05); s.swim = Math.max(0, s.swim - dt / 1.2); s.joy = near(s.joy, s.swim > 0 || s.done ? 1 : .35 + .3 * to, dt, 3); s.call = Math.max(0, s.call - dt / .7);

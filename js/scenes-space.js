@@ -43,6 +43,8 @@ Scenes.add('buggy', {
   spot: (s, i = s.at) => { const q = s.way[Math.min(i, s.way.length - 1)]; return [q.x + q.w / 2, q.y - 6]; },
   act: { step(s) { if (s.at < s.way.length) s.pop[s.at++] = .001; s.done = s.at >= s.way.length; return 420; }, call(s) { s.call = 1; return 600; } },
   won(s) { s.done = true; }, fin: s => !s.roll && s.on > .97, skip(s) { if (s.done) { const e = s.way.at(-1); s.x = e.x + e.w + 12; s.on = 1; } },
+  goal(c) { put(c, 'M38 80V52Q40 16 69 16T99 52V80Z', shade(c, 40, 16, 98, 80, '#f4fbff', '#a9cdf0', '#5e76b4'), INK, 4.5); put(c, 'M47 44Q51 27 64 24', null, '#ffffff', 5); for (const x of [60, 75, 90]) dot(c, x, 66, 5.5, '#ffe27a', INK, 3.5); put(c, 'M80 18V0', null, INK, 4.5); put(c, 'M80 0L100 6L80 13Z', '#ff7a5c', INK, 3.5);
+    put(c, 'M12 60L9 40', null, INK, 5); dot(c, 8, 38, 5.5, '#e4e8fa', INK, 3.5); put(c, 'M22 58Q24 40 36 40Q46 41 47 58Z', '#9fe4fb', INK, 4.5); put(c, 'M2 72V61Q2 56 8 56H46Q54 57 54 66V72Z', shade(c, 0, 56, 0, 73, '#ffd98a', '#f28f2e'), INK, 4.5); for (const x of [13, 42]) { dot(c, x, 75, 10, '#565c8e', INK, 4.5); dot(c, x, 75, 3.6, '#e8ecff'); } },
   icon(c, done) { if (done) { station(c, 48.5, 80, 1, 1, .4, 1.26); return; } put(c, 'M4 92Q24 76 50 78T96 88V96H4Z', shade(c, 0, 76, 0, 96, ...MOON), INK, 2.8); c.save(); c.translate(48, 78); c.scale(2.05, 2.05); buggy(c, 0, 1, -.04, .4, false, 0); c.restore(); },
   step(s, dt) {
     s.t += dt; float(s, dt, 150); let busy = false; s.call = Math.max(0, s.call - dt / 1.3);
@@ -93,6 +95,7 @@ Scenes.add('scope', {
   act: { lay(s, e) { s.land[e.k] = .001; if (e.pearl) { s.eat = { t: 0, n: s.at }; s.at++; s.has = []; } else s.has.push(e.k); return 420; }, call(s) { s.call = 1; return 600; } },
   fin: s => !s.eat && s.party > 1.6,
   won(s) { s.party = .001; for (let i = 0; i < 12; i++) s.drops.push({ x: VX + Math.cos(i / 12 * 6.3) * R, y: VY + Math.sin(i / 12 * 6.3) * R, vx: Math.cos(i / 12 * 6.3) * 40, vy: Math.sin(i / 12 * 6.3) * 40, r: 2, c: GOLD, l: 1 }); },
+  goal(c) { view(c, 50, 50, 42, 1, 1); dot(c, 50, 50, 42, null, INK, 13); dot(c, 50, 50, 42, null, '#f4b14a', 6.5); },
   icon(c, done) { if (done) { view(c, 50, 50, 42, 1, 1); dot(c, 50, 50, 42, null, INK, 9); dot(c, 50, 50, 42, null, '#f4b14a', 4.5); return; } c.save(); c.translate(50, 53); c.scale(.67, .8); c.translate(-PX - 3, -PY - 5); scope(c, 0); c.restore(); },
   step(s, dt) {
     s.t += dt; float(s, dt, 170); let busy = false; s.call = Math.max(0, s.call - dt / .7); s.land = s.land.map((v, k) => { if (v <= 0 || v >= 1) return v; busy = true; return Math.min(1, v + dt / .38); });
@@ -145,6 +148,8 @@ Scenes.add('runway', {
     light(s, e) { const x = at(s, e.lamp); s.drops.push(...Array.from({ length: 12 }, (_, i) => ({ x, y: DECK - 22, vx: Math.cos(i / 12 * 6.3) * 44, vy: Math.sin(i / 12 * 6.3) * 44, r: 1.5 + i % 3 * .5, c: i % 2 ? '#c8fff2' : '#5ff0d0', l: .8 }))); if (!s.lit[e.lamp]) { s.lit[e.lamp] = 1; s.at++; } for (const w of e.want) if (!s.want.some(q => q[0] === w[0])) s.grow[w[0]] = 0; s.want = structuredClone(e.want).filter(w => !s.lit[w[0]]); s.done = s.at >= s.n; if (s.done) s.rush = Math.max(1.2, (6.2832 - (s.a % 6.2832)) / .8); return 420; },
     call(s) { s.call = 1; return 600; },
   },
+  goal(c) { c.translate(50, 56); c.scale(.84, .98); c.translate(-50, -50); rr(c, -4, 72, 108, 14, 5); c.fillStyle = '#5a6399'; c.fill(); c.lineWidth = 4.5; c.strokeStyle = INK; c.stroke(); for (const x of [5, 95]) { put(c, `M${x - 9} 72V63Q${x - 9} 52 ${x} 52T${x + 9} 63V72Z`, '#7dffe0', INK, 4.5); } for (const x of [22, 43, 64]) { c.fillStyle = '#8fffe0'; c.fillRect(x, 77, 13, 4); }
+    ship(c, 49, 52, 0, 1.06, 0, 1, 0); },
   icon(c, done) { if (done) { c.save(); c.translate(50, 56); ship(c, 0, 0, -.08, 1.24, 0, 1, 0); c.restore(); return; } c.save(); c.translate(50, 92); c.scale(2.6, 2.6); c.translate(-50, -DECK); light(c, { n: 1, want: [], glow: [.51], dark: 1, grow: [0], pics: [] }, 0, 0, 50); c.restore(); },
   fin: s => s.land >= 1,
   won(s) { for (let i = 0; i < s.n; i++) burst(s, at(s, i), DECK - 26, 4, 60, i % 2 ? '#c8fff2' : '#5ff0d0', 0); },
@@ -199,6 +204,7 @@ Scenes.add('warm', {
   spot: (s, i, ev) => { const k = Math.max(0, Math.min(N - 1, Math.floor(ev?.bad ? s.heat - .01 : s.at / s.n * N))); return [px(k), BASE - SIZE[k] * (ev?.bad ? 1.5 : .66)]; },
   act: { go(s, e) { const was = s.at; s.at = e.at; s.done = e.at >= s.n; if (e.bad) { s.cold = 1; const a = Math.floor(e.at / s.n * N), b = Math.min(N - 1, Math.floor(Math.max(0, was - .1) / s.n * N)); for (let i = Math.min(a, b); i <= b; i++) { s.chill[i] = 1; burst(s, px(i), BASE - SIZE[i] * 1.5, 7, 46, '#c8fff0', 0); } } else { const i = Math.min(N - 1, Math.floor(was / s.n * N)); burst(s, px(i), BASE - SIZE[i] * .5, 9, 56, '#ffc56e', 0); } return 420; }, call(s) { s.call = 1; return 600; } },
   won(s) { for (let i = 0; i < N; i++) burst(s, px(i), BASE - SIZE[i], 6, 64, i % 2 ? '#ffe27a' : '#ff9f5a', 0); },
+  goal(c) { c.translate(50, 86); c.scale(1.26, 1.44); c.translate(-50, -BASE); dome(c, 50, 34, 1, .4, 0, 0, 1); },
   icon(c, done) { if (done === 'foe') { gem(c, 50, 83, 3.9, 0); return; } c.save(); c.translate(50, 86); c.scale(1.26, 1.44); c.translate(-50, -BASE); dome(c, 50, 34, done ? 1 : 0, .4, 0, 0, 1); c.restore(); },
   step(s, dt) {
     s.t += dt; float(s, dt, 190); const was = s.heat; if (s.cold < .6) s.heat = near(s.heat, s.at / s.n * N, dt, s.cold ? 4 : 2.6); s.cold = Math.max(0, s.cold - dt / 1.2); s.chill = s.chill.map(v => Math.max(0, v - dt / 1.7)); s.call = Math.max(0, s.call - dt / .7);
@@ -257,6 +263,8 @@ Scenes.add('sail', {
     pull(s, e) { s.at = e.at; s.pull = 1; s.was = s.turn; s.turn = e.turn; s.flip = 0; return 700; }, call(s) { s.call = 1; return 600; },
   },
   won(s) { s.done = true; }, fin: s => s.go >= 1,
+  goal(c) { const o = (w, col) => { c.beginPath(); c.ellipse(24, 50, 15, 41, 0, 0, 7); c.lineWidth = w; c.strokeStyle = col; c.stroke(); }; o(17, INK); o(8.5, '#a9b2e0'); for (let i = 0; i < 6; i++) { const a = (i + .5) / 6 * 6.2832; dot(c, 24 + Math.cos(a) * 15, 50 + Math.sin(a) * 41, 4.6, '#8fffe0'); }
+    put(c, 'M66 14V74', null, INK, 6); put(c, 'M46 20Q58 14 68 17Q100 24 97 62Q74 70 48 62Q58 40 46 20Z', shade(c, 46, 0, 98, 0, '#fff8e0', '#ffdf96', '#eeb45c'), INK, 5); put(c, 'M34 71H100Q98 92 82 92H54Q38 90 34 71Z', shade(c, 0, 71, 0, 92, '#ffffff', '#b7c0ea'), INK, 5); put(c, 'M40 79H95', null, '#e8543e', 5); },
   icon(c, done) { if (done === 'foe') { c.save(); c.translate(50, 50); c.scale(.96, .96); c.translate(-SX, -SY); sun(c, SX, SY, 36, .4, true); face(c, .4, 0, 0); c.restore(); return; } c.save(); c.translate(50, 54); c.scale(.94, .94); boat(c, 0, 0, .3, done ? .8 : .1); c.restore(); if (done) for (const [x, y] of [[88, 20], [13, 32]]) put(c, star5(x, y, 9), GOLD, INK, 2.2); },
   step(s, dt) {
     s.t += dt; float(s, dt, 190); const was = s.x, to = s.at / s.n; if (!(s.gust > .82 || s.pull > .74)) s.x = near(s.x, to, dt, s.pull ? 3.4 : 2.8); s.open = near(s.open, +(s.done && s.x > .955), dt, 7); s.gust = Math.max(0, s.gust - dt / 1.2); s.pull = Math.max(0, s.pull - dt / 1.35); s.full = near(s.full, s.pull > .2 ? -.85 : s.done || s.gust > .12 ? 1 : .2, dt, s.pull ? 7 : 5); s.call = Math.max(0, s.call - dt / .7); s.hot = Math.max(0, s.hot - dt / 1.1); if (s.flip < 1 && s.pull < .3) s.flip = Math.min(1, s.flip + dt / .5); s.tired = near(s.tired, s.done ? 1 : sm(.5, 1, s.x) * .6, dt, 1.8);
@@ -307,6 +315,7 @@ Scenes.add('tanks', {
   spot: (s, i, ev) => [CX + tk(ev?.side === 'l' ? -1 : 1), 24],
   act: { load(s, e) { const sd = e.side === 'l' ? -1 : 1; s.jets.push({ sd, ok: e.ok, t: 0 }); if (e.ok) s[e.side]++; return 420; }, call(s) { s.va += .4; return 600; } },
   won(s) { s.off = true; s.lift = .001; }, fin: s => s.lift >= 1, skip(s) { if (s.lift) s.lift = 1; },   // with reduced motion it has left
+  goal(c) { c.translate(40, 72); c.rotate(.42); c.scale(.68, .68); put(c, 'M-13 -6Q-19 20 0 42Q19 20 13 -6Z', '#ffa53c', INK, 5); put(c, 'M-6.500 -4Q-9 12 0 25Q9 12 6.500 -4Z', '#fff6d0'); rocket(c, 0); },
   icon(c, done) {
     if (done === 'foe') { c.save(); c.translate(50, 98); c.scale(1, .86); c.rotate(-.16); c.translate(66 + 4, 0); c.restore(); c.save(); c.translate(50, 64); c.scale(1.62, 1.62); gauge(c, 0, 0, -1.05, 0); c.restore(); return; }
     c.save(); c.translate(50, 95); c.scale(.505, .78); tank(c, -1, done ? 1 : .22, .5, 0); tank(c, 1, done ? 1 : .22, .8, 0); c.restore(); c.save(); c.translate(50, 95); c.scale(.8, .8); rocket(c, 0); c.restore();
@@ -350,6 +359,7 @@ Scenes.add('stars', {
   spot: (s, n = 0) => P[Math.min(9, s.at + n)],
   act: { star(s) { if (s.at > 9) return 0; const [x, y] = P[s.at]; s.drops.push(...Array.from({ length: 12 }, (_, i) => ({ x, y, vx: Math.cos(i * .524) * 50, vy: Math.sin(i * .524) * 50, r: 1.3 + i % 3 * .6, c: i % 2 ? '#fff6d0' : GOLD, l: .8 }))); s.glow[s.at++] = .001; s.done = s.at > 9; return 420; }, call(s) { s.call = 1; return 600; } },
   won(s) { s.done = true; }, fin: s => s.fill >= 1,
+  goal(c) { c.translate(4, 8); c.scale(.92, .92); const at = [[13, 66], [37, 33], [62, 58], [87, 20]], way = 'M' + at.map(p => p.join(' ')).join('L'); put(c, way, null, INK, 8.5); put(c, way, null, '#fff1b8', 4.5); at.forEach(([x, y], i) => put(c, star5(x, y, [17, 19, 17, 22][i], 0, .5), GOLD, INK, 4)); },   // it does not tell what the stars become
   icon(c, done) { c.translate(50, 50); c.scale(.95, .95); c.translate(-50, -50); c.save(); c.translate(50, 50); c.scale(.395, .62); c.translate(-199, -80); if (done) nook(c, .4, 1, INK); c.lineCap = 'round'; for (const e of E) { put(c, line(e), null, INK, 17); put(c, line(e), null, done ? GOLD : '#d6ccff', 8.5); } c.restore(); P.forEach(([x, y], i) => { if (done && i > 6) return; put(c, star5(50 + (x - 199) * .395, 50 + (y - 80) * .62, i > 7 ? 8.5 : 12.5), done ? '#ffe27a' : '#efeaff', INK, 3); }); },
   step(s, dt) { s.t += dt; float(s, dt, 190); let busy = false; s.call = Math.max(0, s.call - dt / .7); s.glow = s.glow.map(v => { if (v <= 0 || v >= 1) return v; busy = true; return Math.min(1, v + dt / .5); }); s.draw = s.draw.map((v, i) => { if (v >= 1 || !(s.glow[E[i][0]] > .35 && s.glow[E[i][1]] > .35)) return v; busy = true; return Math.min(1, v + dt / .5); }); if (s.done && s.glow.every(v => v >= 1) && s.fill < 1) { s.fill = Math.min(1, s.fill + dt / 1.1); busy = true; } return busy || s.drops.length || s.call; },
   draw(s, c, { l, r, sky }) {
@@ -385,6 +395,7 @@ Scenes.add('beacon', {
   spot: (s, i, ev) => floorAt(ev?.k ?? 0, ev?.i ?? 0),
   act: { part(s, e) { s.has[e.k]++; s.fly.push({ k: e.k, i: e.i, t: 0 }); return 420; }, call(s) { s.call = 1; return 600; }, pull(s, e) { s.pull = { k: e.k, t: 0 }; if (e.k >= 0) s.has[e.k]--; return PULL * 1000; } },
   won(s) { s.done = true; }, fin: s => s.on > .97,
+  goal(c) { for (const d of [-1, 1]) put(c, `M${50 + d * 18} 42L${50 + d * 48} 27V57Z`, '#ffeb9e'); put(c, 'M50 16V8', null, INK, 5); dot(c, 50, 7, 5, '#8fffe0', INK, 3.5); put(c, 'M36 62H64L71 95H29Z', '#ffffff', INK, 5); put(c, 'M34.500 71H65.500L68 83H32Z', '#e8543e'); rr(c, 33, 30, 34, 26, 4); c.fillStyle = '#ffe89a'; c.fill(); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); dot(c, 50, 43, 7.5, '#ffffff', INK, 4); put(c, 'M29 31Q34 14 50 14T71 31Z', '#e8543e', INK, 5); rr(c, 27, 55, 46, 9, 4); c.fillStyle = '#9aa4dc'; c.fill(); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); },
   icon(c, done) { if (done === 'foe') { HOLE(c, 50, 50, 1.4, 0); return; } c.save(); c.translate(50, 95); c.scale(1.12, 1.12); c.translate(-TOWER[2].x, -FOOT); if (done) { c.fillStyle = 'rgba(255,238,170,.8)'; const y = FOOT - 46; for (const d of [-1, 1]) { c.beginPath(); c.moveTo(82 + d * 10, y); c.lineTo(82 + d * 42.5, y - 12); c.lineTo(82 + d * 42.5, y + 12); c.fill(); } } foot(c, 82); part(c, 2, ...floorAt(2, 0), +!!done, 0); c.restore(); },
   step(s, dt) {
     s.t += dt; float(s, dt, 190); s.call = Math.max(0, s.call - dt / .7); for (const f of s.fly) { const was = f.t; f.t += dt; if (was < .3 && f.t >= .3) { const [x, y] = floorAt(f.k, f.i), { w, h } = TOWER[f.k]; for (const d of [-1, 1]) burst(s, x + d * w / 2, y + h / 2, 4, 40, '#fff0b8', 0); } } const n = s.fly.length; s.fly = s.fly.filter(f => f.t < .5);

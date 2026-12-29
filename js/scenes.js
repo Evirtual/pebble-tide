@@ -181,5 +181,9 @@ const kit = { sign, cl, sm, mix, out, rnd, bez, burst, fall,
 // a small square picture of what a scene is about: done or not yet, or what works against the player. It is drawn once
 const small = {}, icon = (name, what = false) => small[name + what] ||= (() => { const e = document.createElement('canvas'), c = e.getContext('2d', { willReadFrequently: true }); e.width = e.height = 240;   // read back at once: without the graphics chip that is quicker, and the same picture every time
   c.scale(2.4, 2.4); c.lineJoin = 'round'; SCENES[name].icon(c, what); return e.toDataURL(); })();
-root.Scenes = { open, icon, drawIcon: (name, c, what) => SCENES[name].icon(c, what), kit, add: (name, scene) => { SCENES[name] = scene; }, names: () => Object.keys(SCENES), size: name => SCENES[name].box };
+// the goal: how the level ends, not how it is now. Bolder than the small picture, as it is seen no higher than a line of numbers, and cut to what is drawn, so that every one is equally high
+const goal = name => small[name + ' goal'] ||= (() => { const e = document.createElement('canvas'), c = e.getContext('2d', { willReadFrequently: true }), n = e.width = e.height = 288; c.translate(24, 24); c.scale(2.4, 2.4); c.lineJoin = c.lineCap = 'round'; SCENES[name].goal(c);
+  const { data } = c.getImageData(0, 0, n, n); let l = n, r = 0, t = n, b = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (data[(y * n + x) * 4 + 3] > 90) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+  const o = document.createElement('canvas'); o.width = r - l + 1; o.height = b - t + 1; o.getContext('2d').drawImage(e, -l, -t); return o.toDataURL(); })();
+root.Scenes = { open, icon, goal, drawIcon: (name, c, what) => SCENES[name].icon(c, what), drawGoal: (name, c) => SCENES[name].goal(c), kit, add: (name, scene) => { SCENES[name] = scene; }, names: () => Object.keys(SCENES), size: name => SCENES[name].box };
 })(globalThis);

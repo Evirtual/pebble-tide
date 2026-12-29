@@ -367,6 +367,7 @@ const HEART = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www
 const beside = lv => !!(lv.tug || lv.build || lv.side), sayOf = lv => Stages[lv.side?.scene];
 const mark1 = (lv, done) => lv.tug ? Beside.chest(done) : lv.build ? Beside.keep(done) : Scenes.icon(lv.side.scene, done);   // its sign: not done yet, or done
 const stake = lv => lv.build ? Beside.castle(!!S.best[lv.id]) : mark1(lv, !!S.best[lv.id]);   // what a mini or medium stop is about, as it is now: the chest shut or open, the castle begun or finished
+const aim = lv => lv.tug ? Beside.chest(true) : lv.build ? Beside.goal() : Scenes.goal(lv.side.scene);   // its goal: how it ends, whether it is won already or not
 const TOWER = { 0: 'shell', 1: 'star', 3: 'snail' }, both = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0];   // what the towers of the castle are called
 // what was still to do, in words anyone understands, without the steps nobody has counted
 const short = {
@@ -375,9 +376,9 @@ const short = {
   side: (g, lv) => sayOf(lv).lost(g.left),
 };
 const GOAL = {
-  tug: (g, lv) => [stake(lv), 'Pull the chest to Nook'],
-  build: (g, lv) => [Beside.keep(!!S.best[lv.id]), 'Build the castle'],
-  side: (g, lv) => [stake(lv), sayOf(lv).aim],
+  tug: (g, lv) => [aim(lv), 'Pull the chest to Nook'],
+  build: (g, lv) => [aim(lv), 'Build the castle'],
+  side: (g, lv) => [aim(lv), sayOf(lv).aim],
   score: g => [Art.score(), `Score ${num(g.n)} points`], sand: g => [Art.sand(1), T.sand(g.n)],
   rock: g => [Art.rock(1), T.rock(g.n)], bottle: g => [Art.piece({ b: 1 }), `Bring ${plural(g.n, 'bottle')} ashore`],
   nova: g => [Art.nova(), `Set off ${plural(g.n, 'nova')}`],
@@ -405,9 +406,9 @@ function card({ kick, head, scene, at: place, stars = -1, goals = '', signs = ''
 const shut = fn => () => { const f = fn(); $('card').close(); f && f(); };
 $('cYes').onclick = shut(() => cardYes); $('cNo').onclick = shut(() => cardNo);
 $('card').addEventListener('cancel', e => { e.preventDefault(); shut(() => cardAway)(); });
-const goalLines = (lv, list = E.goals(lv)) => list.map(g => { const [src, t] = GOAL[g.t](g, lv); return `<div class="gline"><img src="${src}" alt=""><span>${t}</span></div>`; }).join('');
+const goalLines = (lv, list = E.goals(lv)) => list.map(g => { const [src, t] = GOAL[g.t](g, lv); return `<div class="gline${beside(lv) ? ' wide' : ''}"><img src="${src}" alt=""><span>${t}</span></div>`; }).join('');
 // Before the level: what to do, and what works against it
-const line = (src, t) => `<div class="gline"><img src="${src}" alt=""><span>${t}</span></div>`;
+const line = (src, t, wide = ' wide') => `<div class="gline${wide}"><img src="${src}" alt=""><span>${t}</span></div>`;
 const plan = lv => goalLines(lv) + (lv.tug ? line(Beside.crab('smug'), 'The crab pulls back') : lv.build ? line(Beside.wave(), 'A wave washes sand away') : sayOf(lv)?.foe ? line(Scenes.icon(lv.side.scene, 'foe'), sayOf(lv).foe) : '');
 // a guardian that is beaten sleeps on the map, and so it does on its card
 const portrait = lv => lv.boss ? `<div${S.best[lv.id] ? ' data-mood="sleep"' : ''} style="display:contents">${Ocean.boss(lv.area)}</div>` : beside(lv) ? `<img class="preview" src="${stake(lv)}" alt="">` : Ocean.preview(lv);
@@ -565,8 +566,7 @@ function hud(first) {
     ['bs1', 'bs2', 'bs3'].forEach(id => { $(id).dataset.on = ''; });
   }
   [...$('goals').children].forEach((d, i) => { const g = list[i]; const plain = !!short[g.t];   // the stage shows how far these are, a number would only ask what it counts
-    d.setAttribute('aria-label', `${GOAL[g.t](g, lv)[1]}: ${g.left ? plain ? 'under way' : num(g.left) + ' to go' : 'done'}`); d.classList.toggle('ok', !g.left); set(d.lastChild, g.left ? plain ? '' : num(g.left) : '\u2713');
-    if (plain) { const src = mark1(lv, !g.left), im = d.firstChild; if (im.getAttribute('src') !== src) im.src = src; } });
+    d.setAttribute('aria-label', `${GOAL[g.t](g, lv)[1]}: ${g.left ? plain ? 'under way' : num(g.left) + ' to go' : 'done'}`); d.classList.toggle('ok', !g.left); set(d.lastChild, g.left ? plain ? '' : num(g.left) : '\u2713'); });
   if (shown.boss) {
     const q = list.find(g => g.t === 'boss'); $('hp').firstChild.style.transform = `scaleX(${q.left / q.n})`; $('hp').setAttribute('aria-label', `${lv.name}’s health: ${num(q.left)} of ${num(q.n)}`);
     const spotNow = `${world} ${shown.boss.weak}`;   // the same number is another piece in the other world
@@ -1010,7 +1010,7 @@ async function playOut(st, lv, r, mine, first) {
 }
 function lost(lv, list) {
   nook('sad'); SND.lose();
-  card({ kick: full(lv), head: 'Out of moves', scene: lv.boss ? `<div data-mood="smug" style="display:contents">${Ocean.boss(lv.area)}</div>` : `<div class="who sad">${Ocean.own(Art.nook())}</div>`, at: lv.area, goals: list.filter(g => g.left).map(g => short[g.t] ? line(mark1(lv, false), short[g.t](g, lv)) : goalLines(lv, [{ ...g, n: g.left }])).join(''),
+  card({ kick: full(lv), head: 'Out of moves', scene: lv.boss ? `<div data-mood="smug" style="display:contents">${Ocean.boss(lv.area)}</div>` : `<div class="who sad">${Ocean.own(Art.nook())}</div>`, at: lv.area, goals: list.filter(g => g.left).map(g => short[g.t] ? line(mark1(lv, false), short[g.t](g, lv), '') : goalLines(lv, [{ ...g, n: g.left }])).join(''),
     note: `${beside(lv) ? '' : 'That is what was still to do. '}Try as often as you like.`, yes: 'Try again', no: 'Map', onYes: () => begin(lv.id), onNo: () => goMap(lv.id) });
 }
 
@@ -1140,9 +1140,9 @@ function drawNow() {
   $('nowName').textContent = lv.name; $('nowSub').textContent = !lv.label ? AREAS[lv.area].name : `${lv.label}, ${AREAS[lv.area].name}`;
   $('nowStars').innerHTML = starRow(best ? best.stars : 0); $('nowStars').setAttribute('aria-label', best ? plural(best.stars, 'star') + ' so far' : 'No stars yet');
   $('nowTiles').innerHTML = tiles(at ? [[at.moves === 1 ? 'Move left' : 'Moves left', num(at.moves)], ['Score', num(at.score)], ['Best score', best ? num(best.score) : '&ndash;']] : [['Moves', num(lv.moves)], ['2-star score', num(lv.stars[0])], ['3-star score', num(lv.stars[1])]]);
-  const row = (src, t, left) => `<div class="goalrow"><img src="${src}" alt=""><span>${t}</span>${left === undefined ? '' : `<b class="${left ? '' : 'ok'}">${left ? num(left) + ' to go' : 'Done'}</b>`}</div>`;
-  $('nowGoals').innerHTML = (at ? E.left(at, lv) : E.goals(lv)).map(q => { const [src, t] = GOAL[q.t](q, lv), plain = short[q.t];   // the stage shows how far these are; begun again, the chest is shut again
-    return row(at && plain ? mark1(lv, !q.left) : src, t, at && !(plain && q.left) ? q.left : undefined); }).join('') + (at ? lv.stars.map((n, i) => row(Art.star(at.score >= n), `<span class="nw">${num(n)} points</span> <span class="nw">for ${i + 2} stars</span>`, Math.max(0, n - at.score))).join('') : '');
+  const row = (src, t, left) => `<div class="goalrow${beside(lv) ? ' wide' : ''}"><img src="${src}" alt=""><span>${t}</span>${left === undefined ? '' : `<b class="${left ? '' : 'ok'}">${left ? num(left) + ' to go' : 'Done'}</b>`}</div>`;
+  $('nowGoals').innerHTML = (at ? E.left(at, lv) : E.goals(lv)).map(q => { const [src, t] = GOAL[q.t](q, lv), plain = short[q.t];   // the stage shows how far these are
+    return row(src, t, at && !(plain && q.left) ? q.left : undefined); }).join('') + (at ? lv.stars.map((n, i) => row(Art.star(at.score >= n), `<span class="nw">${num(n)} points</span> <span class="nw">for ${i + 2} stars</span>`, Math.max(0, n - at.score))).join('') : '');
   $('nowPlay').hidden = inside; $('nowPlay').textContent = open ? 'Carry on' : gate ? 'To the gate' : lv.boss ? 'Battle' : !lv.label ? 'Play' : `Play level ${lv.no}`;
   $('nowPlay').onclick = () => { $('menu').close(); open ? enter() : gate ? (goMap(104), travel()) : begin(lv.id); };
   if (!inside) $('restartAsk').hidden = true; $('restart').hidden = !inside || !$('restartAsk').hidden; $('restart').disabled = $('restartYes').disabled = busy;

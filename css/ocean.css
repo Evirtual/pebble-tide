@@ -192,6 +192,7 @@
 .dust{opacity:0;transition:opacity .2s}[data-pull="n"] .dust{opacity:1}
 .prize{opacity:0;transform:scale(.7);transform-origin:50% 100%;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}[data-pull="w"] .prize{opacity:1;transform:none}[data-pull="w"] .ropes{opacity:0}[data-pull="w"] .cr{transform:translate(0,4%)}[data-pull="w"] .nk{transform:translateX(-4%)}
 #goals.alone .goal img{width:auto}#goals.alone .goal span:empty{display:none}
+.wide img{width:auto;aspect-ratio:3/2;object-fit:contain}   /* some of these pictures are wide, and the lines under them begin at the same place */
 /* the crab has lost: it sits on the sand and lets out a breath now and then */
 .puff{opacity:0}[data-pull="w"] .puff{animation:puff 2.7s .5s ease-out infinite both}@keyframes puff{0%{opacity:0;transform:translate(30%,20%) scale(.3)}25%{opacity:.9}60%,100%{opacity:0;transform:translate(-45%,-70%) scale(1.1)}}
 #play.moving .scene img,#play[hidden] .scene img{animation-play-state:paused}
