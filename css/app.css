@@ -68,7 +68,7 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 #goals{display:flex;justify-content:center;gap:calc(clamp(8px,3vw,18px)*var(--g,1));margin-top:7px}
 .goal{min-height:32px;display:flex;align-items:center;gap:calc(7px*var(--g,1));font:400 clamp(14px,4.3vw,19px)/1 Bungee,sans-serif;white-space:nowrap}
 #goals.many .goal{min-height:0;flex-direction:column;gap:3px;font-size:14px}#goals.many .goal img{width:calc(27px*var(--g,1));height:calc(27px*var(--g,1))}
-.goal img{width:calc(32px*var(--g,1));height:calc(32px*var(--g,1))}.goal.ok{color:#8ff0b8}
+.goal img{flex:none;width:calc(32px*var(--g,1));height:calc(32px*var(--g,1))}.goal.ok{color:#8ff0b8}
 #bar{--star:26px;grid-column:1/-1;position:relative;height:10px;margin:14px 20px 4px 12px;border-radius:5px;background:#0005;box-shadow:inset 0 0 0 1px #ffffff26}
 /* the bar keeps its own layer: being drawn back into the page after every slide was the longest hitch of a first explosion */
 #barFill,#barFill i{position:absolute;inset:0;border-radius:5px;overflow:hidden}#barFill i{will-change:transform;transform:translateX(-100%);transition:transform var(--run,.4s) var(--how,ease-out)}#bar.set #barFill i{transition:none}#barFill i i{border-radius:0;background:linear-gradient(90deg,#7fe3ff,#ffd257)}

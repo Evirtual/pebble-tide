@@ -451,7 +451,7 @@ function begin(id, seed) {
   save(); enter();
 }
 function enter() {
-  epoch++; landing = 0; waving = false; screen = 'play'; busy = false; $('app').classList.add('inlevel'); $('play').classList.remove('moving'); $('sky').classList.remove('still'); sel = -1;
+  epoch++; landing = flights = 0; waving = false; screen = 'play'; busy = false; $('app').classList.add('inlevel'); $('play').classList.remove('moving'); $('sky').classList.remove('still'); sel = -1;
   const lv = LV();
   $('map').hidden = true; $('sky').hidden = false; $('play').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = false;
   look(area(lv.id)); title(lv.name.toUpperCase(), lv.label);
@@ -484,7 +484,7 @@ function fit() {
   const cv = $('fx'), r = Math.min(2, devicePixelRatio || 1); cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r;
   drawAhead();
 }
-const settle = () => { fit(); if (screen === 'map') { paintSea(); tint(); } fitTitle(); if (screen === 'play' && shown) fitGoals(); if ($('card').open) snug(); }, sizes = new ResizeObserver(settle);
+const settle = () => { fit(); if (screen === 'map') { paintSea(); tint(); } fitTitle(); if (screen === 'play' && S.game) fitGoals(); if ($('card').open) snug(); }, sizes = new ResizeObserver(settle);
 for (const e of [$('app'), $('stage'), document.querySelector('.top')]) sizes.observe(e);   // the header by itself too: the strip beside a camera can come or go after the page has its new size
 let turnT = 0; const turned = () => { clearTimeout(turnT); turnT = setTimeout(settle, 400); };   // and once more when a turn is over, or the game is back on the screen
 addEventListener('orientationchange', turned); addEventListener('pageshow', turned); document.addEventListener('visibilitychange', () => { if (!document.hidden) turned(); });
@@ -559,7 +559,7 @@ function sync() {   // the screen is made to match the game exactly
   const live = new Set();
   S.game.c.forEach((c, i) => { if (c.h) return; ground(i, c.sand, c.rock, c.net); if (c.p) { live.add(c.p.i); const e = pc(c.p, i); e.getAnimations().forEach(a => a.cancel()); } });
   for (const [id, e] of pcs) if (!live.has(id)) { e.remove(); pcs.delete(id); }
-  doors.forEach((d, n) => d.forEach((e, k) => at(e, S.game.doors[n][k]))); if (S.game.star) ring(S.game.star); if (side?.state && S.game.side && 'wait' in side.state) side.state.wait = S.game.side.wait; if (side && S.game.over !== 'won' && !side.state?.T && (fast || performance.now() >= landing) && !(S.game.side && Object.entries(S.game.side).every(([k, v]) => JSON.stringify(side.state[k]) === JSON.stringify(v)))) side.set(S.game.build || S.game.side || S.game);   // a wave that is running finishes, and what is still flying over lands: both leave what the rules say. What stands right already may move on in peace
+  doors.forEach((d, n) => d.forEach((e, k) => at(e, S.game.doors[n][k]))); if (S.game.star) ring(S.game.star); if (side?.state && S.game.side && 'wait' in side.state) side.state.wait = S.game.side.wait; if (side && S.game.over !== 'won' && !side.state?.T && (fast || !flights && performance.now() >= landing) && !(S.game.side && Object.entries(S.game.side).every(([k, v]) => JSON.stringify(side.state[k]) === JSON.stringify(v)))) side.set(S.game.build || S.game.side || S.game);   // a wave that is running finishes, and what is still flying over lands: both leave what the rules say. What stands right already may move on in peace
   if (pads.size) { fuel(S.game.fuel); pads.forEach(p => { p.ship.style.opacity = ''; }); }
   // on a phone that draws late, the timers can be done before what they started: nothing of the move may still fade or fly over the finished board
   const now = new Set(pcs.values()); $('board').querySelectorAll('.pc').forEach(e => now.has(e) || e.remove()); $('app').querySelectorAll(':scope>.hop,:scope>.drift,:scope>.lift,:scope>.falling').forEach(e => e.remove());
@@ -579,12 +579,13 @@ function again(e, cls) {
 $('play').addEventListener('animationend', e => { const c = e.animationName; if (['pop', 'hop', 'quake'].includes(c)) e.target.closest('.' + c)?.classList.remove(c); });
 const pop = e => again(e, 'pop');
 // The last number of the goals and the score must not read as one. Where 12 px between them do not fit, the goals get smaller, and only then the score. Measured with the widest
-// numbers there can be, so nothing changes its size in the middle of a level
+// numbers there can be, so nothing changes its size in the middle of a level: a 0 is the widest digit, and on the way down from 14 the 10 is wider
+const WIDE = [73, 60, 64, 64, 71, 65, 69, 63, 71, 69], widest = n => { let best = n, most = 0; for (let m = n; m > 0 && m > n - 100; m--) { const w = [...String(m)].reduce((s, d) => s + WIDE[d], 0); if (w > most) most = w, best = m; } return best; };
 function fitGoals() {
   const e = $('goals'), v = $('vScore'), rows = [...e.children], spans = rows.map(d => d.lastChild), was = [v, ...spans].map(q => q.textContent); if (!e.clientWidth || !rows.length) return;
   const wide = q => { const r = document.createRange(); r.selectNodeContents(q); return r.getBoundingClientRect(); }, list = E.goals(LV()), size = (g, s) => { e.style.setProperty('--g', g); rows.forEach(d => { d.style.fontSize = ''; if (g < 1) d.style.fontSize = parseFloat(getComputedStyle(d).fontSize) * g + 'px'; }); v.style.setProperty('--s', s); };
-  spans.forEach((q, i) => { if (was[i + 1] !== '') q.textContent = num(list[i].n); });
-  const room = () => Math.min(...['8,888', '88,888'].map(t => { v.textContent = t; fitText(v, 9); return wide(v).left; })) - Math.max(...rows.map(d => wide(d).right));
+  spans.forEach((q, i) => { if (was[i + 1] !== '') q.textContent = num(widest(list[i].n)); });
+  const room = () => Math.min(...['8,000', '8,888', '80,000', '88,888'].map(t => { v.textContent = t; fitText(v, 9); return wide(v).left; })) - Math.max(...rows.map(d => wide(d).right));
   let g = 1, s = 1; size(g, s); while (room() < 12 && (g > .7 || s > .8)) { if (g > .7) g = +(g - .05).toFixed(2); else s = +(s - .05).toFixed(2); size(g, s); }
   [v, ...spans].forEach((q, i) => { q.textContent = was[i]; }); fitText(v, 9);
 }
@@ -782,7 +783,8 @@ function runLine(list, first) {
 function onward() {
   run.t = 0; if (screen !== 'play' || !S.game) return;
   if (run.lit2 <= run.lit) { while (run.lit > run.lit2) holder(run.lit--, false); slide(run.end); return; }
-  slide(LINE[run.lit + 1] + '%', 280, 'linear'); run.t = setTimeout(() => { holder(++run.lit, true); pop($('bs' + run.lit)); onward(); }, 290);
+  slide(LINE[run.lit + 1] + '%', 280, 'linear'); let late = 0;   // a phone that draws late begins the slide late: the star waits for the line, though not for ever
+  run.t = setTimeout(function there() { const slides = $('barFill').firstChild.getAnimations({ subtree: true }); if (slides.length && late++ < 20) { run.t = setTimeout(there, 30); return; } slides.forEach(a => a.finish()); holder(++run.lit, true); pop($('bs' + run.lit)); onward(); }, 290);
 }
 const holder = (n, on) => { const e = $('bs' + n); e.style.left = LINE[n] + '%'; const src = Art.holder(on); e.dataset.on = on; if (e.getAttribute('src') !== src) e.src = src; };
 function slide(to, ms = 400, how = 'ease-out') {   // slid, not made wider: a new width at every frame is a layout and a new picture of the page at every frame
@@ -967,10 +969,10 @@ async function play(steps, mine, pace = 1) {
 }
 // What a clearing does beside the board: the pieces that count fly over, and when they land the chest moves or the storey is laid. A line of your own
 // that builds nothing is told so at once: a storey that does not come about rises from it and fades, and the towers that wait show what they need
-let waveEnd = 0, landing = 0;   // when the last piece that flies over will have landed: the crab, the wave and the win wait for it
-const allLanded = async () => { if (fast) return; await sleep(Math.max(0, landing - performance.now())); for (let i = 0; i < 25 && document.querySelector('.over-there'); i++) await sleep(20); };   // on a busy phone a piece can arrive a little after its time
+let waveEnd = 0, landing = 0, flights = 0;   // when the last piece that flies over will have landed: the crab, the wave and the win wait for it. flights: how many have not, whatever the clock says: a phone that stands still for a moment does not let them land
+const allLanded = async () => { if (fast) return; await sleep(Math.max(0, landing - performance.now())); for (let i = 0; i < 25 && (flights || document.querySelector('.over-there')); i++) await sleep(20); };   // on a busy phone a piece can arrive a little after its time
 function flyIn(s, mine, pace) {
-  if (!side) return 0; const lv = LV(), gone = s.gone.filter(g => g.k >= 0), later = (ms, f) => fast ? f() : setTimeout(() => { if (mine === epoch && S.game && side) f(); }, ms * pace); let land = 0;
+  if (!side) return 0; const lv = LV(), gone = s.gone.filter(g => g.k >= 0), later = (ms, f) => { if (fast) return f(); flights++; setTimeout(() => { if (mine !== epoch) return; flights--; if (S.game && side) f(); }, ms * pace); }; let land = 0;
   if (s.pull) {
     const at = shown.tug.at + s.pull, five = gone.length > 5 ? gone.filter((_, i) => i % Math.ceil(gone.length / 5) === 0) : gone; land = flyOver(five, side.spot());
     later(land, () => { SND.pull(s.pull); side.set({ tug: { at } }, 'n'); if (!calm()) nook('hop'); });

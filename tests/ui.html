@@ -71,7 +71,7 @@ async function openText(k, w, h, saved) {
   for (const s of W.document.styleSheets) { let r; try { r = s.cssRules; } catch { continue; } go(r); }   // (not the font service's own sheet)
   ok(Math.abs(parseFloat(css(W.document.body).fontSize) - 16 * k) < .1, 'the text is at ' + k); W.dispatchEvent(new W.Event('resize')); await sleep(60); await laid();
 }
-const click = async e => { ok(e, 'nothing to click'); ok(!e.disabled && rect(e).width > 0, 'can be clicked: ' + (e.id || e.className)); e.click(); await sleep(15); };
+const press = e => { ok(e, 'nothing to click'); ok(!e.disabled && rect(e).width > 0, 'can be clicked: ' + (e.id || e.className)); e.click(); }, click = async e => { press(e); await sleep(15); };   // press: where the next step needs no wait
 // isPointInFill takes only an SVGPoint in the Chromium that GitHub runs (131); newer ones take any point
 const svgPoint = ({ x, y }) => Object.assign(W.document.createElementNS('http://www.w3.org/2000/svg', 'svg').createSVGPoint(), { x, y });
 const idle = async () => { for (let i = 0; i < 400 && P().busy && $('cel').hidden && !$('card').open; i++) await sleep(10); };
@@ -93,12 +93,12 @@ const [only, part, run, mail] = ['only', 'part', 'run', 'mail'].map(k => new URL
 // GitHub gives the whole page ten minutes and shows nothing of a run that is not over by then. So every test has a limit, the whole run has one,
 // and what is stuck or was not reached has failed, by name.
 // By hand the tests run in this page, one after the other. A runner (navigator.webdriver) gets them side by side: this page only conducts, and up to
-// four pages do the work. Each has an address of its own (p1.localhost and so on), so it has its own saved game and history. It is opened with
+// five pages do the work (much of it is waiting). Each has an address of its own (p1.localhost and so on), so it has its own saved game and history. It is opened with
 // noopener, so it has its own process too: only then do they really run at the same time, and a page that hangs for good, even in the middle of a
 // calculation, cannot stop this one. They talk through a channel; as that needs the same address, each page holds a small frame (?mail) that passes
 // everything on. The pages take the next free test from the list.
 // The fourth argument of t: 'after' goes on where the test before it stopped, so both run in the same page; 'alone' measures time or what the
-// browser draws, so it runs when all others are over, with nothing beside it.
+// browser draws, so it runs when all others are over, with nothing beside it but one of its kind where there are four processor cores.
 const LIMIT = 90, WHOLE = 570, SPARE = 10, begun = performance.now(), secs = t0 => (performance.now() - t0) / 1000;
 const list = []; let mode = 'here', at_ = -1, ask = null;
 const show = (row, name, good, why, s) => { row.className = good ? 'ok' : 'bad'; row.innerHTML = '<td class="' + (good ? 'pass' : 'fail') + '">' + (good ? 'pass' : 'FAIL') + '</td><td>' + name + '</td><td>' + why.replace(/</g, '&lt;') + ' ' + s.toFixed(1) + ' s</td>'; };
@@ -133,7 +133,7 @@ function passOn() { const c = new BroadcastChannel('tests ' + run); addEventList
 // Returns false when no page answers, because the browser opens none or keeps them apart: then the tests run here after all
 async function conduct() {
   mode = 'list'; await tests(); mode = 'here';
-  const many = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)), pages = new Map(), id_ = Math.random().toString(36).slice(2), c = new BroadcastChannel('tests ' + id_); let born = 0, lost = 0, alone = false, heard = false, done;
+  const many = (n => n < 4 ? n : 5)(navigator.hardwareConcurrency || 2), pages = new Map(), id_ = Math.random().toString(36).slice(2), c = new BroadcastChannel('tests ' + id_); let born = 0, lost = 0, alone = false, most = many, heard = false, done;
   const send = (to, m) => c.postMessage({ to, ...m });
   list.forEach((q, i) => { q.state = 'free'; q.group = q.how === 'after' ? list[i - 1].group : i; q.row = out.insertRow(); q.row.innerHTML = '<td>-</td><td>' + q.name + '</td><td>waits</td>'; });
   const free = () => list.filter(q => q.state === 'free' && (q.how === 'alone') === alone), over = (q, good, why, s) => { if (q.state === 'over') return; q.state = 'over'; q.good = good; show(q.row, q.name, good, why, s); };
@@ -156,7 +156,7 @@ async function conduct() {
   const ran = await new Promise(r => { done = r; const look = setInterval(() => {
     if (!heard && secs(begun) > 30) done(false); if (secs(begun) > WHOLE - 20) finish(`the ${WHOLE - 20} s of the whole run are over`);
     for (const [id, p] of [...pages]) { const q = list.find(o => o.by === id && o.state === 'runs'), s = q ? secs(q.t0) - q.limit : secs(p.since) - 40; if (heard && s > SPARE) drop(id, `stuck: not over after ${q ? Math.round(secs(q.t0)) : 50} s, and its page does not answer any more`); }
-    if (!pages.size && list.some(q => q.state !== 'over')) { if (!free().length && !alone) alone = true; if (free().length && lost < 9) start(); else if (free().length || lost >= 9) finish('too many test pages got stuck'); }
+    if (!pages.size && list.some(q => q.state !== 'over')) { if (!free().length && !alone) { alone = true; most = many > 3 ? 2 : 1; } if (free().length && lost < 9) for (let i = 0; i < most; i++) start(); else if (free().length || lost >= 9) finish('too many test pages got stuck'); }
     if (list.every(q => q.state === 'over') && !pages.size) done(true);
   }, 100); done = v => { clearInterval(look); r(v); }; });
   c.close(); if (!ran) out.replaceChildren(); return ran;
@@ -328,7 +328,7 @@ async function tests() {
   await t('the first explosion does not stick: its drawing is prepared behind the level card, too faint to see, and cleared away; the score bar keeps its layer', async () => {
     await open(412, 915, st({ best: won(20) }), false); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches; P().goMap(17); P().askLevel(17); eq(!!$('warm'), false, 'not while the card opens');
     let e = null; for (let i = 0; i < 40 && !(e = $('warm')); i++) await sleep(25);
-    if (!calm) { ok(e, 'prepared'); ok(+W.getComputedStyle(e).opacity <= .01 && W.getComputedStyle(e).pointerEvents === 'none', 'not to be seen or touched'); for (let i = 0; i < 60 && $('warm'); i++) await sleep(50); }
+    if (!calm) { ok(e, 'prepared'); ok(+W.getComputedStyle(e).opacity <= .01 && W.getComputedStyle(e).pointerEvents === 'none', 'not to be seen or touched'); await comes(() => !$('warm')); }
     ok(!$('warm'), 'and gone'); P().begin(17, 7); await sleep(60); await laid(); ok(!$('warm'), 'once is enough'); eq(W.getComputedStyle($('barFill').firstChild).willChange, 'transform', 'the bar');
   });
   await t('the rain of a won level settles: after ten seconds nothing new starts, what falls falls out, then nothing is drawn; time away from the screen does not count', async () => {
@@ -350,7 +350,7 @@ async function tests() {
   await t('nothing works unseen: the level rests under the menu of a phone', async () => {
     await open(412, 915, st({ best: won(20) }), false); P().begin(17, 7); await landed(); await sleep(500); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const going = () => W.document.getAnimations().filter(a => a.playState === 'running' && $('app').contains(a.effect.target)).length; if (!calm) ok(going() > 0, 'things move in the level');
-    await click($('menuBtn')); await sleep(50); eq(going(), 0, 'none under the menu'); await click($('menuClose')); await sleep(50); if (!calm) ok(going() > 0, 'they go on after it');
+    await click($('menuBtn')); await sleep(50); eq(going(), 0, 'none under the menu'); await click($('menuClose')); if (!calm) { await comes(() => going() > 0); ok(going() > 0, 'they go on after it'); }
     await open(1100, 900, st({ best: won(20) }), false); P().begin(17, 7); await sleep(900); await click($('menuBtn')); await sleep(50); if (!calm) ok(going() > 0, 'beside the panel of a wide window the level is seen, so it moves'); await click($('menuClose'));
   });
   await t('with motion on, a win walks Nook to the next level before its card opens', async () => {
@@ -641,13 +641,13 @@ async function tests() {
       ok(Math.abs(inkEnd() - bar.right) < 1, lv.name + ': full at the third');
     }
   });
-  await t('the star line runs through the stars one after the other when the goals are reached, and is there again after leaving', async () => {
-    {
-      await open(411, 918, st({ openTo: 0, best: won(40), minis: 1, through: true }), false); const E = P().E, lv = P().byId(2); let m = null; P().begin(2, 3); const k = E.goals(lv)[0];
+  await t('the star line runs through the stars one after the other when the goals are reached, and is there again after leaving; also where the slide begins late', async () => {
+    for (const late of ['0s', '.25s']) {
+      await open(411, 918, st({ openTo: 0, best: won(40), minis: 1, through: true }), false); W.document.head.append(Object.assign(W.document.createElement('style'), { textContent: `#barFill i{transition-delay:${late}!important}` })); const E = P().E, lv = P().byId(2); let m = null; P().begin(2, 3); const k = E.goals(lv)[0];
       for (let seed = 1; seed < 400 && !m; seed++) { const g = E.start(lv, seed); g.got.k[k.k] = k.n - 1; g.score = lv.stars[1]; g.moves = 3; m = E.moves(g).find(q => { const c = structuredClone(g), r = E.swap(c, lv, q.a, q.b); return c.over === 'won' && r.steps.filter(s => s.t === 'clear').length === 1; }); if (m) { P().S.game = g; P().enter(); } }
       ok(m, 'a winning move'); eq(litNow(), 0, 'many points, no star yet'); const seen = []; let on = true; const watch = (async () => { while (on) { const n = litNow(); if (seen.at(-1)?.n !== n) seen.push({ n, at: performance.now(), end: inkEnd() - rect($('bs' + Math.max(1, n))).left }); await sleep(8); } })();
       await P().tryMove(m.a, m.b); on = false; await watch; eq(seen.map(s => s.n).join(), '0,1,2,3', 'one after the other'); for (let i = 2; i < 4; i++) ok(seen[i].at - seen[i - 1].at > 150, 'with time between them'); for (const s of seen.slice(1)) ok(s.end > 0, 'the line is there when star ' + s.n + ' lights'); $('cel').hidden = true;
-      P().begin(9, 4); for (let i = 0; i < 3; i++) { const q = best(); await P().tryMove(q.a, q.b); } await sleep(450); const was = inkEnd() - rect($('bar')).left, lit = litNow(); ok(was > 1, 'on its way'); P().goMap(9); await sleep(60); P().enter(); await sleep(60); ok(Math.abs(inkEnd() - rect($('bar')).left - was) < 1.5 && litNow() === lit, 'the same after coming back');
+      P().begin(9, 4); for (let i = 0; i < 3; i++) { const q = best(); await P().tryMove(q.a, q.b); } await sleep(450); await comes(() => !$('barFill').firstChild.getAnimations().length && inkEnd() - rect($('bar')).left > 1); const was = inkEnd() - rect($('bar')).left, lit = litNow(); ok(was > 1, 'on its way'); P().goMap(9); await sleep(60); P().enter(); await sleep(60); ok(Math.abs(inkEnd() - rect($('bar')).left - was) < 1.5 && litNow() === lit, 'the same after coming back');
     }
   });
   await t('the star line goes back when the chest does', async () => {
@@ -682,14 +682,14 @@ async function tests() {
     }
   }, 60);
   for (const half of [0, 1]) await t(`what was said about one move is gone after the next one, in every level, and what is still to do stays while it is true (${half ? 'space' : 'sea'})`, async () => {
-    await open(412, 883, st({ openTo: 0, best: won(40), minis: 1, through: true }), true); let wrote = 0, kept = new Set(), stale = 0; new W.MutationObserver(l => { wrote += l.length; }).observe($('say'), { childList: true, characterData: true, subtree: true });
+    await open(412, 883, st({ openTo: 0, best: won(40), minis: 1, through: true }), true); let kept = new Set(), stale = 0; const MARK = '\u200b';   // an unseen sign behind the old words: whatever is said next, also the same once more, comes without it. (The Chromium that GitHub runs, 131, reports no change when the same words are written again)
     const E = P().E, Q = W.Stages, full = p => game().charge[p] >= E.POWER[p].need, on = s => game().c.some(c => c.p?.s === s), one = lv => { const s = game().side; return s && (s.at === lv.side.n - 1 || s.l + s.r === lv.side.n * 2 - 1 || E.left(game(), lv)[0].left === 1); };
     const right = (t, lv) => { const s = game().side, q = lv.side; return /^(Bubble drift|Star seeds) is ready/.test(t) ? full('swim') : /^(Rip current|Solar wind) is ready/.test(t) ? full('gold') : t === 'Five moves left.' ? game().moves === 5 : /^A nova!/.test(t) ? on('o') : /^A (skipping stone|saucer)!/.test(t) ? on('k') : /^(One more|One last|Only one)/.test(t) ? one(lv) : /Now the (left|right)\.$/.test(t) ? (s.l === q.n) === /^The left/.test(t) : /^Too heavy|is shut/.test(t) ? Math.abs(s.l - s.r) >= q.tip : /are missing for a/.test(t) ? s.has.length === q.kinds.length - 1 : /is close!$|^Almost warm/.test(t) ? s.at >= q.n - 10 && s.at < q.n : /^The sail shows .* They push/.test(t) ? t.includes(W.Art && [...Array(6).keys()].map(k => P().K[k].many).find((_, k) => k === s.seq[s.turn])) : false; };
     for (const lv of P().LEVELS.filter(l => (l.area > 4) === !!half)) for (const seed of [1, 2]) {
       P().begin(lv.id, seed); for (let n = 0; n < 9 && P().S.game && !game().over; n++) {
         const p = n > 3 && ['swim', 'gold'].find(full); if (n % 3 === 2 && p) { await click($('p-' + p)); await soon(new Promise(async r => { while (P().busy && P().S.game) await sleep(5); r(); }), 'the power'); if (!P().S.game) break; ok(/: |!|\./.test($('say').textContent), 'its words'); }
-        const tries = E.moves(game()).filter(q => { const c = structuredClone(game()); E.swap(c, lv, q.a, q.b); return !c.over; }); if (!tries.length) break; const old = $('say').textContent; await sleep(0); wrote = 0; const m = tries[(n * 7 + seed) % tries.length]; await P().tryMove(m.a, m.b); await sleep(0); if (!P().S.game) break;
-        const now = $('say').textContent; ok(now.length > 5 && !/undefined|NaN/.test(now), lv.name + ': ' + now); if (wrote) continue; const tips = [lv.tip, lv.side && Q[lv.side.scene].tip?.(game().side, lv.side, P().K), 'After this move the crab pulls back.']; if (tips.includes(now)) continue;
+        const tries = E.moves(game()).filter(q => { const c = structuredClone(game()); E.swap(c, lv, q.a, q.b); return !c.over; }); if (!tries.length) break; const old = $('say').textContent; $('say').textContent = old + MARK; const m = tries[(n * 7 + seed) % tries.length]; await P().tryMove(m.a, m.b); await sleep(0); if (!P().S.game) break;
+        const said = $('say').textContent, now = said.replace(MARK, ''); $('say').textContent = now; ok(now.length > 5 && !/undefined|NaN/.test(now), lv.name + ': ' + now); if (said === now) continue; const tips = [lv.tip, lv.side && Q[lv.side.scene].tip?.(game().side, lv.side, P().K), 'After this move the crab pulls back.']; if (tips.includes(now)) continue;
         ok(right(now, lv), `${lv.name}, move ${n + 1}: still says "${now}"`); kept.add(now); stale++;
       }
     }
@@ -726,6 +726,13 @@ async function tests() {
   for (const [w, h, k, least] of [[280, 653, 1.3, 11.5], [320, 640, 1.3, 11.5], [360, 640, 1.3, 11.5], [280, 653, 1, 11.5], [411, 918, 1, 30], [568, 320, 1.3, 8]]) await t(`the last number of the goals and the score never read as one, ${w} x ${h}, text at ${k * 100}%`, async () => {
     await openText(k, w, h, st({ openTo: 0, best: won(40), minis: 1, through: true })); const ink = e => { const r = W.document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
     for (const lv of P().LEVELS.filter(l => P().E.goals(l).length > 1 || l.boss)) { P().begin(lv.id, 3); const look = () => parseFloat(css(q('.goal')).fontSize) + ' ' + rect(q('.goal img')).width.toFixed(1); let first = null; for (const [score, got] of [[0, 0], [8049, 0], [18049, 1], [88888, 9]]) { const s = structuredClone(P().shown); s.score = score; for (const g of P().E.goals(lv)) if (g.t === 'k') s.got.k[g.k] = Math.min(g.n, got); P().shown = s; P().hud(); first ??= look(); eq(look(), first, lv.name + ': the goals keep their size'); const gap = ink($('vScore')).left - Math.max(...qa('.goal').map(e => Math.max(ink(e).right, rect(e.firstChild).right))); if (!$('goals').matches('.many')) { const mid = e => { const r = ink(e); return (r.top + r.bottom) / 2; }; ok(Math.abs(mid(q('.goal span')) - mid($('vMoves'))) < 3, `${lv.name}: level with the moves, ${(mid(q('.goal span')) - mid($('vMoves'))).toFixed(1)}`); } ok(gap >= least, `${lv.name}, ${$('goals').innerText.replace(/\s+/g, ' ')} and ${$('vScore').textContent}: ${gap.toFixed(1)} px`); ok(ink($('vScore')).right < rect($('hud')).right, 'inside'); } }
+  });
+  await t('the phone is turned while a result or the card of a lost level is shown: no error, and what is played next fits', async () => {
+    for (const how of ['won', 'lost']) {
+      await open(412, 883, st({ openTo: 0, best: won(40), minis: 1, through: true })); const E = P().E, lv = P().byId(2), k = E.goals(lv)[0]; let m = null; for (let seed = 1; seed < 400 && !m; seed++) { const g = E.start(lv, seed); g.moves = 1; if (how === 'won') g.got.k[k.k] = k.n - 1; m = E.moves(g).find(q => { const c = structuredClone(g); E.swap(c, lv, q.a, q.b); return c.over === how; }); if (m) { P().S.game = g; P().enter(); } } ok(m, 'a last move, ' + how);
+      await P().tryMove(m.a, m.b); ok(how === 'won' ? !$('cel').hidden : $('card').open, how + ': it is shown'); for (const [w, h] of [[883, 412], [412, 883], [280, 653]]) { frame.style.width = w + 'px'; frame.style.height = h + 'px'; await sleep(60); await laid(); } eq(errors.join(), '', how + ': no error');
+      P().begin(9, 3); await laid(); ok(rect($('vScore')).left - Math.max(...qa('.goal').map(e => rect(e.lastChild).right)) > 8, how + ': goals and score keep apart'); eq(errors.join(), '', how + ': no error in the next game');
+    }
   });
   await t('the rules of a battle name what lies on the ground there', async () => {
     for (const [at, yes, no] of [[1, /Only pieces on sand do no harm\./, /moon dust/], [21, /Only pieces on moon dust do no harm\./, /pieces on sand/]]) { await open(412, 883, st({ openTo: 0, best: won(40), minis: 1, through: true }), false); P().goMap(at); await laid(); await click($('menuBtn')); await click($('mt-rules')); const s = $('tab-rules').textContent; ok(yes.test(s) && !no.test(s.match(/Every piece you clear hits it.{0,60}/)?.[0]), 'from ' + at + ': ' + s.match(/Only pieces.{0,40}/)?.[0]); }
@@ -1034,8 +1041,8 @@ async function tests() {
     // battles that start with the same weak spot, for each of the five kinds, and levels that ask for the same kind of piece
     await open(412, 919, save()); const E = P().E, weak = (id, k) => { for (let s = 1; s < 500; s++) if (E.start(P().byId(id), s).boss.weak === k) return s; throw new Error('no such battle'); };
     const trips = [...[0, 1, 2, 3, 4].map(k => [103, 108, 103].map(id => [id, weak(id, k)])), [104, 105, 101].map(id => [id, weak(id, 2)]), [[4, 7], [21, 7], [4, 7]], [[9, 7], [39, 7], [16, 7]]], fresh = {};
-    for (const [id, s] of trips.flat()) if (!fresh[id + ',' + s]) { await open(412, 919, save()); fresh[id + ',' + s] = await all(id, s); }
-    await open(412, 919, save());
+    for (const [id, s] of trips.flat()) if (!fresh[id + ',' + s]) { await open(412, 919, save()); await comes(() => $('ver').textContent); /* the version comes over the network */ fresh[id + ',' + s] = await all(id, s); }
+    await open(412, 919, save()); await comes(() => $('ver').textContent);
     for (const trip of trips) for (const [id, s] of trip) { const now = await all(id, s), was = fresh[id + ',' + s]; for (const n in was) { const a = was[n], b = now[n], i = a.findIndex((v, j) => v !== b[j]); ok(i < 0 && a.length === b.length, `${P().byId(id).name}, ${n}: "${(b[i] || '').slice(0, 60)} ... ${(b[i] || '').slice(-40)}" and not "${(a[i] || '').slice(0, 60)} ... ${(a[i] || '').slice(-40)}"`); } }
     // straight from one battle into the other, as the test hook and Play again do it
     for (const k of [0, 1, 2, 3, 4]) for (const id of [103, 108, 103]) { P().begin(id, weak(id, k)); const im = $('weak').firstChild; eq(im.alt, W.Art.KINDS[+(id > 104)][k].many, 'weak spot of ' + P().byId(id).name); eq(im.src, W.Art.piece({ k, s: 0 }), 'its picture'); }
@@ -1143,24 +1150,33 @@ async function tests() {
   // every stage of js/side.js, one after the other: what is told, shown, counted, saved and won
   const SIDE = [201, 5, 203, 15, 204, 20, 205, 25, 206, 30, 207, 35, 208, 40];
   for (const id of SIDE) if (root0.byId(id)?.side) await t(root0.byId(id).name + ': its line works and is seen, a line that does nothing is told so, and it can be won, lost, left and saved', async () => {
-    const ids = root0.LEVELS.map(l => l.id), before = ids.slice(0, ids.indexOf(id)), all1 = (s, all) => all.length === 1, find = (at, fits, moves = 9) => { for (let seed = 1; seed < 900; seed++) { const lv = P().byId(id), g = P().E.start(lv, seed); g.moves = moves; Object.assign(g.side, structuredClone(at)); for (const q of P().E.moves(g)) { const c = structuredClone(g), r = P().E.swap(c, lv, q.a, q.b), all = r.steps.filter(s => s.t === 'clear'); if (fits(r.steps, all, c)) { P().S.game = g; P().enter(); return q; } } } return null; };
+    const ids = root0.LEVELS.map(l => l.id), before = ids.slice(0, ids.indexOf(id)), all1 = (s, all) => all.length === 1, find = (at, fits, moves = 9, seeds = 900) => { for (let seed = 1; seed < seeds; seed++) { const lv = P().byId(id), g = P().E.start(lv, seed); g.moves = moves; Object.assign(g.side, structuredClone(at)); for (const q of P().E.moves(g)) { const c = structuredClone(g), r = P().E.swap(c, lv, q.a, q.b), all = r.steps.filter(s => s.t === 'clear'); if (fits(r.steps, all, c)) { P().S.game = g; P().enter(); return q; } } } return null; };
     const lv = root0.byId(id), R = root0.Engine.Side[lv.side.rule], T = root0.Stages[lv.side.scene], has = s => R.have(s, lv.side), need = R.need(lv.side), near = R.near ? R.near(lv.side) : { at: need - 1 }, some = R.some ? R.some(lv.side) : { at: Math.floor(need / 2) }, shows = () => { const a = P().side.state, b = game().side; for (const k of R.shown || ['at']) eq(JSON.stringify(a[k]), JSON.stringify(b[k]), 'the picture shows ' + k); };
     for (const fast of [true, false]) {
-      await open(412, 883, flats(before, { through: true }), fast); let m = find({}, (s, all) => all1(s, all) && all[0].side.length && has(all[0].stands) > 0); ok(m, 'a move that helps'); eq($('goals').textContent, '', 'no number in the panel'); ok(P().side.state, 'the stage is painted'); shows(); if (!fast) await sleep(500); for (let i = 0; i < 40 && painted(0, .3, 1, 1) <= (id === 208 ? .035 : .15); i++) await sleep(25); ok(painted(0, .3, 1, 1) > (id === 208 ? .035 : .15), 'there is something to see');
-      const was = has(game().side), far = []; let on = true, most = 0; const watch = (async () => { while (on) { most = Math.max(most, qa('.over-there').length); await sleep(12); } })(); await P().tryMove(m.a, m.b); if (!fast) await sleep(1600); on = false; await watch; ok(has(game().side) > was, 'it goes on'); shows(); if (!fast && !R.quiet) ok(most > 0, 'the pieces fly over'); await comes(() => !q('.over-there')); eq(qa('.over-there').length, 0, 'all landed'); ok($('hp').getAttribute('aria-label').length > 8, 'told in words'); same('board');
-      m = find(some, (s, all) => all1(s, all) && !all[0].side.length); if (m && T.none) { await P().tryMove(m.a, m.b); ok($('say').textContent.length > 12 && !/undefined|NaN/.test($('say').textContent), 'said: ' + $('say').textContent); ok(P().heard.includes('idle'), 'its own sound'); shows(); }
+      await open(412, 883, flats(before, { through: true }), fast); if (!fast) quick(3); let m = find({}, (s, all) => all1(s, all) && all[0].side.length && has(all[0].stands) > 0); ok(m, 'a move that helps'); eq($('goals').textContent, '', 'no number in the panel'); ok(P().side.state, 'the stage is painted'); shows(); if (!fast) await sleep(170); for (let i = 0; i < 40 && painted(0, .3, 1, 1) <= (id === 208 ? .035 : .15); i++) await sleep(25); ok(painted(0, .3, 1, 1) > (id === 208 ? .035 : .15), 'there is something to see');
+      const was = has(game().side), far = []; let on = true, most = 0; const watch = (async () => { while (on) { most = Math.max(most, qa('.over-there').length); await sleep(12); } })(); await P().tryMove(m.a, m.b); if (!fast) await sleep(540); on = false; await watch; ok(has(game().side) > was, 'it goes on'); shows(); if (!fast && !R.quiet) ok(most > 0, 'the pieces fly over'); await comes(() => !q('.over-there')); eq(qa('.over-there').length, 0, 'all landed'); ok($('hp').getAttribute('aria-label').length > 8, 'told in words'); same('board');
+      m = find(some, (s, all) => all1(s, all) && !all[0].side.length, 9, 40); eq(!!m, !!T.none && !('l' in some), 'is there a line that does nothing: where all count, or both sides fill, there is none'); if (m) { await P().tryMove(m.a, m.b); ok($('say').textContent.length > 12 && !/undefined|NaN/.test($('say').textContent), 'said: ' + $('say').textContent); ok(P().heard.includes('idle'), 'its own sound'); shows(); }
     }
     // a reload in the middle, a damaged save, the powers, the Menu
     await open(412, 883, flats(before, { through: true })); find(some, () => true); const g = game(); g.charge.gold = 50; g.charge.swim = 70; P().sync(); P().hud(true); await P().power('swim'); eq(g.moves, 9, 'a power takes no move'); if (game() && !game().over) { await P().power('gold'); eq(g.moves, 9, 'nor does the other'); } same('board');
     find(some, (s, all, c) => !c.over); { const m = P().E.moves(game()).find(q => { const c = structuredClone(game()); P().E.swap(c, lv, q.a, q.b); return !c.over; }); await P().tryMove(m.a, m.b); } shows(); $('menuBtn').click(); ok(!/undefined|NaN/.test($('menu').textContent), 'the Menu'); $('menu').close(); const saved = JSON.parse(localStorage.getItem(KEY)); await open(412, 883, saved); eq(JSON.stringify(game().side), JSON.stringify(saved.game.side), 'a reload keeps it'); P().enter(); shows();
     { const q = structuredClone(saved); q.game.side = null; await open(412, 883, q); eq(game(), null, 'a game begun when another level stood here starts afresh'); eq(JSON.stringify(P().S.best), JSON.stringify(saved.best), 'and nothing earned is lost'); }
     for (const bad of [{}, { at: -5 }, { at: 1e6, seq: 'x' }]) { const q = structuredClone(saved); q.game.side = bad; await open(412, 883, q); ok(has(game().side) < need, 'a damaged one is mended'); P().enter(); const m = best(); await P().tryMove(m.a, m.b); same('and it plays'); }
-    // won and lost
-    for (const fast of [true, false]) { await open(412, 883, flats(before, { through: true }), fast); if (!fast) quick(3); const m = find(near, (s, all, c) => c.over === 'won'); ok(m, 'a winning move'); await P().tryMove(m.a, m.b); ok(P().S.best[id], 'saved'); eq($('celPlace').textContent, lv.name + ' complete', 'its name'); eq(q('#goals img').getAttribute('src'), W.Scenes.goal(lv.side.scene), 'as the goal showed it'); eq(q('#goals .ok').textContent, '\u2713', 'and ticked'); eq(errors.join(), '', 'no error'); }
+    // won (with every movement: in the test of the endings) and lost
+    { await open(412, 883, flats(before, { through: true })); const m = find(near, (s, all, c) => c.over === 'won'); ok(m, 'a winning move'); await P().tryMove(m.a, m.b); ok(P().S.best[id], 'saved'); eq($('celPlace').textContent, lv.name + ' complete', 'its name'); eq(q('#goals img').getAttribute('src'), W.Scenes.goal(lv.side.scene), 'as the goal showed it'); eq(q('#goals .ok').textContent, '\u2713', 'and ticked'); eq(errors.join(), '', 'no error'); }
     await open(412, 883, flats(before, { through: true })); const l = find({}, (s, all, c) => c.over === 'lost', 1); await P().tryMove(l.a, l.b); eq($('cTitle').textContent, 'Out of moves', 'lost'); ok(!/undefined|NaN|\d/.test($('cGoals').textContent) && $('cGoals').textContent.length > 8, 'what was left, in words: ' + $('cGoals').textContent); $('card').close();
     // on every kind of screen the stage ends above the board and stands where the others do
     for (const [w, h] of [[280, 653], [320, 568], [412, 883], [844, 390], [568, 320], [1366, 768]]) { await open(w, h, flats([...before, id], { through: true })); P().begin(id, 3); Object.assign(game().side, structuredClone(some)); P().enter(); await sleep(60); onStage(w + ': '); const c = rect(q('canvas.paint')), s = rect($('boss')); ok(c.left <= 0 && c.right >= W.innerWidth && c.top <= 0 && Math.abs(c.bottom - rect($('bossPic')).bottom) < 2, w + ': the picture reaches the edges of the screen and ends with the stage'); { const top = painted(.15, 0, .85, .015, 200); ok(top < .03, w + ': nothing is cut off at the top: ' + top.toFixed(2)); }; P().goMap(id); const e = q('.lvl[data-id="' + id + '"]'), a = rect(e.querySelector('.stone')), i = rect(e.querySelector('.stone img')); ok(i.left >= a.left && i.right <= a.right && i.top >= a.top - 1 && i.bottom <= a.bottom, w + ': its picture stays on its stone'); }
   }, 80);
+  await t('a phone that stands still while pieces fly over: what they do beside the board is counted once', async () => {
+    let caught = 0; for (const { id, name, side } of root0.LEVELS.filter(l => l.side)) {
+      await open(412, 883, st({ openTo: 0, minis: 1, through: true, best: Object.fromEntries(root0.LEVELS.map(l => [l.id, { score: 9, stars: 3 }])) }), false); const lv = P().byId(id), E = P().E, R = E.Side[side.rule], real = W.performance.now.bind(W.performance); let m = null;
+      for (let seed = 1; seed < 900 && !m; seed++) { const g = E.start(lv, seed); m = E.moves(g).find(q => { const c = structuredClone(g), l = E.swap(c, lv, q.a, q.b).steps.filter(s => s.t === 'clear'); return l.length === 1 && l[0].side.length; }); if (m) { P().S.game = g; P().enter(); } } ok(m, name + ': a move that helps');
+      const going = P().tryMove(m.a, m.b); await comes(() => q('.over-there')); W.performance.now = () => real() + 5000;   // for the clock all is over, while the timers are still to come: as after a standstill
+      await going; if (q('.over-there')) caught++; await comes(() => !q('.over-there')); await sleep(200); for (const k of R.shown || ['at']) eq(JSON.stringify(P().side.state[k]), JSON.stringify(game().side[k]), name + ': the picture shows ' + k); eq(errors.join(), '', 'no error');
+    }
+    if (!W.matchMedia('(prefers-reduced-motion: reduce)').matches) ok(caught, 'some moves were over before their pieces had landed: ' + caught);
+  });
   await t('Nook is sad only when the moves have run out: the mouth stays in the face wherever that is seen, and the next game begins with the usual one', async () => {
     for (const [w, h] of [[280, 653], [412, 883], [844, 390]]) for (const id of [2, 23]) {
       await open(w, h, st({ openTo: 0, minis: 1, through: true, best: Object.fromEntries(root0.LEVELS.map(l => [l.id, { score: 9, stars: 3 }])) })); const m = w + ' x ' + h + ', level ' + id + ': ', flip = e => new W.DOMMatrix(css(e).transform).d, mid = e => { const r = rect(e); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -1190,7 +1206,7 @@ async function tests() {
       await open(412, 883, st({ openTo: 0, minis: 1, through: true, best: Object.fromEntries(root0.LEVELS.map(l => [l.id, { score: 9, stars: 3 }])) }), false); quick(3); const lv = P().byId(id), E = P().E, R = side && E.Side[side.rule], near = side ? R.near ? R.near(side) : { at: R.need(side) - 1 } : tug ? { at: tug.steps - 1 } : { up: build.kinds.map((_, i) => build.storeys - !i) }; let mv = null;
       for (let seed = 1; seed < 2000 && !mv; seed++) { const g = E.start(lv, seed); g.moves = moves; if (moves > 1) for (const p in E.POWER) g.charge[p] = E.POWER[p].need; Object.assign(g.side || g.tug || g.build, structuredClone(near)); mv = E.moves(g).find(m => { const c = structuredClone(g), r = E.swap(c, lv, m.a, m.b); return c.over === 'won' && r.steps.filter(s => s.t === 'clear').length === 1; }); if (mv) { P().S.game = g; P().enter(); } } ok(mv, 'a board that is won in one move');
       const s = P().side.state, words = side ? W.Stages[side.scene].won : tug ? 'The chest is yours!' : 'The castle stands!', what = name + (moves > 1 ? ', with a bonus' : ''), calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches, heard = []; let over = false; const watch = (async () => { while (!over) { const now = $('say').textContent; if (heard.at(-1)?.[0] !== now) heard.push([now, performance.now()]); await sleep(8); } })();
-      await P().tryMove(mv.a, mv.b); over = true; ok(!$('cel').hidden, what + ': the result is there'); if (!calm) ok(ENDS[side ? side.scene : tug ? 'tug' : 'castle'](s), what + ': the ending was cut off'); await watch;
+      await P().tryMove(mv.a, mv.b); over = true; ok(!$('cel').hidden, what + ': the result is there'); ok(P().S.best[id].score > 9, what + ': saved'); eq($('celPlace').textContent, name + ' complete', what + ': its name'); if (side) eq(q('#goals img').getAttribute('src'), W.Scenes.goal(side.scene), what + ': as the goal showed it'); eq(q('#goals .ok').textContent, '\u2713', what + ': and ticked'); if (!calm) ok(ENDS[side ? side.scene : tug ? 'tug' : 'castle'](s), what + ': the ending was cut off'); await watch;
       const at = heard.findIndex(x => x[0] === words); ok(at >= 0, what + ': ' + words); const long = (heard[at + 1]?.[1] ?? performance.now()) - heard[at][1]; ok(long > 1300 / 3 * (calm ? .6 : 1), what + ': the words stay to be read, ' + long.toFixed() + ' ms at three times the pace'); ok(!heard.slice(at).some(x => /Use it in a line|by itself/.test(x[0])), what + ': no lesson after the win: ' + heard.map(x => x[0]).join(' | ')); ok(qa('#boss .bchip').every(e => +css(e).opacity < .05), what + ': the signs have gone'); eq(errors.join(), '', 'no error');
     }
   });
@@ -1304,7 +1320,7 @@ async function tests() {
       P().goMap(20); await sleep(40); await laid(); mid('map header', $('menuBtn'), $('soundBtn')); const lines = qa('.zone h2,.zone > p').map(e => { const r = W.document.createRange(); r.selectNodeContents(e); return r; }); clear('map', ...qa('.lvl'), ...lines);
       for (const lv of P().LEVELS) {
         P().askLevel(lv.id); mid(lv.name + ' card', q('#card .card')); $('card').close();
-        P().begin(lv.id, 3); await sleep(20); mid(lv.name, $('hud'), $('board')); clear(lv.name + ' parts', $('menuBtn'), $('soundBtn'), $('say'), $('nook'), $('p-swim'), $('p-gold'));
+        P().begin(lv.id, 3); await laid(); mid(lv.name, $('hud'), $('board')); clear(lv.name + ' parts', $('menuBtn'), $('soundBtn'), $('say'), $('nook'), $('p-swim'), $('p-gold'));
         const b = rect($('board')).width; full[lv.id] ??= b; if (w > 900 && b < full[lv.id]) bad.add(`${at}${lv.name}: the board shrank from ${full[lv.id]} to ${b}`); if (w >= 640 && b / game().W < 32) bad.add(`${at}${lv.name}: places of ${(b / game().W).toFixed(1)}`);
       }
       await click($('menuBtn')); if (w > 600) mid('menu', q('.drawer')); mid('menu page', q('.dbody')); clear('menu close', $('menuClose')); await click($('menuClose'));
@@ -1356,7 +1372,7 @@ async function tests() {
     for (const id of [1, 9, 103, 20, 40, 108]) for (const other of [false, true]) {   // with a game under way, on this level or on another one
       const g = P().E.start(P().byId(other ? 12 : id), 5); g.used = 4; g.moves -= 4; P().S.game = g; P().askLevel(id); eq(/unfinished/.test($('cNote').textContent), other, 'says that it ends a game'); eq($('cYes').textContent === 'Carry on', !other, 'carries on'); popup('card ' + id + (other ? ' that ends another game' : ' part way')); } P().S.game = null;
     for (const world of ['sea', 'space']) {
-      if (world === 'space') { await click($('gate')); await sleep(400); }
+      if (world === 'space') { await click($('gate')); await comes(() => q('.lvl').dataset.id === '21' && $('warp').hidden); await laid(); }
       if (bars) { const m = $('map'), was = m.scrollTop; m.scrollTop = 1e6; const r = W.document.createRange(); r.selectNodeContents(q('.mapend')); ok(r.getBoundingClientRect().bottom <= h - B, 'the last words of the map are clear of the bar'); m.scrollTop = was; }
       soft(() => lone($('map'), world)); ok(Math.abs(rect($('tTitle')).left + rect($('tTitle')).right - 2 * mid) < 2, 'title centred'); inside($('menuBtn'), 'menu button'); inside($('soundBtn'), 'sound button');
       qa('.lvl,.zone h2').forEach(e => { const r = rect(e); ok(r.left >= 0 && r.right <= w, 'map item ' + (e.dataset.id || e.textContent) + ' inside'); });
@@ -1365,7 +1381,7 @@ async function tests() {
     const seen = new Set(), some = P().LEVELS.filter(l => n < 3 || bars && l.boss || !seen.has(kindOf(l)) && seen.add(kindOf(l)));
     for (const lv of some) {
       P().askLevel(lv.id); popup('card ' + lv.id);
-      P().begin(lv.id, 3); await sleep(20); await laid(); const N = lv.name + ': ', side = css($('play')).display === 'grid', B = lv.boss ? rect($('boss')) : null, hud = rect($('hud')), b = rect($('board')), s = rect($('say')), k = rect($('nook')), top = rect(q('.top'));
+      P().begin(lv.id, 3); await laid(); const N = lv.name + ': ', side = css($('play')).display === 'grid', B = lv.boss ? rect($('boss')) : null, hud = rect($('hud')), b = rect($('board')), s = rect($('say')), k = rect($('nook')), top = rect(q('.top'));
       const parts = { hud, board: b, words: s, Nook: k, ...(B && { boss: B }), 'bubble drift': rect($('p-swim')), 'rip current': rect($('p-gold')) }, E = Object.entries(parts);
       E.forEach(([a, r], i) => { ok(clear(r), `${N}${a} is off the screen (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`); E.slice(i + 1).forEach(([c, o]) => ok(r.right <= o.left + 1 || o.right <= r.left + 1 || r.bottom <= o.top + 1 || o.bottom <= r.top + 1, `${N}${a} and ${c} overlap (${[r.left, r.top, r.right, r.bottom, o.left, o.top, o.right, o.bottom].map(Math.round)})`)); });
       ok(rect($('soundBtn')).bottom <= b.top + 1 || rect($('soundBtn')).right <= b.left, N + 'board clear of the buttons'); ok(rect($('menuBtn')).bottom <= hud.top + 1, N + 'panel clear of the buttons');
@@ -1373,17 +1389,17 @@ async function tests() {
       else ok(Math.abs(hud.left - (w - b.right)) <= 1 && Math.abs(k.left + k.right - hud.left - hud.right) < 2.5, `${N}the two halves balance (${Math.round(hud.left)} left, ${Math.round(w - b.right)} right)`);
       if (B) soft(() => lone($('boss'), lv.name)); ok(b.width / game().W >= (tiny ? 27 : 32), `${N}places are big enough to touch (${(b.width / game().W).toFixed(1)})`);
       ok($('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, N + 'title fits'); qa('#goals .goal').forEach(g => ok(rect(g).left >= rect($('goals')).left - 1 && rect(g).right <= rect($('goals')).right + 1, N + 'goals fit')); P().shown.score = 88888; P().hud(); eq($('vScore').textContent, '88,888', N + 'score'); ok($('vScore').scrollWidth <= $('vScore').clientWidth + 1, N + 'score fits'); soft(() => lone($('play'), lv.name));
+      // its goals in the menu: what is asked and what is left keep apart
+      press($('menuBtn')); press($('mt-play')); for (const e of qa('#nowGoals .goalrow')) { const s = e.querySelector('span'), b = e.querySelector('b'), r = W.document.createRange(); r.selectNodeContents(s); if (b) for (const x of r.getClientRects()) { const y = rect(b); ok(x.right <= y.left - 3 || x.bottom <= y.top + 1 || y.bottom <= x.top + 1, `${lv.name}, menu: "${s.textContent}" runs into "${b.textContent}"`); } ok(e.scrollWidth <= e.clientWidth + 1, `${lv.name}, menu: "${e.textContent}" fits`); } await click($('menuClose'));
     }
     ok(W.document.documentElement.scrollWidth <= w && W.document.documentElement.scrollHeight <= h, 'the page does not scroll');
     for (const x of ['play', 'stats', 'rules']) { await click($('menuBtn')); await click($('mt-' + x)); const tb = $('tab-' + x); ok(tb.scrollWidth <= tb.clientWidth, `menu ${x} fits across: ${tb.scrollWidth} in ${tb.clientWidth}`); inside($('menuClose'), 'menu close'); ok(tb.clientHeight > 120, 'menu has room: ' + tb.clientHeight); soft(() => lone(tb, 'menu ' + x)); await click($('menuClose')); }
-    // the goals of the level in the menu: what is asked and what is left keep apart
-    for (const lv of some) { P().begin(lv.id, 3); await click($('menuBtn')); await click($('mt-play')); for (const e of qa('#nowGoals .goalrow')) { const s = e.querySelector('span'), b = e.querySelector('b'), r = W.document.createRange(); r.selectNodeContents(s); if (b) for (const x of r.getClientRects()) { const y = rect(b); ok(x.right <= y.left - 3 || x.bottom <= y.top + 1 || y.bottom <= x.top + 1, `${lv.name}, menu: "${s.textContent}" runs into "${b.textContent}"`); } ok(e.scrollWidth <= e.clientWidth + 1, `${lv.name}, menu: "${e.textContent}" fits`); } await click($('menuClose')); }
     P().lost(P().LEVELS[8], [{ t: 'sand', n: 5, left: 5 }, { t: 'k', k: 5, n: 2, left: 2 }]); popup('out of moves'); for (const id of [202, 10]) { P().lost(P().byId(id), P().E.goals(P().byId(id)).map(g => ({ ...g, left: g.n }))); popup('out of moves, ' + id); }
     // every boss goes by its name: nothing in its cards or its fight says "boss"
     const named = (root, m) => { const s = [root, ...root.querySelectorAll('*')].map(e => [...e.childNodes].filter(c => c.nodeType === 3).map(c => c.data).join('') + ' ' + (e.getAttribute('aria-label') || '')).join(' '); ok(!/boss/i.test(s), m + ' says "boss"'); ok(!/undefined|^\s*,|, ,/.test(s), m + ' has a gap in its words'); };
     for (const lv of P().LEVELS.filter(l => l.boss)) {
       P().askLevel(lv.id); named($('card'), lv.name + ' card'); popup(lv.name + ' card'); P().lost(lv, P().E.goals(lv).map(g => ({ ...g, left: 680 }))); named($('card'), lv.name + ' out of moves'); popup(lv.name + ' out of moves');
-      P().begin(lv.id, 3); await sleep(20); await laid(); named(q('.top'), lv.name + ' header'); named($('play'), lv.name + ' fight'); ok($('tSub').hidden, lv.name + ': the name stands alone'); ok($('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, lv.name + ': name fits'); soft(() => lone($('play'), lv.name));
+      P().begin(lv.id, 3); await laid(); named(q('.top'), lv.name + ' header'); named($('play'), lv.name + ' fight'); ok($('tSub').hidden, lv.name + ': the name stands alone'); ok($('tTitle').scrollWidth <= $('tTitle').clientWidth + 1, lv.name + ': name fits'); soft(() => lone($('play'), lv.name));
       const name = rect($('tTitle')), back = rect($('menuBtn')); ok(Math.abs(name.top + name.bottom - back.top - back.bottom) < 5, `${lv.name}: name level with the buttons (${((name.top + name.bottom - back.top - back.bottom) / 2).toFixed(1)})`);
     }
     for (const id of [5, 10, 15, 20, 25, 104]) { P().goMap(id); P().celebrate(P().byId(id), 88888, 2, null); if ([5, 10, 15, 20, 25].includes(id)) eq($('celNext').textContent, 'Next', 'button before the fight'); for (const e of ['celStars', 'celTitle', 'celPlace', 'celScore', 'celSub', 'celMap', 'celNext']) inside($(e), 'done, ' + e); ok($('celTitle').scrollWidth <= $('celTitle').clientWidth + 1, 'done, title fits'); soft(() => lone($('cel'), 'done')); const nx = $('celNext'), ln = W.document.createRange(); ln.selectNodeContents(nx); ok((w < 320 || ln.getClientRects().length === 1) && nx.scrollWidth <= nx.clientWidth + 1, `button "${nx.textContent}" fits on one line`); ok(!/boss/i.test($('cel').textContent), 'done says "boss"'); }
