@@ -188,7 +188,7 @@ const DEPTH = [[[0, 0, '#6b4279', '#6b4279'], [0, 'head', '#9a5e80', '#9a5e80'],
 // [picture, how it moves, left %, top %, width px, seconds, delay]   'swim' crosses from right to left, 'swim r' from left to right; its left % is where it stays when motion is off.
 // Living things are drawn facing left and are mirrored for the way to the right; 'east' is for a picture that is drawn facing right. 'fly' beats its wings on the way, then glides.
 // In space nothing bobs: 'glide' crosses slowly on a slant, 'comet' crosses along the line of its tail and leaves a pause, 'shoot' is a shooting star: two or three seconds of light, then seconds of nothing.
-// A lane lies between two rows of stars, so that nothing swims behind the stars of a level (the slanted ones may touch a row for a moment).
+// A lane lies between two rows of stars, so that nothing swims behind the stars of a level, on any screen. Only a shooting star may cross a row: it is gone before you look.
 // 'hover' keeps its place and only sways a little, 'still' does not move. 'dist' is far away: pale, so that nobody takes it for something to tap
 const LIFE = [
   [['sun', 'shine', 50, 13, 190, 6, 0], ['glint', 'still', 50, 25.49, 190, 0, 0], ['gull', 'swim r fly', 16, 16.2, 48, 25, -9], ['gull', 'swim fly', 80, 14.3, 42, 34, -20], ['boat', 'rock afloat', 80, 25.5, 62, 5, 0], ['school', 'swim', 0, 31.2, 120, 26, -6], ['blues', 'swim r', 0, 68.3, 104, 31, -20], ],
@@ -196,9 +196,9 @@ const LIFE = [
   [['jelly', 'drift', 13, 20, 58, 8, 0], ['jelly', 'drift', 86, 72.4, 46, 10, -4], ['jelly', 'drift', 10, 53.5, 38, 9, -2], ['school', 'swim r', 0, 43.4, 96, 33, -12]],
   [['drop', 'floor', 50, 100, 412, 0, 0], ['jelly', 'drift', 13, 41, 54, 8.6, -5], ['plankton', '', 50, 0, 560, 0, 0], ['whale', 'swim', 0, 15.4, 250, 60, -22], ['jelly', 'drift', 88, 64, 40, 11, -3], ['hill', 'floor', 50, 100, 412, 0, 0], ['coral', 'stand raised', 11, 100, 90, 0, 0], ['coral', 'stand raised', 89, 100, 76, 0, 0], ['bed', 'floor', 50, 100, 412, 0, 0]],
   [['home', 'still dist', 87, 36.5, 90, 0, 0], ['satellite', 'swim r glide', 14, 27, 78, 46, -9], ['satellite', 'swim glide', 86, 63, 66, 58, -24]],
-  [['ferry', 'swim r east', 84, 34.4, 84, 15, -9], ['ufo', 'swim r slow', 16, 51.7, 66, 28, -20], ['comet', 'swim comet', 30, 65, 84, 25, -7], ['ice', 'swim glide', 86, 66, 84, 60, -14], ['ferry', 'swim r east', 58, 71.2, 70, 19, -13]],
-  [['door', 'hover dist', 9, 38, 50, 11, -2], ['door', 'hover dist', 91, 62, 46, 13, 0], ['sail', 'swim r glide', 14, 47, 84, 44, -12], ['cinders', 'swim glide', 86, 66, 84, 62, -20]],
-  [['streak', 'shoot', 74, 20, 84, 8, -2], ['streak', 'shoot', 26, 36, 62, 10.5, -5], ['streak', 'shoot', 89, 47, 54, 13, -8], ['shards', 'swim r glide', 12, 42, 84, 64, -24], ['strands', 'floor', 50, 100, 412, 0, 0], ['crystal', 'stand raised', 11, 100, 84, 0, 0], ['crystal', 'stand raised flip', 89, 100, 84, 0, 0], ['dusk', 'floor', 50, 100, 412, 0, 0]],
+  [['ferry', 'swim r east', 84, 34.4, 84, 15, -9], ['ufo', 'swim r slow', 16, 51.7, 66, 28, -20], ['comet', 'swim comet', 30, 64, 84, 25, -7], ['ice', 'swim glide', 90, 43.25, 84, 60, -14], ['ferry', 'swim r east', 58, 71.2, 70, 19, -13]],
+  [['door', 'hover dist', 9, 38, 50, 11, -2], ['door', 'hover dist', 91, 62, 46, 13, 0], ['sail', 'swim r glide', 14, 70.25, 84, 44, -12], ['cinders', 'swim glide', 14, 51.75, 84, 62, -20]],
+  [['streak', 'shoot', 74, 20, 84, 8, -2], ['streak', 'shoot', 26, 36, 62, 10.5, -5], ['streak', 'shoot', 89, 47, 54, 13, -8], ['shards', 'swim r glide', 12, 51.25, 84, 64, -24], ['strands', 'floor', 50, 100, 412, 0, 0], ['crystal', 'stand raised', 11, 100, 84, 0, 0], ['crystal', 'stand raised flip', 89, 100, 84, 0, 0], ['dusk', 'floor', 50, 100, 412, 0, 0]],
 ];
 // What lies behind everything in space, drawn once and still: clouds of colour that reach from one place into the next, the stars, and a
 // band of light that winds through all the places. It leaves one place where it enters the next, going straight down there

@@ -69,10 +69,11 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 .goal{display:flex;align-items:center;gap:7px;font:400 clamp(14px,4.3vw,19px)/1 Bungee,sans-serif;white-space:nowrap}
 #goals.many .goal{flex-direction:column;gap:3px;font-size:14px}#goals.many .goal img{width:27px;height:27px}
 .goal img{width:32px;height:32px}.goal.ok{color:#8ff0b8}
-#bar{grid-column:1/-1;position:relative;height:10px;margin:14px 20px 4px;border-radius:5px;background:#0005;box-shadow:inset 0 0 0 1px #ffffff26}
+#bar{--star:26px;grid-column:1/-1;position:relative;height:10px;margin:14px 20px 4px 12px;border-radius:5px;background:#0005;box-shadow:inset 0 0 0 1px #ffffff26}
 /* the bar keeps its own layer: being drawn back into the page after every slide was the longest hitch of a first explosion */
-#barFill,#barFill i{position:absolute;inset:0;border-radius:5px;overflow:hidden}#barFill i{will-change:transform;transform:translateX(-100%);transition:transform .4s ease-out}#barFill i i{border-radius:0;transform-origin:0 50%;background:linear-gradient(90deg,#7fe3ff,#ffd257)}
-#bar img{position:absolute;top:50%;width:26px;height:26px;margin:-14px 0 0 -13px;transition:transform .3s}
+#barFill,#barFill i{position:absolute;inset:0;border-radius:5px;overflow:hidden}#barFill i{will-change:transform;transform:translateX(-100%);transition:transform var(--run,.4s) var(--how,ease-out)}#bar.set #barFill i{transition:none}#barFill i i{border-radius:0;background:linear-gradient(90deg,#7fe3ff,#ffd257)}
+/* three stars on the line, at the same places in every level (LINE in app.js) */
+#bar img{position:absolute;top:50%;width:var(--star);height:var(--star);margin:calc(var(--star)/-2) 0 0 calc(var(--star)/-2)}
 #stage{flex:1;min-height:0;display:grid;place-items:center;padding:14px 0 10px}
 #board{position:relative;touch-action:none;outline-offset:6px;--c:44px}
 #board>*{position:absolute;width:var(--c);height:var(--c);left:0;top:0}

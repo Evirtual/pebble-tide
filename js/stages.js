@@ -161,7 +161,7 @@ root.Stages = {
     lost: n => n === 1 ? 'One part was missing' : `${up(some(n, 'part'))} were missing`,
     told: (s, q) => `${s.has[0]} of ${q.of[0]} blocks and ${s.has[1]} of ${q.of[1]} rooms are built, and the light is ${s.has[2] ? 'up' : 'missing'}`,
     act: ev => ['part', 'part', ev.k],
-    say: (did, s, q) => did.some(e => s.has[e.k] === q.of[e.k]) && s.has.some((n, k) => n < q.of[k]) ? did.some(e => e.k > 1) ? 'The light is up. It holds!' : 'That tower is finished. It holds now.' : s.has[0] + s.has[1] + s.has[2] === q.of[0] + q.of[1] + q.of[2] - 1 ? 'One more part!' : did.length > 1 ? 'Two parts at once!' : '',
+    say: (did, s, q) => did.some(e => e.k >= 0 && s.has[e.k] === q.of[e.k]) && s.has.some((n, k) => n < q.of[k]) ? did.some(e => e.k > 1) ? 'The light is up. It holds!' : 'That tower is finished. It holds now.' : s.has[0] + s.has[1] + s.has[2] === q.of[0] + q.of[1] + q.of[2] - 1 ? 'One more part!' : did.length > 1 ? 'Two parts at once!' : '',
     none: (s, q) => s.has[1] < q.of[1] ? 'The blocks are done. Four or more bring a room.' : 'Only the light is missing. It takes five, or a corner.',
     back: (ev, s) => ev.k < 0 ? ['pull', 'flare', 'The Black Hole finds nothing to take.', 1100] : ['pull', 'flare', `The Black Hole takes the lowest ${ev.k ? 'room' : 'block'}.`, 1750],
     fell: 'What falls into line by itself brings points. Your own lines build.',

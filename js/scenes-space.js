@@ -171,7 +171,7 @@ Scenes.add('runway', {
 });
 }
 
-// ---------- Warm Station: every piece brings warmth, dome by dome, and somebody waves from each that is warm. The gems on the roofs bring the frost back ----------
+// ---------- Warm Station: every piece brings warmth, dome by dome, and somebody waves from each that is warm. The gems on the roofs bring the frost back. On a warm roof a small heat core floats instead: never both ----------
 {
 const BASE = 129, N = 5, px = i => 199 + (i - 2) * 76, SIZE = [30, 33, 36, 33, 30], FOLK = [['#f2c39a', '#6a3b20', '#ff8f5a'], ['#a86b44', '#2b1a18', '#5fd6c0'], ['#ffd9b4', '#e0a03c', '#8f7bf0'], ['#d99a68', '#3a2430', '#ffc64a'], ['#ffd2b8', '#b0502c', '#6fb4ff']];
 function gem(c, x, y, k, live) {   // three crystals on the top of a dome
@@ -182,7 +182,15 @@ function friend(c, x, y, k, i, t, up) {   // up: how far they have come to the w
   c.save(); c.translate(6.5, 6); c.rotate(.5 + w); put(c, 'M-2 2Q-1 -8 0 -11', null, INK, 6.4); put(c, 'M-2 2Q-1 -8 0 -11', null, wool, 3.8); dot(c, 0, -12.5, 2.7, skin, INK, 1.3); c.restore();
   put(c, 'M-10 15Q-9 5 0 5T10 15Z', wool, INK, 1.8); dot(c, 0, -1.5, 7, skin, INK, 1.8); put(c, 'M-7.400 -2Q-8 -10 0 -9.800Q8 -10 7.400 -2Q4 -6 0 -5.600T-7.400 -2Z', hair, INK, 1.3); for (const d of [-2.6, 2.6]) dot(c, d, -1, 1.15, INK); put(c, 'M-2.800 1.900Q0 4.600 2.800 1.900', null, INK, 1.4); c.restore();
 }
-function dome(c, x, R, w, t, i, chill, bare, im) {   // w: 0 frozen to 1 warm. chill: frost that grows from the gem
+// The heat core of a warm dome, a small cousin of the planet in the sky. u: 0 inside its holder, 1 up and alight. It comes up dark and lights then, and goes the same way back. glow: brighter for a moment. bare: for the small pictures, larger
+function core(c, x, T, u, t, i, glow, bare) {
+  const up = sm(0, .62, u), on = sm(.5, 1, u), k = mix(.5, 1, up) * (1 + .16 * glow) * (bare ? 1.6 : 1), y = mix(T + 6, T - (bare ? 13.5 : 14.5), up) + (bare ? 0 : on * 1.4 * Math.sin(t * (1.45 + .13 * i) + i * 2.1)), r = 5.7, open = sm(.3, .8, u);
+  if (on > .02) { halo(c, x, y, (bare ? 15 : 27) + 12 * glow, '255,206,112', (bare ? .3 : .78) * on); if (!bare) halo(c, x, T + 3, 21, '255,226,150', .5 * on); }
+  c.save(); c.beginPath(); c.rect(x - 44, y - 44, 88, T - 1 - y + 44); c.clip(); c.translate(x, y); c.scale(k, k); c.rotate(-.3 + (bare ? 0 : .05 * Math.sin(t * (.9 + .11 * i) + i)));
+  const ring = (a, b) => { if (open < .05) return; c.beginPath(); c.ellipse(0, 0, 11.6 * open, 3.5 * open, 0, a, b); c.lineCap = 'round'; c.lineWidth = 4; c.strokeStyle = INK; c.stroke(); c.lineWidth = 2; c.strokeStyle = `rgb(${mix(126, 214, on)},${mix(140, 244, on)},${mix(186, 255, on)})`; c.stroke(); };
+  ring(Math.PI, 6.2832); dot(c, 0, 0, r, ball(c, 0, 0, r, '#aab2d6', '#6f78ab', '#464d80'), INK, 1.9); if (on > .02) { c.globalAlpha = on; dot(c, 0, 0, r - .4, ball(c, 0, 0, r, '#fffbe0', '#ffd257', '#ff9a3c')); c.globalAlpha = 1; } ring(0, Math.PI); c.restore();
+}
+function dome(c, x, R, w, t, i, chill, bare, im, { gem = 1, core: u = 0, glow = 0 } = {}) {   // w: 0 frozen to 1 warm. chill: frost that grows from the gem. gem, core: how much of each is to be seen
   const T = BASE - R * 1.5, on = sm(.05, .9, w), col = (a, b) => `rgb(${a.map((v, k) => Math.round(mix(v, b[k], on))).join()})`; if (w > .05 && !bare) halo(c, x, BASE - R * .5, R * 1.9, '255,190,100', .5 * w);
   const d = new Path2D(`M${x - R} ${BASE}V${BASE - R * .5}C${x - R} ${BASE - R * 1.1} ${x - R * .56} ${T} ${x} ${T}S${x + R} ${BASE - R * 1.1} ${x + R} ${BASE - R * .5}V${BASE}Z`); put(c, d, shade(c, x - R * .8, T, x + R * .8, BASE, col([226, 236, 255], [255, 250, 238]), col([158, 178, 220], [236, 214, 196]), col([92, 108, 166], [168, 122, 122])), INK, 2.6);
   c.save(); c.clip(d); put(c, `M${x - R * .5} ${BASE}C${x - R * .56} ${BASE - R * .6} ${x - R * .3} ${T + 4} ${x} ${T}M${x + R * .5} ${BASE}C${x + R * .56} ${BASE - R * .6} ${x + R * .3} ${T + 4} ${x} ${T}`, null, 'rgba(27,24,56,.2)', 1.6); put(c, `M${x - R * .8} ${BASE - R * .45}Q${x - R * .74} ${BASE - R * 1.05} ${x - R * .34} ${T + R * .15}`, null, 'rgba(255,255,255,.85)', 2.6);
@@ -190,25 +198,44 @@ function dome(c, x, R, w, t, i, chill, bare, im) {   // w: 0 frozen to 1 warm. c
   const glass = col([44, 54, 108], [255, 214, 120]); for (const q of [-1, 1]) { rr(c, x + q * R * .77 - 3.4, BASE - R * .46, 6.8, 8.4, 3); c.fillStyle = glass; c.fill(); c.lineWidth = 1.7; c.strokeStyle = INK; c.stroke(); } c.restore();
   const W = R * .49, wy = BASE - R * .66; dot(c, x, wy, W + 2.2, shade(c, x - W, wy - W, x + W, wy + W, ...METAL), INK, 1.9); c.save(); c.beginPath(); c.arc(x, wy, W, 0, 7); c.clip(); c.fillStyle = shade(c, x, wy - W, x, wy + W, col([58, 70, 130], [255, 236, 170]), col([30, 36, 80], [255, 176, 84])); c.fillRect(x - W, wy - W, W * 2, W * 2);
   if (w > .84) friend(c, x, wy + W * .1, W / 13.5, i, t, spring(cl((w - .84) / .15), 1)); if (w < .5) { c.globalAlpha = 1 - w * 2; for (let k = 0; k < 6; k++) { c.save(); c.translate(x, wy); c.rotate(k * 1.047); put(c, `M0 0V${-W * .72}M-2.600 ${-W * .6}L0 ${-W * .38}L2.600 ${-W * .6}`, null, '#cfeaff', 1.6); c.restore(); } c.globalAlpha = 1; } c.restore(); dot(c, x, wy, W, null, INK, 1.7);
+  // the holder of the core sits on the roof from the start, under snow and gem
+  if (u > .001) core(c, x, T, u, t, i, glow, bare); rr(c, x - 6, T - 2.4, 12, 4.8, 2.2); c.fillStyle = shade(c, x - 6, 0, x + 6, 0, ...METAL); c.fill(); c.lineWidth = 1.9; c.strokeStyle = INK; c.stroke();
   // snow on the roof melts from the edges upwards
   const m = 1 - w; if (m > .06) { const a = Math.min(1, .35 + m * .65), hx = R * .86 * a, hy = T + R * .7 * a * a, q = new Path2D(`M${x - hx} ${hy}C${x - hx * .92} ${hy - R * .4 * a} ${x - hx * .5} ${T - 3 * m - 1} ${x} ${T - 3 * m - 1}S${x + hx * .92} ${hy - R * .4 * a} ${x + hx} ${hy}Q${x + hx * .84} ${hy + 6 * m} ${x + hx * .66} ${hy - 3}T${x + hx * .22} ${hy - R * .16}T${x - hx * .24} ${hy - R * .15}T${x - hx * .64} ${hy - 2}T${x - hx} ${hy}Z`); c.globalAlpha = cl(m * 5); put(c, q, shade(c, 0, T, 0, hy + 4, '#ffffff', '#e2f2ff', '#a9cdf0'), INK, 1.9); c.globalAlpha = 1; }
   // the frost: it starts at the gem and creeps down over the dome
   if (chill > .02) { const g = sm(0, .55, 1 - chill), a = sm(0, .35, chill); c.save(); c.clip(d); c.globalAlpha = a; for (let k = 0; k < 9; k++) { const u = (k - 4) / 4 * 1.25, len = R * 1.6 * g * (.75 + .3 * rnd(k + i * 9)), ex = x + Math.sin(u) * len, ey = T + 2 + Math.cos(u) * len; put(c, `M${x} ${T}L${ex} ${ey}`, null, 'rgba(120,180,230,.8)', 5.6 - Math.abs(u)); put(c, `M${x} ${T}L${ex} ${ey}`, null, '#ffffff', 3.4 - Math.abs(u)); for (const v of [.5, .8]) { const a = mix(x, ex, v), b = mix(T, ey, v), z = R * .16 * g; put(c, `M${a} ${b}L${a + Math.sin(u + .8) * z} ${b + Math.cos(u + .8) * z}M${a} ${b}L${a + Math.sin(u - .8) * z} ${b + Math.cos(u - .8) * z}`, null, '#ffffff', 1.9); } } c.fillStyle = `rgba(214,240,255,${.5 * g})`; c.fillRect(x - R, T, R * 2, R * 1.6); c.restore(); c.globalAlpha = 1; }
   // the gem on its top is the very piece that should be left alone
-  if (im) { const y = T - 4 - 2.5 * m; if (chill > .02) halo(c, x, y, 30, '190,255,236', .9 * chill); image(c, im, x, y, 10.5 * (1 + .18 * Math.sin(sm(0, .5, 1 - chill) * Math.PI) * (chill > .02))); } rr(c, x - R - 3.5, BASE - 3, R * 2 + 7, 7, 2.5); c.fillStyle = shade(c, x - R, 0, x + R, 0, ...METAL); c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke();
+  if (im && gem > .02) { const y = T - 4 - 2.5 * m + 5 * (1 - gem); if (chill > .02) halo(c, x, y, 30, '190,255,236', .9 * chill); image(c, im, x, y, 10.5 * mix(.35, 1, gem) * (1 + .18 * Math.sin(sm(0, .5, 1 - chill) * Math.PI) * (chill > .02)), cl(gem * 1.6)); } rr(c, x - R - 3.5, BASE - 3, R * 2 + 7, 7, 2.5); c.fillStyle = shade(c, x - R, 0, x + R, 0, ...METAL); c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke();
 }
+// a gem goes to work: its frost begins to grow
+const bite = (s, i) => { s.chill[i] = 1; burst(s, px(i), BASE - SIZE[i] * 1.5, 7, 46, '#c8fff0', 0); };
+const lit = c => { c.save(); c.translate(50, 93); c.scale(1.18, 1.18); c.translate(-50, -BASE); dome(c, 50, 34, 1, .4, 0, 0, 1, null, { core: 1 }); c.restore(); };   // a warm dome, as the pictures of the goal show it
+// is dome i warm right through, and has the picture come that far
+const full = (s, i) => s.at / s.n * N > i + 1 - 1e-6 && s.heat > i + .97;
 Scenes.add('warm', {
   box: [398, 168, 0],
-  start: o => ({ n: o.n, at: 0, pics: o.pics, heat: 0, cold: 0, chill: [0, 0, 0, 0, 0], drops: [], done: false, call: 0 }),
-  set(s, d) { s.at = d.at; s.heat = d.at / s.n * N; s.chill = s.chill.map(() => 0); s.done = d.at >= s.n; s.drops = []; s.cold = 0; },
+  start: o => ({ n: o.n, at: 0, pics: o.pics, heat: 0, cold: 0, chill: [0, 0, 0, 0, 0], drops: [], done: false, call: 0, gem: [1, 1, 1, 1, 1], core: [0, 0, 0, 0, 0], due: [0, 0, 0, 0, 0], fest: 0, won: false }),
+  set(s, d) { s.at = d.at; s.heat = d.at / s.n * N; s.core = s.core.map((_, i) => +full(s, i)); s.gem = s.core.map(v => 1 - v); s.due = s.due.map(() => 0); s.fest = 0; s.chill = s.chill.map(() => 0); s.done = d.at >= s.n; s.drops = []; s.cold = 0; },
   spot: (s, i, ev) => { const k = Math.max(0, Math.min(N - 1, Math.floor(ev?.bad ? s.heat - .01 : s.at / s.n * N))); return [px(k), BASE - SIZE[k] * (ev?.bad ? 1.5 : .66)]; },
-  act: { go(s, e) { const was = s.at; s.at = e.at; s.done = e.at >= s.n; if (e.bad) { s.cold = 1; const a = Math.floor(e.at / s.n * N), b = Math.min(N - 1, Math.floor(Math.max(0, was - .1) / s.n * N)); for (let i = Math.min(a, b); i <= b; i++) { s.chill[i] = 1; burst(s, px(i), BASE - SIZE[i] * 1.5, 7, 46, '#c8fff0', 0); } } else { const i = Math.min(N - 1, Math.floor(was / s.n * N)); burst(s, px(i), BASE - SIZE[i] * .5, 9, 56, '#ffc56e', 0); } return 420; }, call(s) { s.call = 1; return 600; } },
-  won(s) { for (let i = 0; i < N; i++) burst(s, px(i), BASE - SIZE[i], 6, 64, i % 2 ? '#ffe27a' : '#ff9f5a', 0); },
-  goal(c) { c.translate(50, 86); c.scale(1.26, 1.44); c.translate(-50, -BASE); dome(c, 50, 34, 1, .4, 0, 0, 1); },
-  icon(c, done) { if (done === 'foe') { gem(c, 50, 83, 3.9, 0); return; } c.save(); c.translate(50, 86); c.scale(1.26, 1.44); c.translate(-50, -BASE); dome(c, 50, 34, done ? 1 : 0, .4, 0, 0, 1); c.restore(); },
+  act: { go(s, e) { const was = s.at; s.at = e.at; s.done = e.at >= s.n; if (e.bad) { s.cold = 1; const a = Math.floor(e.at / s.n * N), b = Math.min(N - 1, Math.floor(Math.max(0, was - .1) / s.n * N)); for (let i = Math.min(a, b); i <= b; i++) { if (s.core[i] > 0 || s.gem[i] < 1) s.due[i] = 1; else bite(s, i); } } else { const i = Math.min(N - 1, Math.floor(was / s.n * N)); burst(s, px(i), BASE - SIZE[i] * .5, 9, 56, '#ffc56e', 0); } return 420; }, call(s) { s.call = 1; return 600; } },
+  won(s) { s.won = true; },   // it is celebrated when the last core is alight
+  goal: c => lit(c),
+  icon(c, done) { if (done === 'foe') { gem(c, 50, 83, 3.9, 0); return; } if (done) { lit(c); return; } c.save(); c.translate(50, 86); c.scale(1.26, 1.44); c.translate(-50, -BASE); dome(c, 50, 34, 0, .4, 0, 0, 1); c.restore(); },
   step(s, dt) {
-    s.t += dt; float(s, dt, 190); const was = s.heat; if (s.cold < .6) s.heat = near(s.heat, s.at / s.n * N, dt, s.cold ? 4 : 2.6); s.cold = Math.max(0, s.cold - dt / 1.2); s.chill = s.chill.map(v => Math.max(0, v - dt / 1.7)); s.call = Math.max(0, s.call - dt / .7);
-    return Math.abs(was - s.heat) > .002 || s.drops.length || s.cold || s.call || s.chill.some(v => v);
+    s.t += dt; float(s, dt, 190); const was = s.heat; const late = s.due.some(v => v); if (s.cold < .6 && !late) s.heat = near(s.heat, s.at / s.n * N, dt, s.cold ? 4 : 2.6); if (!late) s.cold = Math.max(0, s.cold - dt / 1.2); s.chill = s.chill.map(v => Math.max(0, v - dt / 1.7)); s.call = Math.max(0, s.call - dt / .7);
+    // one after the other on every roof: the gem melts, then the core comes up. The other way round the core goes out and sinks first, and the gem is back together with the frost
+    let turn = false; for (let i = 0; i < N; i++) {
+      const warm = full(s, i) && !s.due[i] && !s.chill[i], g = s.gem[i], u = s.core[i];
+      if (warm && g > 0) { if (g === 1) burst(s, px(i), BASE - SIZE[i] * 1.5 - 5, 7, 34, '#c8fff0', 0); s.gem[i] = Math.max(0, g - dt / .38); }
+      else if (warm && u < 1) { s.core[i] = Math.min(1, u + dt / .95); if (s.core[i] === 1) burst(s, px(i), BASE - SIZE[i] * 1.5 - 15, 5, 30, '#ffe27a', 0); }
+      else if (!warm && u > 0) s.core[i] = Math.max(0, u - dt / .5);
+      else if (!warm && g < 1) { if (s.due[i]) { s.due[i] = 0; bite(s, i); } s.gem[i] = Math.min(1, g + dt / .3); }
+      else s.due[i] = 0;
+      turn ||= s.gem[i] !== g || s.core[i] !== u;
+    }
+    // all five alight: a warm glow runs through them from left to right, and a second time
+    if (s.won && !s.fest && s.core.every(v => v === 1)) { s.won = false; s.fest = 1e-6; } if (s.fest) { const f = s.fest; s.fest += dt; for (let i = 0; i < N; i++) if (f < .2 + i * .16 && s.fest >= .2 + i * .16) burst(s, px(i), BASE - SIZE[i] * 1.5 - 15, 9, 70, i % 2 ? '#ffe27a' : '#ffb35a', 0); if (s.fest > 2.4) s.fest = 0; }
+    return turn || s.won || s.fest > 0 || Math.abs(was - s.heat) > .002 || s.drops.length || s.cold || s.call || s.chill.some(v => v);
   },
   draw(s, c, { l, r, top }) {
     const t = s.t; ringed(c, 322, 36, .78, .8); put(c, `M${l - 6} 128L${l + 30} 92L${l + 62} 112L${l + 110} 84L${l + 168} 114L${l + 226} 90L${l + 280} 110L${r - 52} 78L${r + 8} 112V170H${l - 6}Z`, 'rgba(150,196,236,.34)'); ground(c, l, r, BASE + 3, ICE, INK, 1.6);
@@ -217,7 +244,7 @@ Scenes.add('warm', {
     for (let i = 0; i < N - 1; i++) { const a = px(i) + SIZE[i] - 3, b = px(i + 1) - SIZE[i + 1] + 3, w = cl(s.heat - i - 1), m = (a + b) / 2; rr(c, a, BASE - 17, b - a, 14, 4); c.fillStyle = shade(c, 0, BASE - 17, 0, BASE - 3, ...METAL); c.fill(); c.lineWidth = 2.2; c.strokeStyle = INK; c.stroke(); for (const x of [a + 4, b - 4]) put(c, `M${x} ${BASE - 17}V${BASE - 3}`, null, INK, 1.5); if (b - a > 12) { rr(c, m - 3.5, BASE - 13.5, 7, 6, 2.5); c.fillStyle = `rgb(${mix(48, 255, w)},${mix(58, 214, w)},${mix(110, 120, w)})`; c.fill(); c.lineWidth = 1.4; c.stroke(); } }
     // the mast of the station stands beside it and blinks
     put(c, `M${px(4) + 38} ${BASE + 3}V${BASE - 46}`, null, INK, 4.2); put(c, `M${px(4) + 38} ${BASE + 2}V${BASE - 45}`, null, '#b4bde0', 1.8); dot(c, px(4) + 38, BASE - 49, 3, t % 1.7 < .3 ? '#ff8f74' : '#8a3a44', INK, 1.5);
-    for (let i = 0; i < N; i++) { const k = s.call && i === Math.min(N - 1, Math.floor(s.heat)) ? Math.sin(s.call * 28) * 1.5 * s.call : 0; dome(c, px(i) + k, SIZE[i], cl(s.heat - i), t, i, s.chill[i], 0, s.pics[2]); }
+    for (let i = 0; i < N; i++) { const k = s.call && i === Math.min(N - 1, Math.floor(s.heat)) ? Math.sin(s.call * 28) * 1.5 * s.call : 0; dome(c, px(i) + k, SIZE[i], cl(s.heat - i), t, i, s.chill[i], 0, s.pics[2], { gem: s.gem[i], core: s.core[i], glow: s.fest ? Math.max(0, Math.sin(Math.PI * cl((s.fest - i * .16) / .6))) + .8 * Math.max(0, Math.sin(Math.PI * cl((s.fest - 1.05 - i * .16) / .6))) : 0 }); }
     // frost in the air while a gem works
     const w = Math.max(.3 * (1 - s.heat / N), s.cold); for (let i = 0; i < 26; i++) { const x = l + ((rnd(i) * (r - l) - t * (16 + rnd(i + 3) * 16 + 60 * s.cold)) % (r - l) + (r - l)) % (r - l), y = top + 8 + ((rnd(i + 40) * 136 + t * (7 + rnd(i + 8) * 9)) % 136); c.globalAlpha = w * (.4 + .5 * rnd(i + 11)); dot(c, x, y, 1 + rnd(i + 6) * 1.3, '#fff'); } c.globalAlpha = 1; drops(s);
   },

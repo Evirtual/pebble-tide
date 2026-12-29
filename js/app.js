@@ -188,7 +188,13 @@ function drawSky(a) {   // each stop in space has clouds of its own colour
   if ($('sky').dataset.of === String(a)) return; $('sky').dataset.of = a; $('sky').innerHTML = world ? Ocean.own(Ocean.art['nebula' + (a - 4)]) + Ocean.art.stars : ''; $('sky').querySelectorAll('svg').forEach(s => s.setAttribute('preserveAspectRatio', 'xMidYMid slice')); }
 function look(a) { document.body.classList.remove('done'); dress(AREAS[a].world); drawSky(a); document.documentElement.dataset.area = a; tintTop(''); bar(topColour()); }
 function tintTop(c, low = c) { const b = document.body, t = document.querySelector('.top'); b.classList.toggle('tinted', !!c); if (c) { b.style.setProperty('--scroll', c); t.style.setProperty('--top', c); t.style.setProperty('--low', low); } else { b.style.removeProperty('--scroll'); t.style.removeProperty('--top'); t.style.removeProperty('--low'); } }
-function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitText($('tTitle'), 9); }
+function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitTitle(); if ($('tTitle').style.fontSize) requestAnimationFrame(fitTitle); }   // smaller than usual: looked at again in the next picture, in case the header had this width only in between, which no size tells of
+// The name in the header: 14 px stay free to the buttons on both sides. Only a name that is too long for that gets smaller, and what stands under it keeps its place
+function fitTitle() {
+  const e = $('tTitle'); if (!e.clientWidth) return; e.style.fontSize = e.style.lineHeight = ''; const cs = getComputedStyle(e), line = cs.lineHeight, box = e.getBoundingClientRect(), mid = (box.left + box.right) / 2, r = document.createRange(); r.selectNodeContents(e);
+  let free = box.width / 2; document.querySelectorAll('.top .icon').forEach(b => { const q = b.getBoundingClientRect(); if (q.width) free = Math.min(free, (q.left > mid ? q.left - mid : mid - q.right) - 14); });
+  let f = parseFloat(cs.fontSize); while (f > 9 && r.getBoundingClientRect().width > free * 2 || f > 8 && e.scrollWidth > e.clientWidth) { e.style.fontSize = (f -= .5) + 'px'; e.style.lineHeight = line; }
+}
 function fitText(e, min) { if (!e.clientWidth) return; e.style.fontSize = '';   // no room at all: the page is hidden or half turned, it is fitted when it is back
   let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && f > min) e.style.fontSize = (f -= .5) + 'px'; }
 // The words of a button stay on one line when they fit a little smaller (a phone with large text); if not, they break as they would
@@ -215,7 +221,7 @@ function drawMap(came) {   // came: where Nook has just arrived through the gate
       const way = l.boss && world && best && l === here.at(-1);   // the last one in space has become the way on
       b.className = 'lvl' + (l.boss ? ' boss' : l.mini ? ' mini' : l.medium ? ' mid' : '') + (best ? ' won' : '') + (way ? ' hole' : '') + (ok ? '' : ' lock') + (l.id === now && ok && !best ? ' now' : ''); b.dataset.id = l.id;
       b.style.left = x + '%'; b.style.top = way ? Ocean.HOLE + 'px' : y - SIZE(l)[0] + 'px';
-      b.innerHTML = `<span class="stone"${l.boss && best && !way ? ' data-mood="sleep"' : ''}>${way ? Ocean.hole() : l.boss ? Ocean.boss(n) : beside(l) ? `<img src="${stake(l)}" alt="">` : l.no}</span><span class="st">${best ? [1, 2, 3].map(q => `<img src="${Art.star(q <= best.stars)}" alt="">`).join('') : ''}</span>`;
+      b.innerHTML = `<span class="stone"${l.boss && best && !way ? ' data-mood="sleep"' : ''}>${way ? Ocean.hole() : l.boss ? Ocean.boss(n) : beside(l) ? `<img src="${stake(l)}" alt="">` : l.no}</span><span class="st">${best ? [1, 2, 3].map(q => `<img src="${q > best.stars && n === 6 && l.boss ? Art.shade() : Art.star(q <= best.stars)}" alt="">`).join('') : ''}</span>`;   // round Captain Flare it is so bright that an empty star needs a dark middle
       b.setAttribute('aria-label', `${full(l)}${best ? `, ${plural(best.stars, 'star')}` : ok ? '' : ', not open yet'}${way ? '. The way to the next world. Nothing is behind it yet' : ''}`);
       b.onclick = () => { SND.tap(); ok ? askLevel(l.id) : lockedNote(l.id); };
       if (way) { const e = el('life round', Ocean.art.bent); e.dataset.a = 'bent'; e.style.cssText = `left:50%;top:${Ocean.HOLE}px;width:600px`; tr.prepend(e); }
@@ -401,7 +407,12 @@ function card({ kick, head, scene, at: place, stars = -1, goals = '', signs = ''
   cardYes = onYes; cardNo = onNo || null; cardAway = onAway || null;
   if (!$('card').open) $('card').showModal();
   bar(dimmed(topColour())); setTimeout(warm, 450);   // once the card stands still
-  fitLine($('cTitle'), 19); fitLine($('cYes'), 13); fitLine($('cNo'), 13); $('cYes').focus({ preventScroll: true });
+  snug(); fitLine($('cTitle'), 19); fitLine($('cYes'), 13); fitLine($('cNo'), 13); $('cYes').focus({ preventScroll: true });
+}
+// Words that break into two lines take only the width of the longer one, so that a row is in the middle by what is to be seen of it
+function snug() {
+  const l = [...$('cGoals').querySelectorAll('.gline>span')]; l.forEach(e => { e.style.width = ''; });
+  l.map(e => { const r = document.createRange(); r.selectNodeContents(e); const q = [...r.getClientRects()], k = e.getBoundingClientRect().width / e.offsetWidth || 1; return new Set(q.map(x => Math.round(x.top))).size > 1 ? Math.ceil((Math.max(...q.map(x => x.right)) - Math.min(...q.map(x => x.left))) / k) + 1 : 0; }).forEach((w, i) => { if (w) l[i].style.width = w + 'px'; });
 }
 const shut = fn => () => { const f = fn(); $('card').close(); f && f(); };
 $('cYes').onclick = shut(() => cardYes); $('cNo').onclick = shut(() => cardNo);
@@ -457,12 +468,16 @@ function fit() {
   spot = null;
   if (screen !== 'play' || !S.game) return;
   const st = $('stage'), cs = getComputedStyle(st), w = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  const c = Math.floor(Math.min(w / S.game.W, h / S.game.H, innerHeight >= 1150 || getComputedStyle($('play')).display === 'grid' ? 84 : 64) * 2) / 2;
+  const across = getComputedStyle($('play')).display === 'grid', c = Math.floor(Math.min(w / S.game.W, h / S.game.H, innerHeight >= 1150 || across ? 84 : 64) * 2) / 2;
   $('board').style.cssText = `--c:${c}px;width:${c * S.game.W}px;height:${c * S.game.H}px`;
+  // the words stand 20 px higher than their own room, if that leaves another 20 px free under the board (or the shore line under it). Where there is less, they go no higher than halfway between it
+  // and what reaches up highest below them, a power or the top of Nook's shell. They are only drawn there: their room stays, so nothing else moves
+  const t = $('say'), over = (h - c * S.game.H) / 2 + parseFloat(cs.paddingBottom) - (LV().goal.bottle ? 7 : 0), n = $('nook'), under = Math.min($('p-swim').offsetTop, n.offsetTop + n.offsetHeight * .04) - t.offsetTop - t.offsetHeight;
+  t.style.transform = across ? '' : `translateY(${-Math.round(over >= 40 ? 20 : Math.max(0, Math.min(20, (over - under) / 2)))}px)`;
   const cv = $('fx'), r = Math.min(2, devicePixelRatio || 1); cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r;
   drawAhead();
 }
-const settle = () => { fit(); if (screen === 'map') { paintSea(); tint(); } fitText($('tTitle'), 9); }, sizes = new ResizeObserver(settle);
+const settle = () => { fit(); if (screen === 'map') { paintSea(); tint(); } fitTitle(); if ($('card').open) snug(); }, sizes = new ResizeObserver(settle);
 for (const e of [$('app'), $('stage'), document.querySelector('.top')]) sizes.observe(e);   // the header by itself too: the strip beside a camera can come or go after the page has its new size
 let turnT = 0; const turned = () => { clearTimeout(turnT); turnT = setTimeout(settle, 400); };   // and once more when a turn is over, or the game is back on the screen
 addEventListener('orientationchange', turned); addEventListener('pageshow', turned); document.addEventListener('visibilitychange', () => { if (!document.hidden) turned(); });
@@ -563,15 +578,15 @@ function hud(first) {
   if (first) {
     $('goalLbl').textContent = list.length > 1 ? 'Goals' : 'Goal'; $('goals').classList.toggle('many', list.length > 2); $('goals').classList.toggle('alone', beside(lv));
     $('goals').innerHTML = list.map(g => `<div class="goal"><img src="${GOAL[g.t](g, lv)[0]}" alt=""><span></span></div>`).join('');
-    ['bs1', 'bs2', 'bs3'].forEach(id => { $(id).dataset.on = ''; });
   }
   [...$('goals').children].forEach((d, i) => { const g = list[i]; const plain = !!short[g.t];   // the stage shows how far these are, a number would only ask what it counts
     d.setAttribute('aria-label', `${GOAL[g.t](g, lv)[1]}: ${g.left ? plain ? 'under way' : num(g.left) + ' to go' : 'done'}`); d.classList.toggle('ok', !g.left); set(d.lastChild, g.left ? plain ? '' : num(g.left) : '\u2713'); });
   if (shown.boss) {
     const q = list.find(g => g.t === 'boss'); $('hp').firstChild.style.transform = `scaleX(${q.left / q.n})`; $('hp').setAttribute('aria-label', `${lv.name}’s health: ${num(q.left)} of ${num(q.n)}`);
     const spotNow = `${world} ${shown.boss.weak}`;   // the same number is another piece in the other world
-    if ($('weak').dataset.k !== spotNow) { $('weak').dataset.k = spotNow; $('weak').innerHTML = `<img src="${Art.piece({ k: shown.boss.weak, s: 0 })}" alt="${K[shown.boss.weak].many}">`; if (!first) pop($('weak')); }
-    set($('soon'), String(shown.boss.wait)); $('soon').parentNode.classList.toggle('soon', shown.boss.wait === 1);
+    $('boss').classList.toggle('won', !q.left);   // beaten: the signs go, and nothing is counted any more
+    if (q.left && $('weak').dataset.k !== spotNow) { $('weak').dataset.k = spotNow; $('weak').innerHTML = `<img src="${Art.piece({ k: shown.boss.weak, s: 0 })}" alt="${K[shown.boss.weak].many}">`; if (!first) pop($('weak')); }
+    if (q.left) set($('soon'), String(shown.boss.wait)), $('soon').parentNode.classList.toggle('soon', shown.boss.wait === 1);
   }
   if (side) {
     const [g] = list; $('hp').firstChild.style.setProperty('--full', 1 - g.left / g.n);
@@ -580,12 +595,7 @@ function hud(first) {
     const q = shown.tug || shown.build || { wait: sayOf(lv).soon?.(shown.side, lv.side) ?? '' }; set($('soon'), g.left ? String(q.wait) : lv.side ? '' : '\u2713'); $('soon').parentNode.classList.toggle('soon', g.left > 0 && q.wait === 1); if (lv.side) { $('soonLbl').textContent = g.left && (waving && sayOf(lv).now || sayOf(lv).signs?.[1]) || ''; if (waving && g.left) { $('soon').textContent = ''; $('soon').parentNode.classList.add('soon'); } } if (lv.build && g.left) { $('soonLbl').textContent = waving ? 'Wave!' : 'Wave in'; $('soon').textContent = waving ? '' : String(Math.max(1, q.wait)); $('soon').parentNode.classList.toggle('soon', waving || q.wait <= 1); } else if (lv.build) $('soonLbl').textContent = '';
   }
   drawPowers(); if ($('menu').open) drawNow();
-  // the bar: goals reached earn the first star, points the other two
-  const top = lv.stars[1], met = list.every(g => !g.left);
-  const f = Math.min(1, shown.score / top), clip = $('barFill').firstChild;   // slid and stretched, not made wider: a new width at every frame is a layout and a new picture of the page at every frame
-  clip.style.transform = `translateX(${(f - 1) * 100}%)`; clip.firstChild.style.transform = `translateX(${(1 - f) * 100}%) scaleX(${f})`;
-  [[0, met], [lv.stars[0] / top, met && shown.score >= lv.stars[0]], [1, met && shown.score >= top]].forEach(([p, on], i) => { const s = $('bs' + (i + 1)); s.style.left = p * 100 + '%'; if (s.dataset.on !== String(!!on)) { s.dataset.on = !!on; s.src = Art.star(on); if (on && !first) pop(s); } });
-  $('bar').setAttribute('aria-label', `Stars: the first for the goals, the second at ${num(lv.stars[0])} points, the third at ${num(top)}`);
+  runLine(list, first);
 }
 
 // ---------- helpers: filled by clearing pieces, then one tap changes the board, without spending a move ----------
@@ -615,7 +625,16 @@ function tip() {
   if (t && t.wait === 1 && t.at) return 'After this move the crab pulls back.';
   return lv.side && sayOf(lv).tip?.(S.game.side, lv.side, K) || lv.tip;
 }
-function say(t, stay) { clearTimeout(talkT); $('say').textContent = t; if (!stay && S.game) talkT = setTimeout(() => { if (screen === 'play' && !busy && S.game) $('say').textContent = tip(); }, 4200); }
+// Words about something that happened stay for a while, and no longer than to the next move: what that does ends them, unless it has words of its own. If it is under way when their time is over, they go when it has ended.
+// Words that say what to do now (holds: a function that tells whether they are still true) stay as long as they are. Only what comes next beside the board goes before them, once they had their time
+let words = 0, past = 0, holds = null;   // a number for each thing said, and that of what was said before this move
+function say(t, stay, still = null) { clearTimeout(talkT); words++; holds = still; $('say').textContent = t; if (!stay && S.game) talkT = setTimeout(hush, 4200); }
+function hush() { if (screen !== 'play' || !S.game) return; if (busy) talkT = setTimeout(hush, 200); else { talkT = 0; rethink(); } }
+function rethink() { const t = S.game.over ? LV().tip : tip(); if (!S.game.over && t === LV().tip && holds?.() || t === $('say').textContent) return; say(t, true); }
+function turnPage() { if (past && past === words) { if (S.game.over || !talkT || !holds?.()) rethink(); } past = 0; }
+const lies = s => () => S.game.c.some(c => c.p?.s === s);   // as long as such a piece is on the board
+// what was said about the level's own thing is still true if it would be said again with nothing new done
+const same = t => () => { const q = LV().side, s = S.game.side; return !!s && sayOf(LV()).say([{ ok: !(q.tip && Math.abs(s.l - s.r) >= q.tip), by: 0 }], s, q, K) === t; };
 function nook(c) { const n = $('nook'); n.classList.toggle('sad', c === 'sad'); if (c === 'hop') again(n, 'hop'); else n.classList.remove('hop'); }
 let nudgeT = 0;
 function stopNudge() { clearTimeout(nudgeT); document.querySelectorAll('.nudge').forEach(e => e.classList.remove('nudge')); if (sel < 0 && doors.length) light([]); }
@@ -729,6 +748,28 @@ function flyOver(list, r) {   // r: where to on the page
 // ---------- playing a move back, step by step ----------
 // A boss's face: calm until something happens. A hit hurts, a move that misses it makes it smug, it gets angry the move
 // before it strikes and while it does, worried when it is nearly beaten, and it falls asleep when it is.
+// The line under the goals leads through three stars. Up to the first it shows how much of the goals is done, and it goes back when that does; with the goals reached, the points carry it on
+// to the second and the third. It never touches a star that is not earned: before one it stops short, and when the star is earned it runs there and lights it, one star after the other
+const LINE = [0, 33, 66.5, 100], SHORT = 15;   // where it begins and where the stars stand, in % of it; how far before a star it stops, in px
+let run = { lit: 0, t: 0 };
+function runLine(list, first) {
+  const lv = LV(), [two, three] = lv.stars, share = list.reduce((a, g) => a + 1 - g.left / g.n, 0) / list.length, met = list.every(g => !g.left), lit = met ? E.stars(lv, shown.score) : 0;
+  const part = !met ? share : lit > 2 ? 1 : lit > 1 ? (shown.score - two) / (three - two) : shown.score / two;
+  run.lit2 = lit; run.end = lit > 2 ? '100%' : `${LINE[lit]}% + ${part.toFixed(4)} * (${LINE[lit + 1] - LINE[lit]}% - ${SHORT}px)`;
+  $('bar').setAttribute('aria-label', `${lit} of 3 stars. ${met ? 'The goals are reached' : `${Math.floor(share * 100)}% of the way to the first star, for the goals`}. The second is at ${num(two)} points, the third at ${num(three)}`);
+  if (first || fast) {
+    clearTimeout(run.t); run.t = 0; run.lit = lit; [1, 2, 3].forEach(n => holder(n, n <= lit)); const b = $('bar'); b.classList.toggle('set', !!first); slide(run.end); if (first) { void b.offsetWidth; b.classList.remove('set'); }
+  } else if (!run.t) onward();
+}
+function onward() {
+  run.t = 0; if (screen !== 'play' || !S.game) return;
+  if (run.lit2 <= run.lit) { while (run.lit > run.lit2) holder(run.lit--, false); slide(run.end); return; }
+  slide(LINE[run.lit + 1] + '%', 280, 'linear'); run.t = setTimeout(() => { holder(++run.lit, true); pop($('bs' + run.lit)); onward(); }, 290);
+}
+const holder = (n, on) => { const e = $('bs' + n); e.style.left = LINE[n] + '%'; const src = Art.holder(on); e.dataset.on = on; if (e.getAttribute('src') !== src) e.src = src; };
+function slide(to, ms = 400, how = 'ease-out') {   // slid, not made wider: a new width at every frame is a layout and a new picture of the page at every frame
+  const clip = $('barFill').firstChild, b = $('bar').style; b.setProperty('--run', ms + 'ms'); b.setProperty('--how', how); clip.style.transform = `translateX(calc(${to} - 100%))`; clip.firstChild.style.transform = `translateX(calc(100% - (${to})))`;
+}
 let moodT = 0;
 function baseMood() {
   if (!shown?.boss || !S.game) return ''; const n = LV().goal.boss, left = n - shown.got.boss;
@@ -820,7 +861,7 @@ async function play(steps, mine, pace = 1) {
         move(e, fr, { duration: away.has(g.i) ? 720 : 230, delay: d, easing: away.has(g.i) ? 'ease-out' : 'ease-in', fill: 'forwards' }).onfinish = () => e.remove();
         if (g.k >= 0) { setTimeout(() => { if (mine === epoch && S.game) splash(g.i, K[g.k].col, s.gone.length > 24 ? 3 : 7); }, (d + 60) * pace); flyToGoal(Art.piece({ k: g.k, s: 0 }), g.i, 'k', g.k, goalsAt); }
       });
-      const land = flyIn(s, mine, pace);
+      const land = flyIn(s, mine, pace); if (side) turnPage();   // beside the board at once: "The crab pulls it back" must not stand there while the chest comes nearer
       await rest(wait);
       if (mine !== epoch) return false;
       s.sand.forEach(q => { ground(q.i, q.n, 0, 0); splash(q.i, T.col.sand, 5); });
@@ -828,12 +869,12 @@ async function play(steps, mine, pace = 1) {
       s.nets.forEach(i => { ground(i, cells[i].sn, 0, 0); splash(i, T.col.net, 8); }); if (s.nets.length) SND.kelp();
       s.made.forEach(m => { const e = pc(m, m.i); if (!calm()) move(e, [{ scale: .2 }, { scale: 1.35 }, { scale: 1 }], { duration: 360, easing: 'ease-out' }); });
       if (s.made.some(m => m.from)) SND.made();
-      if (!S.game.over && !s.lay && !toldStone[world] && s.made.some(m => m.s === 'k')) { toldStone[world] = true; say(T.hop); }
+      if (!S.game.over && !s.lay && !toldStone[world] && s.made.some(m => m.s === 'k')) { toldStone[world] = true; say(T.hop, false, lies('k')); }
       shown.score += s.pts; s.gone.forEach(g => { if (g.k >= 0) shown.got.k[g.k]++; }); shown.got.sand += s.sand.length; shown.got.rock += s.rocks.filter(q => !q.n).length; shown.got.lift += s.lift || 0; shown.got.nova += s.nova || 0; if (s.fuel) fuel(s.fuel);
       if (shown.boss && s.hit) blow(Math.min(s.dmg, LV().goal.boss - shown.got.boss), s.hit);
       if (shown.boss && s.dmg) { shown.got.boss += s.dmg; if (!s.hit) SND.hurt(); setMood(shown.got.boss >= LV().goal.boss ? 'sleep' : 'hurt', s.hit ? 1000 : 650); if (!calm() && !s.hit) move($('bossPic'), [{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-5deg)', filter: 'brightness(1.9)' }, { transform: 'translateX(6px) rotate(4deg)' }, { transform: 'none' }], { duration: 260 }); }
       if (s.pull) shown.tug.at += s.pull; s.lay?.forEach(i => { shown.build.up[i]++; }); if (s.stands) shown.side = s.stands;
-      hud();
+      hud(); turnPage();
       const m = s.gone[Math.floor(s.gone.length / 2)]; if (m) plus(m.i, s.pts);
       const w = T.words[Math.min(s.chain, T.words.length - 1)]; if (w && s.chain > 2) { shout(LV().build && /wave/i.test(w) ? 'Big splash!' : w); nook('hop'); } else if (s.combo || s.made.length) nook('hop');
       await rest(235 + Math.max(0, ...delay.values()) * .6 + (s.hit && shown.boss ? 90 + s.hit : 0) + (s.lay?.length ? Math.max(0, land - 240) : 0));
@@ -868,7 +909,7 @@ async function play(steps, mine, pace = 1) {
       add({ t: 'ring', x: X, y: Y, R: c * 1.3, w: c * .26, col: '#ffe08a', life: .5 }); splash(s.i, '#ffe9b8', 12);
       s.made.forEach(m => { const e = pc(m, m.i); if (!calm()) move(e, [{ scale: .5 }, { scale: 1.35 }, { scale: 1 }], { duration: 340, easing: 'ease-out' }); });
       s.rocks.forEach(q => { ground(q.i, cells[q.i].sn, q.n, 0); splash(q.i, T.col.rock, 9); SND.rock(); }); s.nets.forEach(i => { ground(i, cells[i].sn, 0, 0); splash(i, T.col.net, 8); });
-      if (s.made.length) { SND.made(); if (!toldStar && !S.game.over) { toldStar = true; say('A nova! Use it in a line to set it off.'); } }
+      if (s.made.length) { SND.made(); if (!toldStar && !S.game.over) { toldStar = true; say('A nova! Use it in a line to set it off.', false, lies('o')); } }
       shown.score += s.pts; shown.got.rock += s.rocks.filter(q => !q.n).length; hud(); await rest(280); if (mine !== epoch) return false; ring(s.star); await rest(200);
     }
     if (s.t === 'deliver') {
@@ -932,7 +973,7 @@ function flyIn(s, mine, pace) {
   if (lv.side) {
     const W = sayOf(lv), did = s.side || [];
     did.forEach((ev, n) => { const list = (W.from ? W.from(ev, gone) : gone).slice(0, 5), t = Math.max(flyOver(list, side.spot(ev.at ?? n, ev)), land + (n ? 170 : 0)), [act, sound, x] = W.act(ev); land = t; later(t, () => { SND[sound](x); if (calm()) side.set(s.stands); else side.act(act, ev); if (!calm()) nook('hop'); }); });
-    if (did.length) { const t = W.say?.(did, s.stands, lv.side, K); if (t) say(t); }
+    if (did.length) { const t = W.say?.(did, s.stands, lv.side, K); if (t) say(t, false, same(t)); }
     else if (s.first && gone.length > 2) { const t = W.none?.(s.stands, lv.side, K, s.fx.length || gone.some(g => g.s)); if (t) { SND.idle(); say(t); if (!calm()) side.act('call'); } }
     else if (W.fell && !toldFall && !S.game.over && gone.length > 2) { toldFall = true; say(W.fell); }
   }
@@ -971,7 +1012,7 @@ async function tryMove(a, b) {
     else if (!calm()) { ea.animate([{ transform: ta }, { transform: tb }, { transform: ta }], { duration: 300, easing: 'ease-in-out' }); eb.animate([{ transform: tb }, { transform: ta }, { transform: tb }], { duration: 300, easing: 'ease-in-out' }); }
     await sleep(300); if (mine === epoch) { busy = false; $('play').classList.remove('moving'); $('sky').classList.remove('still'); restNudge(); if ($('menu').open) drawNow(); } return;
   }
-  await playOut(st, lv, r, mine, async () => {
+  past = words; await playOut(st, lv, r, mine, async () => {
     door ? SND.door() : SND.swap();
     ea.style.transform = tb; eb.style.transform = ta;
     if (door) { if (++shown.got.door === 1) say('Through the door! A line at either end counts.'); linkUp(a, b); }
@@ -997,14 +1038,14 @@ async function playOut(st, lv, r, mine, first) {
   if (mine !== epoch || !await play(r.steps, mine)) return;
   if (hp >= 0) { if (st.over === 'won') setMood('sleep'); else if (shown.got.boss === hp && !moodT) setMood('smug', 1100); }
   if (end) { if (side) { await allLanded(); if (mine !== epoch) return; side.won(); $('boss').classList.add('won'); SND.bottle(); } say(lv.tug ? 'The chest is yours!' : lv.build ? 'The castle stands!' : lv.side ? sayOf(lv).won : 'Every goal reached!'); nook('hop'); await sleep(side || end.fin.some(s => s.t === 'power') ? 1400 : 350); if (mine !== epoch || !await play(end.fin, mine, end.fin.some(s => s.t === 'power') ? .55 : 1)) return; }   // more to see, so it goes by faster
-  due = {}; sync(); hud(); drawPowers();
+  due = {}; sync(); hud(); drawPowers(); turnPage();
   // the card waits until everything beside the board has come to its end: what leaves has left, the last part lies where it belongs
   if (st.over && side) { await allLanded(); for (const t = performance.now(); !fast && side?.busy && performance.now() - t < 6000;) { if (mine !== epoch) return; await sleep(40); } if (mine !== epoch) return; }
-  if (st.over === 'won') { await sleep(400); if (mine !== epoch) return; S.game = null; if ($('menu').open) drawNow(); return celebrate(lv, st.score, end.stars, before); }
+  if (st.over === 'won') { while (run.t && !fast && mine === epoch) await sleep(40); await sleep(400); if (mine !== epoch) return; S.game = null; if ($('menu').open) drawNow(); return celebrate(lv, st.score, end.stars, before); }
   if (st.over === 'lost') { const list = E.left(st, lv); await sleep(350); if (mine !== epoch) return; S.game = null; if ($('menu').open) drawNow(); return lost(lv, list); }
-  if (saveFailed) say('This device is not letting the game save.');
-  else if (first && st.moves === 5) say('Five moves left.'); else if (r.chain > 3 && !side) say('That was some wave!');
-  for (const p in E.POWER) if (st.charge[p] >= E.POWER[p].need && !(told[p] >= E.POWER[p].need)) { SND.ready(); pop($('p-' + p)); if (!saveFailed) say(`${T.power[p][0]} is ready. Tap it when you like.`); }
+  if (saveFailed) say('This device is not letting the game save.', false, () => saveFailed);
+  else if (first && st.moves === 5) say('Five moves left.', false, () => S.game.moves === 5); else if (r.chain > 3 && !side) say('That was some wave!');
+  for (const p in E.POWER) if (st.charge[p] >= E.POWER[p].need && !(told[p] >= E.POWER[p].need)) { SND.ready(); pop($('p-' + p)); if (!saveFailed) say(`${T.power[p][0]} is ready. Tap it when you like.`, false, () => S.game.charge[p] >= E.POWER[p].need); }
   told = { ...st.charge };
   busy = false; $('play').classList.remove('moving'); $('sky').classList.remove('still'); restNudge(); if ($('menu').open) drawNow();
 }
@@ -1123,7 +1164,7 @@ $('rCombos').innerHTML = pairs.map(([a, b, n]) => `<div class="rule duo" data-s=
 $('rBoard').innerHTML = world ? rule(Art.hole(), 'Whirl', 'After every move it turns the pieces around it one place, clockwise.') + rule(Art.pad(5), 'Launch pad', 'Every piece you clear around it lights a lamp. With all eight on, the shuttle lifts off and clears everything above it.') + rule(Art.door(0), 'Star doors', 'Two doors that look the same are neighbours. Tap the piece in one, then the piece in the other. Sliding works too.') + rule(Art.mark(), 'Falling star', 'The number on the ring counts the moves until it falls. The piece that lies there then turns into a nova.') + rule(Art.sand(1), 'Moon dust', 'Clear the piece on it. Dark dust takes two goes.') + rule(Art.rock(1), 'Asteroid', 'Make a line right beside it, or hit it with a special. A glowing one takes two knocks.') + rule(Art.kelp(), 'Frost', 'Holds a piece still. Use that piece in a line to melt it.')
   : rule(Art.sand(1), 'Sand', 'Clear the piece on it. Dark sand takes two washes.') + rule(Art.piece({ b: 1 }), 'Bottle', 'Clear what is under it until it reaches the pale shore line.') + rule(Art.rock(1), 'Barnacle', 'Make a line right beside it, or hit it with a special. A crowded one takes two knocks.') + rule(Art.kelp(), 'Kelp', 'Holds a piece still. Use that piece in a line to tear it off.');
 $('rPowers').innerHTML = Object.entries(T.power).map(([p, [a, b]]) => `<div class="rule"><span class="rp" style="--pc:${p === 'swim' ? '#6fe0ff' : '#ffd257'}">${POWPIC[world][p]}</span><span><b>${a}</b>${b[0].toUpperCase() + b.slice(1)}.</span></div>`).join('') + [['Filling them', 'Clear pieces. A power glows when it is full.'], ['Using one', 'Tap it. It changes the board at once and does not use a move.'], ['Still full when you win', 'It goes off by itself, for more points.']].map(([a, b]) => `<div class="rule txt"><b>${a}</b>${b}</div>`).join('');
-const heart = [HEART, 'Every piece you clear hits it', 'Only pieces on sand do no harm.'], pair = [Art.piece({ k: 0, s: 'o' }), 'Two specials swapped', 'They hit extra hard: their two strengths added up.'], weak = [Art.piece({ k: 0, s: 0 }), 'Its weak spot', 'That kind of piece hurts it three times as much.'], back = [Art.rock(1), 'It strikes back', 'Every few moves. Then its weak spot changes.'];
+const heart = [HEART, 'Every piece you clear hits it', world ? 'Only pieces on moon dust do no harm.' : 'Only pieces on sand do no harm.'], pair = [Art.piece({ k: 0, s: 'o' }), 'Two specials swapped', 'They hit extra hard: their two strengths added up.'], weak = [Art.piece({ k: 0, s: 0 }), 'Its weak spot', 'That kind of piece hurts it three times as much.'], back = [Art.rock(1), 'It strikes back', 'Every few moves. Then its weak spot changes.'];
 $('rBosses').innerHTML = [heart, weak, pair, back].map(r => rule(...r)).join('');
 const played = LEVELS.filter(l => l.side && AREAS[l.area].world === world); $('besideCard').hidden = !!world && !played.length;
 const ruleOf = l => { const [name, words] = Stages[l.side.scene].rule; return rule(Scenes.icon(l.side.scene, true), name, words.replace(/ (\S+)$/, '\u00a0$1')); };   // no last word alone on a line
@@ -1201,8 +1242,8 @@ if (!window.Capacitor?.isNativePlatform?.()) {
 // ---------- go ----------
 drawSound();
 if (S.game) enter(); else goMap();
-document.fonts?.ready.then(() => { fitText($('tTitle'), 9); });
-if (TEST) window.__pt = { travel, power, walk, byId, E, LEVELS, AREAS, heard, begin, goMap, askLevel, tryMove, showMove, enter, sync, hud, celebrate, lost, pcs, get S() { return S; }, get busy() { return busy; }, get side() { return side; }, get screen() { return screen; }, get shown() { return shown; }, set shown(v) { shown = v; }, set fast(v) { fast = v; document.documentElement.classList.toggle('fast', v); }, get bits() { return bits.length; }, get ready() { return ready.size; } };
+document.fonts?.ready.then(() => { fitTitle(); });
+if (TEST) window.__pt = { get K() { return K; }, travel, power, walk, byId, E, LEVELS, AREAS, heard, begin, goMap, askLevel, tryMove, showMove, enter, sync, hud, celebrate, lost, pcs, get S() { return S; }, get busy() { return busy; }, get side() { return side; }, get screen() { return screen; }, get shown() { return shown; }, set shown(v) { shown = v; }, set fast(v) { fast = v; document.documentElement.classList.toggle('fast', v); }, get bits() { return bits.length; }, get ready() { return ready.size; } };
 try { if ('serviceWorker' in navigator && !TEST && !window.Capacitor &&   // the Android app has every file inside already
    (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
 })();
