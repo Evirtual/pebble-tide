@@ -740,6 +740,19 @@ async function tests() {
       P().begin(9, 3); await laid(); ok(rect($('vScore')).left - Math.max(...qa('.goal').map(e => rect(e.lastChild).right)) > 8, how + ': goals and score keep apart'); eq(errors.join(), '', how + ': no error in the next game');
     }
   });
+  await t('the phone is turned at the end of a level: what falls keeps its shape and is spread over the whole page', async () => {
+    const saved = st({ openTo: 0, best: won(40), minis: 1, through: true }), cv = () => q('#cel canvas');
+    await open(883, 412, saved, false); P().begin(20, 5); await laid(); let r0 = 7; W.Math.random = () => (r0 = r0 * 16807 % 2147483647) / 2147483647;   // the same rain every time
+    P().celebrate(P().byId(20), 8888, 3, null);
+    const inked = () => { const c = cv(), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = [0, 0, 0, 0]; for (let y = 0; y < c.height; y += 4) for (let x = 0; x < c.width; x += 4) if (d[(y * c.width + x) * 4 + 3] > 200) n[2 * (y > c.height / 2) + (x > c.width / 2)]++; return n; };
+    await comes(() => inked().every(n => n > 60)); ok(inked().every(n => n > 60), 'it falls everywhere: ' + inked());   // well under way, not the first tip of a shell
+    for (const [w, h] of [[412, 883], [883, 412], [280, 653]]) {
+      frame.style.width = w + 'px'; frame.style.height = h + 'px'; await comes(() => Math.abs(cv().width / cv().height - w / h) < .01); const c = cv(), r = rect(c), sx = r.width / c.width, sy = r.height / c.height;
+      ok(Math.abs(sx / sy - 1) < .01, `${w} x ${h}: drawn ${(sy / sx).toFixed(2)} times too high`); const n = inked(); ok(n.every(v => v), `${w} x ${h}: it falls everywhere at once: ${n}`);
+      const t = $('celTitle'); ok(t.scrollWidth <= t.clientWidth + 1, 'the words fit'); eq(errors.join(), '', 'no error');
+    }
+    await click($('celMap')); frame.style.width = '412px'; await sleep(60); await laid(); eq(errors.join(), '', 'no error after it');
+  });
   await t('the rules of a battle name what lies on the ground there', async () => {
     for (const [at, yes, no] of [[1, /Only pieces on sand do no harm\./, /moon dust/], [21, /Only pieces on moon dust do no harm\./, /pieces on sand/]]) { await open(412, 883, st({ openTo: 0, best: won(40), minis: 1, through: true }), false); P().goMap(at); await laid(); await click($('menuBtn')); await click($('mt-rules')); const s = $('tab-rules').textContent; ok(yes.test(s) && !no.test(s.match(/Every piece you clear hits it.{0,60}/)?.[0]), 'from ' + at + ': ' + s.match(/Only pieces.{0,40}/)?.[0]); }
   });
