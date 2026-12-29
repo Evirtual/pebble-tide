@@ -221,7 +221,7 @@ function drawMap(came) {   // came: where Nook has just arrived through the gate
       const way = l.boss && world && best && l === here.at(-1);   // the last one in space has become the way on
       b.className = 'lvl' + (l.boss ? ' boss' : l.mini ? ' mini' : l.medium ? ' mid' : '') + (best ? ' won' : '') + (way ? ' hole' : '') + (ok ? '' : ' lock') + (l.id === now && ok && !best ? ' now' : ''); b.dataset.id = l.id;
       b.style.left = x + '%'; b.style.top = way ? Ocean.HOLE + 'px' : y - SIZE(l)[0] + 'px';
-      b.innerHTML = `<span class="stone"${l.boss && best && !way ? ' data-mood="sleep"' : ''}>${way ? Ocean.hole() : l.boss ? Ocean.boss(n) : beside(l) ? `<img src="${stake(l)}" alt="">` : l.no}</span><span class="st">${best ? [1, 2, 3].map(q => `<img src="${q > best.stars && n === 6 && l.boss ? Art.shade() : Art.star(q <= best.stars)}" alt="">`).join('') : ''}</span>`;   // round Captain Flare it is so bright that an empty star needs a dark middle
+      b.innerHTML = `<span class="stone"${l.boss && best && !way ? ' data-mood="sleep"' : ''}>${way ? Ocean.hole() : l.boss ? Ocean.boss(n) : beside(l) ? `<img src="${stake(l)}" alt="">` : l.no}</span><span class="st">${best ? [1, 2, 3].map(q => `<img${q > best.stars ? ' class="no"' : ''} src="${Art.star(q <= best.stars)}" alt="">`).join('') : ''}</span>`;
       b.setAttribute('aria-label', `${full(l)}${best ? `, ${plural(best.stars, 'star')}` : ok ? '' : ', not open yet'}${way ? '. The way to the next world. Nothing is behind it yet' : ''}`);
       b.onclick = () => { SND.tap(); ok ? askLevel(l.id) : lockedNote(l.id); };
       if (way) { const e = el('life round', Ocean.art.bent); e.dataset.a = 'bent'; e.style.cssText = `left:50%;top:${Ocean.HOLE}px;width:600px`; tr.prepend(e); }
@@ -271,10 +271,17 @@ function paintSea() {
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
   stops = zs.map(z => [z.offsetTop + z.offsetHeight * .12, z.dataset.z]);
   depth = Ocean.DEPTH[world].map(([z, q, c, t]) => [q === 'head' ? head : z || q ? zs[z].offsetTop + zs[z].offsetHeight * q : 0, c, rgb(t)]);
+  // where the sky behind it is as bright as round the Giant Star, an empty star needs a dark middle
+  for (const s of document.querySelectorAll('#map .st')) { const l = s.querySelectorAll('.no'); if (!l.length) continue; let y = s.offsetHeight / 2; for (let e = s; e && e.id !== 'map'; e = e.offsetParent) y += e.offsetTop; const src = bright(y) > .332 ? Art.shade() : Art.star(false); l.forEach(e => { if (e.src !== src) e.src = src; }); }
   if (depth[2][0] < head + 45) depth[2][0] = head + 45;   // a high bar, under a camera hole: the next colour keeps its distance
   document.body.classList.toggle('covered', $('mapIn').offsetHeight >= $('map').clientHeight);   // space is short: on a very tall window the page shows below it
   $('map').style.setProperty('--ground', depth.at(-1)[1]);   // what shows for a moment where a phone lets the map be pulled past its end
   $('mapIn').style.background = `linear-gradient(${depth.map(([y, c]) => `${c} ${y.toFixed(1)}px`).join(',')})`;
+}
+// how bright the picture of the world is at a height, from 0 black to 1 white
+function bright(y) {
+  let i = depth.findIndex(d => d[0] > y); if (i < 1) i = i < 0 ? depth.length - 1 : 1; const [a, p] = depth[i - 1], [b, q] = depth[i], t = Math.max(0, Math.min(1, (y - a) / (b - a || 1)));
+  return [.2126, .7152, .0722].reduce((s, w, k) => { const v = c => parseInt(c.slice(1 + k * 2, 3 + k * 2), 16) / 255, x = v(p) + (v(q) - v(p)) * t; return s + w * (x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); }, 0);
 }
 function barAt(y) {
   let i = depth.findIndex(d => d[0] > y); if (i < 0) i = depth.length - 1; if (i < 1) i = 1;
@@ -477,7 +484,7 @@ function fit() {
   const cv = $('fx'), r = Math.min(2, devicePixelRatio || 1); cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r;
   drawAhead();
 }
-const settle = () => { fit(); if (screen === 'map') { paintSea(); tint(); } fitTitle(); if ($('card').open) snug(); }, sizes = new ResizeObserver(settle);
+const settle = () => { fit(); if (screen === 'map') { paintSea(); tint(); } fitTitle(); if (screen === 'play' && shown) fitGoals(); if ($('card').open) snug(); }, sizes = new ResizeObserver(settle);
 for (const e of [$('app'), $('stage'), document.querySelector('.top')]) sizes.observe(e);   // the header by itself too: the strip beside a camera can come or go after the page has its new size
 let turnT = 0; const turned = () => { clearTimeout(turnT); turnT = setTimeout(settle, 400); };   // and once more when a turn is over, or the game is back on the screen
 addEventListener('orientationchange', turned); addEventListener('pageshow', turned); document.addEventListener('visibilitychange', () => { if (!document.hidden) turned(); });
@@ -571,6 +578,16 @@ function again(e, cls) {
 }
 $('play').addEventListener('animationend', e => { const c = e.animationName; if (['pop', 'hop', 'quake'].includes(c)) e.target.closest('.' + c)?.classList.remove(c); });
 const pop = e => again(e, 'pop');
+// The last number of the goals and the score must not read as one. Where 12 px between them do not fit, the goals get smaller, and only then the score. Measured with the widest
+// numbers there can be, so nothing changes its size in the middle of a level
+function fitGoals() {
+  const e = $('goals'), v = $('vScore'), rows = [...e.children], spans = rows.map(d => d.lastChild), was = [v, ...spans].map(q => q.textContent); if (!e.clientWidth || !rows.length) return;
+  const wide = q => { const r = document.createRange(); r.selectNodeContents(q); return r.getBoundingClientRect(); }, list = E.goals(LV()), size = (g, s) => { e.style.setProperty('--g', g); rows.forEach(d => { d.style.fontSize = ''; if (g < 1) d.style.fontSize = parseFloat(getComputedStyle(d).fontSize) * g + 'px'; }); v.style.setProperty('--s', s); };
+  spans.forEach((q, i) => { if (was[i + 1] !== '') q.textContent = num(list[i].n); });
+  const room = () => Math.min(...['8,888', '88,888'].map(t => { v.textContent = t; fitText(v, 9); return wide(v).left; })) - Math.max(...rows.map(d => wide(d).right));
+  let g = 1, s = 1; size(g, s); while (room() < 12 && (g > .7 || s > .8)) { if (g > .7) g = +(g - .05).toFixed(2); else s = +(s - .05).toFixed(2); size(g, s); }
+  [v, ...spans].forEach((q, i) => { q.textContent = was[i]; }); fitText(v, 9);
+}
 function hud(first) {
   const lv = LV(), list = E.left(shown, lv), set = (e, v) => { if (e.textContent !== v) { e.textContent = v; if (!first) pop(e); } };
   set($('vMoves'), String(shown.moves)); $('vMoves').classList.toggle('low', shown.moves <= 3);
@@ -581,6 +598,7 @@ function hud(first) {
   }
   [...$('goals').children].forEach((d, i) => { const g = list[i]; const plain = !!short[g.t];   // the stage shows how far these are, a number would only ask what it counts
     d.setAttribute('aria-label', `${GOAL[g.t](g, lv)[1]}: ${g.left ? plain ? 'under way' : num(g.left) + ' to go' : 'done'}`); d.classList.toggle('ok', !g.left); set(d.lastChild, g.left ? plain ? '' : num(g.left) : '\u2713'); });
+  if (first) fitGoals();
   if (shown.boss) {
     const q = list.find(g => g.t === 'boss'); $('hp').firstChild.style.transform = `scaleX(${q.left / q.n})`; $('hp').setAttribute('aria-label', `${lv.name}’s health: ${num(q.left)} of ${num(q.n)}`);
     const spotNow = `${world} ${shown.boss.weak}`;   // the same number is another piece in the other world
