@@ -1,6 +1,6 @@
 /* ---------- screens that are short, narrow, on their side, or very big. Loaded last; the other two files draw a normal phone ---------- */
 .gline span{text-wrap-style:balance}
-#map::after{height:min(124px,20vh);margin-top:max(-124px,-20vh)}
+#map::after{height:min(124px,calc(20*var(--h)));margin-top:max(-124px,calc(-20*var(--h)))}
 
 /* narrow: the outside of a folding phone, the smallest phones */
 @media (max-width:330px){.card h2{font-size:21px}.top{grid-template-columns:78px 1fr 78px;gap:4px;padding-left:8px;padding-right:8px}.side{gap:4px}.icon{width:37px}#card .card{padding-left:16px;padding-right:16px}#cScene{margin-left:-16px;margin-right:-16px}.gline{font-size:15px;gap:9px}.gline img{width:32px;height:32px}
@@ -13,7 +13,7 @@
 .top{padding-bottom:6px}
 #play{padding-top:2px}
 #cScene{height:88px;margin-bottom:10px}#cScene .preview{height:60px;margin-bottom:8px}#cScene .bossart{width:98px}#cScene .who{width:80px;margin-top:8px}#card .card{padding-bottom:16px}.card h2{font-size:22px;margin-top:3px}#card .stars{margin-top:12px}#card .stars img{width:36px;height:36px}#cGoals{gap:7px;margin-top:12px}.gline{font-size:16px}.gline img{width:31px;height:31px}#cNote{margin-top:11px;font-size:14px}#card .row2{margin-top:14px}#card .row2 button{min-height:46px}
-#cel .box{padding:8px 22px}.stars.big{margin-bottom:min(18px,3vh)}.stars.big img{width:min(22vw,17vh);height:min(22vw,17vh)}.stars.big img:nth-child(2){margin-top:-2vh}#celTitle{font-size:min(11vw,12vh,58px)}#celPlace{margin-top:1.6vh}#celScore{margin-top:1.6vh;font-size:min(11vw,12vh,54px)}#celSub{margin-top:1vh}#celBtns{margin-top:3.4vh}#celBtns button{min-height:46px}}
+#cel .box{padding:8px 22px}.stars.big{margin-bottom:min(18px,calc(3*var(--h)))}.stars.big img{width:min(22vw,calc(17*var(--h)));height:min(22vw,calc(17*var(--h)))}.stars.big img:nth-child(2){margin-top:calc(-2*var(--h))}#celTitle{font-size:min(11vw,calc(12*var(--h)),58px)}#celPlace{margin-top:calc(1.6*var(--h))}#celScore{margin-top:calc(1.6*var(--h));font-size:min(11vw,calc(12*var(--h)),54px)}#celSub{margin-top:calc(1*var(--h))}#celBtns{margin-top:calc(3.4*var(--h))}#celBtns button{min-height:46px}}
 
 /* a level with little height left goes by its own height, not the window's: a phone's bars take their share first */
 #play{container:play/size}
@@ -26,14 +26,14 @@
 
 /* on its side: the board takes the right, everything else goes to the left of it */
 @media (orientation:landscape) and (max-height:620px){
-/* the room beside the camera strip is kept on both sides, so the game stays in the middle; --half is the board's share */
-#app{--half:min(96vh - 12px,54vw - var(--side))}.zone h2,.zone>p{max-width:calc(100vw - 2*var(--safe-side));margin-left:auto;margin-right:auto}.trail{width:min(100%,100vw - 2*var(--safe-side) + 90px)}
-#app#app.inlevel{--col:calc(96vh + 380px)}
+/* the room beside the camera strip is kept on both sides, so the game stays in the middle; --want: the room for the largest board of this shape (--rh: its height for its width), --half: what it gets */
+#app{--want:calc((100*var(--h) - var(--safe-top) - var(--safe-bottom) - 2px)/var(--rh,1) + 12px);--half:min(var(--want),54vw - var(--side))}.zone h2,.zone>p{max-width:calc(100vw - 2*var(--safe-side));margin-left:auto;margin-right:auto}.trail{width:min(100%,100vw - 2*var(--safe-side) + 90px)}
+#app#app.inlevel{--col:calc(var(--want) + 392px)}
 #app#app.inlevel .top{position:absolute;left:0;top:0;width:calc(100% - var(--half) - var(--side));padding-right:8px}
 #play{position:absolute;inset:0;display:grid;grid-template:"head stage" calc(48px + var(--safe-top)) "hud stage" auto "boss stage" auto "talk stage" minmax(0,1fr)/minmax(0,1fr) var(--half);padding-top:0}
-#hud{grid-area:hud;grid-template-columns:1fr 1.8fr 1.15fr;padding-left:6px;padding-right:6px}#hud .col>b{font-size:21px}#hud .col:nth-child(3)>b{font-size:calc(14px*var(--s,1))}.goal{font-size:15px}#boss{grid-area:boss}#stage{grid-area:stage;justify-items:end;padding:var(--safe-top) 0 2px 12px}#talk{grid-area:talk;justify-content:center;gap:min(12px,2vh)}#crew{width:100%;justify-content:center;grid-template-columns:minmax(0,86px) auto minmax(0,86px);gap:min(10px,1.2vw)}
+#hud{grid-area:hud;grid-template-columns:1fr 1.8fr 1.15fr;padding-left:6px;padding-right:6px}#hud .col>b{font-size:21px}#hud .col:nth-child(3)>b{font-size:calc(14px*var(--s,1))}.goal{font-size:15px}#boss{grid-area:boss}#stage{grid-area:stage;justify-items:end;padding:var(--safe-top) 0 2px 12px}#talk{grid-area:talk;justify-content:center;gap:min(12px,calc(2*var(--h)))}#crew{width:100%;justify-content:center;grid-template-columns:minmax(0,86px) auto minmax(0,86px);gap:min(10px,1.2vw)}
 #card{width:min(94vw,620px,100vw - 2*var(--safe-side) - 16px)}#card .card{display:grid;grid-template-columns:38% minmax(0,1fr);column-gap:20px;align-content:center;padding:14px 20px 14px 0}#card .card>*{grid-column:2}
-#card #cScene{grid-column:1;grid-row:1/9;height:auto;margin:-14px 0;border-radius:27px 0 0 27px}#cScene .preview{height:min(120px,30vh)}#cScene .bossart{width:min(170px,34vw)}#cScene .who{width:120px}}
+#card #cScene{grid-column:1;grid-row:1/9;height:auto;margin:-14px 0;border-radius:27px 0 0 27px}#cScene .preview{height:min(120px,calc(30*var(--h)))}#cScene .bossart{width:min(170px,34vw)}#cScene .who{width:120px}}
 @media (orientation:landscape) and (max-height:620px) and (max-width:760px){#app#app.inlevel .top{grid-template-columns:78px minmax(0,1fr) 37px;gap:6px}#app#app.inlevel .icon{width:37px}#app#app.inlevel .side{gap:4px}#rulesBtn{display:none}#hud{grid-template-columns:1fr 1.5fr 1.15fr}}   /* the rules are in the menu too */
 @media (orientation:landscape) and (max-height:400px){#card .stars{margin-top:6px}#card .stars img{width:29px;height:29px}#cGoals{gap:4px;margin-top:8px}.gline{font-size:15px}.gline img{width:27px;height:27px}#cNote{margin-top:7px}#card .row2{margin-top:9px}#card .row2 button{min-height:44px}
 #say{min-height:34px;font-size:13px}}
@@ -51,16 +51,16 @@
 /* on its side in a browser that keeps its own bars above and below, a phone leaves little more than 230 px. In a level with a picture that is not enough for everything under each other: the picture
    goes beside the header and the panel, and what Nook says and the powers have the whole width under both */
 @media (orientation:landscape) and (max-height:345px) and (min-width:740px),(orientation:landscape) and (max-height:300px) and (min-width:600px){
-#app#app.inlevel{--col:calc(96vh + 520px)}#say{max-width:none}
-#app#app.inlevel.staged{--col:calc(96vh + 600px);--panel:clamp(246px,38.5vw,320px)}
+#app#app.inlevel{--col:calc(var(--want) + 532px)}#say{max-width:none}
+#app#app.inlevel.staged{--col:calc(var(--want) + 622px);--half:min(var(--want),54vw - var(--side),100vw - 2*var(--side) - 416px);--panel:clamp(246px,100vw - var(--half) - 2*var(--side) - 235px,320px)}
 #app#app.staged .top{width:calc(var(--side) + var(--panel));padding-right:0;grid-template-columns:78px minmax(0,1fr) 78px;gap:4px}#app#app.staged .icon{width:37px}#app#app.staged .side{gap:4px}
 .staged #play{grid-template:"head boss stage" calc(48px + var(--safe-top)) "hud boss stage" auto "talk talk stage" minmax(0,1fr)/var(--panel) minmax(0,1fr) var(--half)}
-.staged #play #boss{--sh:96px;align-self:end;margin:0 0 0 10px}#say{min-height:20px}}
-@media (orientation:landscape) and (max-height:345px) and (min-width:740px) and (max-width:799px),(orientation:landscape) and (max-height:300px) and (min-width:600px) and (max-width:799px){#app#app.staged .top{grid-template-columns:78px minmax(0,1fr) 37px}
-.staged #play #boss[data-on="boss"]{--sh:78px;grid-template-rows:42px calc(var(--sh) - 14px) auto}.staged #boss[data-on="boss"] .bchip{align-self:start}}   /* the signs come close to each other here: the guardian stays below them */
+.staged #play #boss{--sh:96px;align-self:end;margin:0 0 0 10px}#say{min-height:20px}
+.staged #play #boss[data-on="boss"]{--sh:71px;grid-template-rows:49px calc(var(--sh) - 14px) auto}.staged #boss[data-on="boss"] .bchip{align-self:start}}   /* the signs come close to each other here: the guardian stays below them */
+@media (orientation:landscape) and (max-height:345px) and (min-width:740px) and (max-width:799px),(orientation:landscape) and (max-height:300px) and (min-width:600px) and (max-width:799px){#app#app.staged .top{grid-template-columns:78px minmax(0,1fr) 37px}}
 @media (orientation:landscape) and (max-height:260px) and (min-width:600px){#crew{grid-template-columns:auto auto auto}.pow{display:flex;flex-direction:row;align-items:center;gap:6px;min-height:44px}#p-swim{flex-direction:row-reverse}}
 /* as low as this the stars of a card stand in its picture, and at the end of a level its name and the points share a line */
 @media (orientation:landscape) and (max-height:290px){#card{width:min(94vw,720px,100vw - 2*var(--safe-side) - 16px)}#card .card{padding-top:8px;padding-bottom:10px}#card #cScene{margin:-8px 0 -10px}#card #cStars{grid-column:1;grid-row:1/9;align-self:end;z-index:1;margin:0;transform:translateY(2px)}#card.both #cStars{margin:0}
-#card #cScene .preview{height:78px;margin-bottom:34px}#card #cScene .bossart{width:min(136px,34vw);margin:0 0 30px}#card .row2{margin-top:8px}.stars.big{margin-bottom:0}.stars.big img{width:16vh;height:16vh}#cel .box{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:16px;padding-top:4px;padding-bottom:4px}#cel .box>*{flex:0 0 100%}#cel #celPlace,#cel #celScore{flex:none;margin-top:4px}#celScore{font-size:24px}#celBtns{margin-top:8px}#celBtns button{min-height:44px}}
+#card #cScene .preview{height:78px;margin-bottom:34px}#card #cScene .bossart{width:min(136px,34vw);margin:0 0 30px}#card .row2{margin-top:8px}.stars.big{margin-bottom:0}.stars.big img{width:calc(16*var(--h));height:calc(16*var(--h))}#cel .box{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:16px;padding-top:4px;padding-bottom:4px}#cel .box>*{flex:0 0 100%}#cel #celPlace,#cel #celScore{flex:none;margin-top:4px}#celScore{font-size:24px}#celBtns{margin-top:8px}#celBtns button{min-height:44px}}
 @media (orientation:landscape) and (max-height:245px){#card .card{padding-top:5px;padding-bottom:8px}#card #cScene{margin:-5px 0 -8px}#card h2{margin-top:1px}#card #cGoals{margin-top:3px;gap:0}#card #cNote{margin-top:3px}#card.both .signs{margin-bottom:0}#card #cNote{line-height:1.3}#card .row2{margin-top:6px}#card .gline{line-height:1.2}#card.both .kick{line-height:1}#card.both .sign{padding-top:1px;padding-bottom:1px}}
 @media (orientation:landscape) and (max-height:290px) and (max-width:739px){#card .card{grid-template-columns:27% minmax(0,1fr);column-gap:12px;padding-right:12px}}

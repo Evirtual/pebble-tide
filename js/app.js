@@ -454,8 +454,8 @@ function enter() {
   epoch++; landing = flights = 0; waving = false; screen = 'play'; busy = false; $('app').classList.add('inlevel'); $('play').classList.remove('moving'); $('sky').classList.remove('still'); sel = -1;
   const lv = LV();
   $('map').hidden = true; $('sky').hidden = false; $('play').hidden = false; $('backBtn').hidden = $('rulesBtn').hidden = false;
-  look(area(lv.id)); title(lv.name.toUpperCase(), lv.label);
-  $('blow').textContent = ''; setStage(lv);
+  look(area(lv.id)); setStage(lv); title(lv.name.toUpperCase(), lv.label);   // the stage first: on its side the board's shape decides how wide the header is
+  $('blow').textContent = '';
   told = { ...S.game.charge };
   cur = S.game.c.findIndex(c => c.p);
   build(); sync(); hud(true); nook(''); say(tip(), true); fit(); setMood(baseMood());   // the panel and the words first: three goals or a second line make them taller, and the board gets the room that is left
@@ -464,7 +464,7 @@ function enter() {
 // One stage for all that is played against someone: the same places for the picture, the two signs and the bar, whoever is on it
 function setStage(lv) {
   const own = lv.boss ? ['Weak spot', 'Strikes in'] : lv.tug ? ['Pulls most', 'Pulls in'] : lv.build ? ['', 'Wave in'] : lv.side ? sayOf(lv).signs || ['', ''] : null, b = $('boss'), pic = $('bossPic');
-  side = null; b.classList.remove('won'); b.style.setProperty('--rh', S.game.H / S.game.W); b.hidden = !own; $('app').classList.toggle('staged', !!own); b.dataset.on = lv.boss ? 'boss' : lv.tug ? 'tug' : 'paint'; delete pic.dataset.mood; if (!own) return;
+  side = null; b.classList.remove('won'); $('app').style.setProperty('--rh', S.game.H / S.game.W); b.hidden = !own; $('app').classList.toggle('staged', !!own); b.dataset.on = lv.boss ? 'boss' : lv.tug ? 'tug' : 'paint'; delete pic.dataset.mood; if (!own) return;
   [$('weakLbl').textContent, $('soonLbl').textContent] = own; $('soon').textContent = ''; $('weak').dataset.k = ''; $('weak').innerHTML = lv.tug ? `<img class="dots" src="${Beside.dots()}" alt="five or more in a row">` : lv.side && sayOf(lv).mark ? (k => `<img src="${Art.piece({ k, s: 0 })}" alt="${K[k].many}">`)(sayOf(lv).mark(lv.side)) : '';
   $('hp').innerHTML = '<i></i>';
   const live = { calm, held: () => $('play').classList.contains('moving') || $('menu').open, seen: () => screen === 'play' && !!S.game };

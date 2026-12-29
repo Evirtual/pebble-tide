@@ -11,6 +11,8 @@
 button,button *,h1,h2,h3,label,dt,dd,.rule,.rule *,.kcard p,#say,#cNote,.fine{text-wrap-style:balance}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
+/* a hundredth of the height that is really to be seen. 1vh is one of the page without the browser's bars: on a phone on its side 387 px where only 239 are there */
+:root{--h:1vh}@supports (height:1dvh){:root{--h:1dvh}}
 html{touch-action:pan-x pan-y;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,dialog,dialog:modal{-webkit-user-select:none;user-select:none}   /* Chrome makes an open dialog selectable again, so it is named too */
 img{-webkit-user-drag:none;pointer-events:none}
@@ -102,7 +104,7 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 #shout{position:absolute;left:0;right:0;top:46%;z-index:9;text-align:center;pointer-events:none;opacity:0;font:400 clamp(30px,10vw,54px)/1.1 Bungee,sans-serif;color:#fff;text-shadow:0 4px 0 #0b4f74,0 0 26px #7fe3ff;white-space:nowrap}
 #talk{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:4px}
 #say{margin:0;min-height:44px;max-width:330px;display:grid;place-items:center;text-align:center;font-size:15px;line-height:1.4;font-weight:500;color:#eefbff}
-#nook{width:clamp(84px,13vh,124px);line-height:0}#nook svg{width:100%;overflow:visible;will-change:transform}
+#nook{width:clamp(84px,calc(13*var(--h)),124px);line-height:0}#nook svg{width:100%;overflow:visible;will-change:transform}
 #nook g,.who g,#sub g{transform-box:fill-box;transform-origin:50% 100%}
 #nook .eyes,.who .eyes,#sub .eyes{transform-origin:50% 50%;animation:blink 4.6s infinite}@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
 #nook .claw,.who .claw,#sub .claw{animation:claw 2.6s ease-in-out infinite alternate}#nook .claw.r,.who .claw.r,#sub .claw.r{animation-direction:alternate-reverse}@keyframes claw{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
@@ -172,7 +174,7 @@ kbd{display:inline-block;min-width:24px;padding:1px 6px;border-radius:6px;backgr
 
 /* ---------- level done ---------- */
 #cel{position:fixed;inset:0;z-index:30;overflow:hidden;display:grid;place-items:center;padding:var(--safe-top) var(--safe-side) var(--safe-bottom);background:#000}
-#cel::before,#cel::after{content:"";position:absolute;z-index:1;left:0;right:0;pointer-events:none}#cel::before{top:0;height:90px;background:linear-gradient(#000,transparent)}#cel::after{bottom:0;height:min(34vh,300px);background:linear-gradient(transparent,var(--nav))}#cel .box{z-index:2}
+#cel::before,#cel::after{content:"";position:absolute;z-index:1;left:0;right:0;pointer-events:none}#cel::before{top:0;height:90px;background:linear-gradient(#000,transparent)}#cel::after{bottom:0;height:min(calc(34*var(--h)),300px);background:linear-gradient(transparent,var(--nav))}#cel .box{z-index:2}
 body.done #app,body.done #sky{display:none}   /* nothing of the level goes on, or stays in the phone's memory, behind the black */
 #cel canvas{position:absolute;inset:0;width:100%;height:100%}
 /* the rays turn under a still shade that darkens to the black behind them. A mask on the turning rays looked the same, but the phone had to cut out a picture far bigger than its screen at every frame */
