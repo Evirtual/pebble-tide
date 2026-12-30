@@ -771,6 +771,10 @@ async function tests() {
     }
     await open(412, 883, st({ openTo: 0, minis: 1, through: true, best: won(40) }), false); P().begin(40, 3); await laid(); const v = P().side, of = P().byId(40).side.of; v.set({ has: [of[0] - 1, 0, 0], wait: 3 }); eq(v.state.up.join(), '0,0', 'no flag on what is not finished'); v.act('part', { k: 0, i: of[0] - 1 }); let early = 0; for (let i = 0; i < 60 && v.state.fly.length; i++) { if (v.state.up[0] > 0) early++; await sleep(8); } eq(early, 0, 'the flag waits for the last floor'); v.set({ has: [...v.state.has], wait: 3 }); eq(v.state.up[0], 1, 'then it is up');
   });
+  await t('the picture beside the board is painted no more once its level is left, in the next level and on the map', async () => {
+    await open(412, 883, st({ openTo: 0, minis: 1, through: true, best: won(40) }), false); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const id of [10, 202, 206]) for (const away of [() => P().begin(1, 3), () => P().goMap(1)]) { P().begin(id, 3); await laid(); const all = qa('#bossPic canvas'), g = all.map(c => c.getContext('2d')).filter(Boolean); let n = 0; for (const c of g) { const was = c.clearRect; c.clearRect = function (...a) { n++; return was.apply(this, a); }; } if (!calm) await comes(() => n > 3); ok(calm || n > 3, P().byId(id).name + ' is painted'); away(); await sleep(120); n = 0; await sleep(400); eq(n, 0, P().byId(id).name + ' is still painted'); }
+  });
   await t('a lost battle says how much the guardian had left', async () => {
     await open(320, 640, st({ openTo: 0, minis: 1, through: true, best: won(40) })); P().begin(105, 5); const lv = P().byId(105), g = game(); g.moves = 1; g.got.boss = 300; P().sync(); P().hud(true); const m = P().E.moves(g).find(q => { const c = structuredClone(g); P().E.swap(c, lv, q.a, q.b); return c.over === 'lost'; }); ok(m, 'a last move'); const left = () => lv.goal.boss - g.got.boss; await P().tryMove(m.a, m.b); ok($('card').open, 'the card'); eq($('cGoals').textContent.replace(/\s+/g, ' ').trim(), 'Grumblemoon had ' + left() + ' of ' + lv.goal.boss + ' left', 'what it says');
   });

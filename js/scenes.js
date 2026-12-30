@@ -42,7 +42,7 @@ function floor(x,y,w,h,wet,seed){ // one floor of the sand castle
   X.lineWidth=2;X.strokeStyle='#8a5520';rr(x,y,w,h,2.5);X.stroke()}
 function tower(i,u,melt,wet,t,falls){ // melt 0..1: the lowest floor softens, slumps and is washed away; what stands on it comes down
   const x=TX[i],done=u>=HI,drop=FH*sm(.25,1,melt);let on=0,a=1; // on, a: the battlements come down with the last floor
-  if(!done){X.setLineDash([4,4]);X.lineWidth=1.6;X.strokeStyle='#ffffffa0';const top=FOOT-HI*FH;rr(x+1,top,TW-2,HI*FH,3);X.stroke();X.setLineDash([])}
+  if(!done)still('plan'+i,x-2,FOOT-HI*FH-2,TW+4,HI*FH+4,()=>{X.setLineDash([4,4]);X.lineWidth=1.6;X.strokeStyle='#ffffffa0';const top=FOOT-HI*FH;rr(x+1,top,TW-2,HI*FH,3);X.stroke()})();
   for(let k=0;k<u;k++){let y=FOOT-(k+1)*FH;
     if(k===0&&melt>0){const s=sm(.1,1,melt),h=FH*(1-s)+1.5*(1-melt),b=11*Math.sin(Math.PI*cl(melt*.9))+3*s; if(h<1.6)continue;
       X.fillStyle=`rgb(${mix(225,150,s)},${mix(178,108,s)},${mix(102,62,s)})`;X.strokeStyle='#7a4a1c';X.lineWidth=2;X.beginPath();X.moveTo(x+1,FOOT-h);X.bezierCurveTo(x-1,FOOT-h*.7,x-b,FOOT-h*.35,x-b-2,FOOT+1);X.lineTo(x+TW+b+4,FOOT+1);X.bezierCurveTo(x+TW+b,FOOT-h*.4,x+TW+2,FOOT-h*.6,x+TW-1,FOOT-h);X.closePath();X.fill();X.stroke();continue}
@@ -83,15 +83,24 @@ function sheet(f,T,t,lv){const s=Math.max(shore(lv)+46,296),n=[];for(let x=f.x;x
   for(let i=0;i<15;i++){const x=f.x+8+rnd(i+3)*(s-f.x-10);if(x>s)continue;const y=mix(top(x)+3,low(x)-3,rnd(i+20));X.strokeStyle='#ffffff8c';X.lineWidth=1.5;X.beginPath();X.moveTo(x-4,y);X.quadraticCurveTo(x,y-2.6+Math.sin(t*4+i),x+5,y);X.stroke()}
   if(f.up){const r=mix(9,4,sm(M.crash,M.back,T));for(let i=0;i<13;i++){const a=t*11+i*2.1,p=rnd(i);foam(f.x+p*15+Math.sin(a)*2.2,mix(FOOT+14,top(f.x+6)+2,rnd(i+7))+Math.cos(a)*1.6,r*(.45+rnd(i+13)*.65))}}
   else for(let i=0;i<12;i++)foam(f.x+2+rnd(i)*6,mix(FOOT+1,FOOT+15,i/11),1.1+rnd(i+5)*1.5,.85)}
+// What never changes is painted once, at the size it is seen, and then only laid on
+const kept = {};
+function still(name, x, y, w, h, paint) {   // returns how to lay it on: where it was painted, to the pixel, or moved there and with a size
+  const { a: k, e, f } = X.getTransform(), ox = Math.floor(e + x * k), oy = Math.floor(f + y * k), key = [k, e, f, x, w].join(), own = X; let p = kept[name];
+  if (p?.key !== key) { p = kept[name] = Object.assign(document.createElement('canvas'), { key, width: Math.ceil(w * k) + 1, height: Math.ceil(h * k) + 1 }); X = p.getContext('2d'); X.setTransform(k, 0, 0, k, e - ox, f - oy); try { paint(); } finally { X = own; } }
+  return (X0, Y0, z = 1) => { if (X0 === undefined) { X.setTransform(1, 0, 0, 1, 0, 0); X.drawImage(p, ox, oy); X.setTransform(k, 0, 0, k, e, f); } else X.drawImage(p, X0 + ((ox - e) / k) * z, Y0 + ((oy - f) / k) * z, p.width / k * z, p.height / k * z); };
+}
 // evening: the light comes from the low sun over the sea. The colours of the sky lie behind the canvas (.air.castle in ocean.css), here is what moves in it
 function dusk(t, glee) {
-  for (let i = 0; i < 16; i++) { X.globalAlpha = .25 + .45 * (.5 + .5 * Math.sin(t * (.7 + rnd(i)) + i * 2)); X.fillStyle = '#fff3d8'; X.beginPath(); X.arc(L0 + rnd(i + 3) * (R0 - L0), kit.sky + 6 + rnd(i + 20) * (62 - kit.sky), .7 + rnd(i + 9) * .7, 0, 7); X.fill(); } X.globalAlpha = 1;
-  const g = X.createRadialGradient(298, 143, 8, 298, 143, 62); g.addColorStop(0, 'rgba(255,240,190,.85)'); g.addColorStop(.35, 'rgba(255,206,130,.4)'); g.addColorStop(1, 'rgba(255,180,110,0)'); X.fillStyle = g; X.fillRect(236, 81, 124, 90); X.beginPath(); X.arc(298, 143, 17, 0, 7); X.fillStyle = shade(0, 126, 0, 160, '#fff6d0', '#ffcf74', '#ff9a5a'); X.fill();
-  for (const [x, y, k, v] of [[40, 66, 1, 2.1], [250, 92, .8, 3], [360, 58, 1.15, 1.6]]) { const w = R0 - L0 + 120, a = L0 - 60 + (((x - L0 + t * v) % w) + w) % w; X.fillStyle = shade(0, y - 9 * k, 0, y + 6 * k, '#ffd9b4', '#e08f8c'); X.beginPath(); for (const [d, u, q] of [[-17, 1, 6], [-7, -3, 8.5], [6, -1.5, 7.5], [17, 1.5, 5.5]]) { X.moveTo(a + (d + q) * k, y + u * k); X.arc(a + d * k, y + u * k, q * k, 0, 7); } X.fill(); }
-  for (let i = 0; i < (glee ? 4 : 2); i++) { const u = t * (.16 + .03 * i) + i * 2.4, x = 205 + (96 + 18 * i) * Math.cos(u), y = 48 + i * 7 + 12 * Math.sin(u * 1.6), f = 3.4 * Math.sin(t * (4.6 + .7 * i) + i), k = .8 + .12 * i; X.lineCap = 'round'; for (const [w, col] of [[3.4, '#5a3550'], [1.7, '#fff']]) { X.lineWidth = w; X.strokeStyle = col; X.beginPath(); X.moveTo(x - 8 * k, y - f); X.quadraticCurveTo(x - 4 * k, y - 3 - f * .3, x, y); X.quadraticCurveTo(x + 4 * k, y - 3 - f * .3, x + 8 * k, y - f); X.stroke(); } } X.lineCap = 'butt';
+  const star = still('star', -2, -2, 4, 4, () => { X.fillStyle = '#fff3d8'; X.beginPath(); X.arc(0, 0, 1.4, 0, 7); X.fill(); });
+  for (let i = 0; i < 16; i++) { X.globalAlpha = .25 + .45 * (.5 + .5 * Math.sin(t * (.7 + rnd(i)) + i * 2)); star(L0 + rnd(i + 3) * (R0 - L0), kit.sky + 6 + rnd(i + 20) * (62 - kit.sky), .5 + rnd(i + 9) * .5); } X.globalAlpha = 1;
+  still('sun', 236, 81, 124, 90, () => { const g = X.createRadialGradient(298, 143, 8, 298, 143, 62); g.addColorStop(0, 'rgba(255,240,190,.85)'); g.addColorStop(.35, 'rgba(255,206,130,.4)'); g.addColorStop(1, 'rgba(255,180,110,0)'); X.fillStyle = g; X.fillRect(236, 81, 124, 90); X.beginPath(); X.arc(298, 143, 17, 0, 7); X.fillStyle = shade(0, 126, 0, 160, '#fff6d0', '#ffcf74', '#ff9a5a'); X.fill(); })();
+  for (const [x, y, k, v] of [[40, 66, 1, 2.1], [250, 92, .8, 3], [360, 58, 1.15, 1.6]]) { const w = R0 - L0 + 120, a = L0 - 60 + (((x - L0 + t * v) % w) + w) % w; still('cloud' + k, -26 * k, -13 * k, 52 * k, 22 * k, () => { X.fillStyle = shade(0, -9 * k, 0, 6 * k, '#ffd9b4', '#e08f8c'); X.beginPath(); for (const [d, u, q] of [[-17, 1, 6], [-7, -3, 8.5], [6, -1.5, 7.5], [17, 1.5, 5.5]]) { X.moveTo((d + q) * k, u * k); X.arc(d * k, u * k, q * k, 0, 7); } X.fill(); })(a, y); }
+  const birds = new Path2D(); for (let i = 0; i < (glee ? 4 : 2); i++) { const u = t * (.16 + .03 * i) + i * 2.4, x = 205 + (96 + 18 * i) * Math.cos(u), y = 48 + i * 7 + 12 * Math.sin(u * 1.6), f = 3.4 * Math.sin(t * (4.6 + .7 * i) + i), k = .8 + .12 * i; birds.moveTo(x - 8 * k, y - f); birds.quadraticCurveTo(x - 4 * k, y - 3 - f * .3, x, y); birds.quadraticCurveTo(x + 4 * k, y - 3 - f * .3, x + 8 * k, y - f); }
+  X.lineCap = 'round'; for (const [w, col] of [[3.4, '#5a3550'], [1.7, '#fff']]) { X.lineWidth = w; X.strokeStyle = col; X.stroke(birds); } X.lineCap = 'butt';
 }
 // the way the sun lays on the water
-const glow = (t, lv, a) => { X.lineCap = 'round'; X.lineWidth = 1.8; X.strokeStyle = '#ffe2a6'; for (let i = 0; i < 6; i++) { const w = (15 - i * 1.6) * (.7 + .3 * Math.sin(t * 1.9 + i * 1.7)), x = 298 + 3 * Math.sin(t * 1.1 + i * 2.2); X.globalAlpha = a * (.8 - .1 * i); X.beginPath(); X.moveTo(x - w, lv + 4 + i * 3.6); X.lineTo(x + w, lv + 4 + i * 3.6); X.stroke(); } X.globalAlpha = 1; X.lineCap = 'butt'; };
+const glow = (t, lv, a) => { X.lineCap = 'round'; X.lineWidth = 1.8; X.strokeStyle = '#ffe2a6'; for (let i = 0; i < 6; i++) { if (i % 2 === 0) { X.globalAlpha = a * (.75 - .1 * i); X.beginPath(); } const w = (15 - i * 1.6) * (.7 + .3 * Math.sin(t * 1.9 + i * 1.7)), x = 298 + 3 * Math.sin(t * 1.1 + i * 2.2); X.moveTo(x - w, lv + 4 + i * 3.6); X.lineTo(x + w, lv + 4 + i * 3.6); if (i % 2) X.stroke(); } X.globalAlpha = 1; X.lineCap = 'butt'; };
 SCENES.castle = {
   air: () => 1, sea: SEA + 6, won(s) { s.glee = 1e-6; },
   box: [398, 168, 22], still: 6.35,   // how much of it has to be seen: width, height, from where. still: the moment that stands for the wave with reduced motion
@@ -119,7 +128,7 @@ SCENES.castle = {
   draw(s) {
     const T = s.T, t = s.t, tg = s.tg, lv = level(T, t), stop = tg < 0 ? 20 : TX[tg] - 6, w = T ? wave(T) : null, f = T ? front(T, stop) : null, melt = T && !s.gone ? sm(M.hit, M.hit + 1.05, T) : 0, wet = T ? sm(M.crash + .1, M.hit + .1, T) * (1 - sm(M.calm, L - .3, T)) : 0;
     dusk(t, s.glee); sea(t, lv, w); glow(t, lv, T ? 1 - sm(M.pull, M.roll, T) * (1 - sm(M.calm, L, T)) : 1); if (w) breaker(w, t, lv);
-    X.fillStyle = shade(0, FOOT, 0, H, '#f2cf86', '#cf9a4e'); X.beginPath(); X.moveTo(L0 - 2, FOOT + 2); for (let x = L0 - 2; x <= 352; x += 4) X.lineTo(x, sand(x)); X.lineTo(352, H); X.lineTo(L0 - 2, H); X.closePath(); X.fill();
+    still('beach', L0 - 2, FOOT - 1, 354 - L0, H - FOOT + 1, () => { X.fillStyle = shade(0, FOOT, 0, H, '#f2cf86', '#cf9a4e'); X.beginPath(); X.moveTo(L0 - 2, FOOT + 2); for (let x = L0 - 2; x <= 352; x += 4) X.lineTo(x, sand(x)); X.lineTo(352, H); X.lineTo(L0 - 2, H); X.closePath(); X.fill(); })();
     X.strokeStyle = '#8a5520'; X.lineWidth = 2; X.beginPath(); for (let x = L0 - 2; x <= shore(lv) + 2; x += 3) X.lineTo(x, sand(x)); X.stroke();
     // where water has been the sand is dark, and dries slowly
     const reach = f && f.up ? f.x : stop, dark = !T || T < M.crash ? 0 : 1 - sm(M.calm, L - .2, T); if (dark > 0) { X.fillStyle = `rgba(120,74,30,${.42 * dark})`; X.beginPath(); X.moveTo(reach, FOOT + 8); X.quadraticCurveTo(reach - 6, FOOT + 16, reach + 6, FOOT + 20); for (let x = reach + 8; x <= 320; x += 4) X.lineTo(x, Math.max(sand(x) + 1, mix(FOOT + 20, 186, sm(214, 304, x)))); for (let x = 320; x >= reach; x -= 4) X.lineTo(x, sand(x) + 1); X.fill(); }
@@ -155,7 +164,7 @@ function open(host, name, o) {   // o: calm() no motion, held() keep still for a
   const ground = () => { stale = false;
     const uw = under.width, uh = under.height; u.setTransform(1, 0, 0, 1, 0, 0); u.globalCompositeOperation = 'copy'; u.drawImage(c, 0, c.height - 1, c.width, 1, 0, 0, uw, uh); if (S.deep) { u.globalCompositeOperation = 'source-over'; u.setTransform(k, 0, 0, k, left * k, -(by + bh) * k); S.deep(u, by + bh); u.setTransform(1, 0, 0, 1, 0, 0); } u.globalCompositeOperation = 'destination-in'; u.fillStyle = fade; u.fillRect(0, 0, uw, uh); };
   const loop = now => {
-    id = 0; if (over || !host.contains(c) || !o.seen()) return; if (o.calm()) { alive = false; S.skip?.(s); s.drops = []; paint(); return; }
+    id = 0; if (over || !c.isConnected || !o.seen()) return; if (o.calm()) { alive = false; S.skip?.(s); s.drops = []; paint(); return; }
     const dt = Math.min(.25, (now - last) / 1000), busy = alive; if (!busy && (dt < .031 || o.held())) { if (o.held()) last = now; id = requestAnimationFrame(loop); return; }
     last = now; alive = !!S.step(s, dt); paint(); id = requestAnimationFrame(loop);
   };

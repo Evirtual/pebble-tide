@@ -490,7 +490,7 @@ function enter() {
 // One stage for all that is played against someone: the same places for the picture, the two signs and the bar, whoever is on it
 function setStage(lv) {
   const own = lv.boss ? ['Weak spot', 'Strikes in'] : lv.tug ? ['Pulls most', 'Pulls in'] : lv.build ? ['', 'Wave in'] : lv.side ? sayOf(lv).signs || ['', ''] : null, b = $('boss'), pic = $('bossPic');
-  side = null; b.classList.remove('won'); $('app').style.setProperty('--rh', S.game.H / S.game.W); $('app').style.setProperty('--wide', S.game.W); b.hidden = !own; $('app').classList.toggle('staged', !!own); b.dataset.on = lv.boss ? 'boss' : lv.tug ? 'tug' : 'paint'; delete pic.dataset.mood; if (!own) return;
+  side?.close?.(); side = null; b.classList.remove('won'); $('app').style.setProperty('--rh', S.game.H / S.game.W); $('app').style.setProperty('--wide', S.game.W); b.hidden = !own; $('app').classList.toggle('staged', !!own); b.dataset.on = lv.boss ? 'boss' : lv.tug ? 'tug' : 'paint'; delete pic.dataset.mood; if (!own) { pic.replaceChildren(); return; }   // the picture of the level before is taken away: unseen it would go on being painted
   [$('weakLbl').textContent, $('soonLbl').textContent] = own; $('soon').textContent = ''; $('weak').dataset.k = ''; $('weak').innerHTML = lv.tug ? `<img class="dots" src="${Beside.dots()}" alt="five or more in a row">` : lv.side && sayOf(lv).mark ? (k => `<img src="${Art.piece({ k, s: 0 })}" alt="${K[k].many}">`)(sayOf(lv).mark(lv.side)) : '';
   $('hp').innerHTML = '<i></i>';
   const live = { calm, held: () => $('play').classList.contains('moving') && !$('boss').classList.contains('won') || $('menu').open, seen: () => screen === 'play' && !!S.game };
