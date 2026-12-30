@@ -16,13 +16,15 @@
 .lvl.boss .stone svg{width:96px;height:78px;overflow:visible}
 .lvl.boss.lock .stone{background:radial-gradient(circle at 36% 26%,#6d93a3,#3f6c80 60%,#30566c)}.lvl.boss.lock .stone svg{filter:brightness(0) opacity(.45)}
 .lvl.boss.now .stone{box-shadow:0 6px 0 #5a0f2c,0 0 0 6px #ff9a8655,0 0 34px #ff6a5a}
-#sub{position:absolute;z-index:3;width:66px;margin:-86px 0 0 -33px;pointer-events:none}#sub svg{display:block;width:100%;overflow:visible;animation:subbob 2.4s ease-in-out infinite alternate}@keyframes subbob{from{transform:translateY(3px) rotate(-3deg)}to{transform:translateY(-5px) rotate(3deg)}}
-.lvl.boss+#sub{margin-top:-112px}
+#sub{position:absolute;z-index:3;width:66px;margin:-77px 0 0 -33px;pointer-events:none}#sub svg{display:block;width:100%;overflow:visible;transform-origin:50% 94%;animation:subbob 2.4s ease-in-out infinite alternate}@keyframes subbob{from{transform:scale(1.025,.965) rotate(-1.5deg)}to{transform:scale(.985,1.03) rotate(1.5deg)}}   /* he breathes: his feet stay where they are. On a stone that goes up and down he goes with it */
+.lvl.now+#sub svg{animation:subbob 2.4s ease-in-out infinite alternate,ride 1.5s ease-in-out infinite alternate}.lvl.far+#sub svg{animation-play-state:paused}@keyframes ride{to{translate:0 -5px}}
+#sub .legs path{transform-box:fill-box;transform-origin:50% 0}.walks{z-index:3!important}.walks #sub .legs path{animation:step .15s ease-in-out infinite alternate}.walks #sub .legs path:nth-child(even){animation-direction:alternate-reverse}@keyframes step{from{transform:translateY(-3px) rotate(-16deg)}to{transform:rotate(14deg)}}
+.lvl.boss+#sub{margin-top:-98px}
 .mapend{position:relative;z-index:2;padding:26px 34px 50px;text-wrap:balance}   /* even lines, never one or two words alone */
 .life{position:absolute;z-index:0;pointer-events:none;transform:translateX(-50%)}.life svg{display:block;width:100%;overflow:visible}
 .life.swim{left:100%;transform:none;opacity:.8;animation:swim var(--t) linear var(--d) infinite}@keyframes swim{to{transform:translateX(calc(-1 * (100vw + var(--w) + 20px)))}}
 .life.swim.r{left:auto;right:100%;animation-name:swimr}.life.swim.r svg{transform:scaleX(-1)}@keyframes swimr{to{transform:translateX(calc(100vw + var(--w) + 20px))}}
-.life.floor{transform:translate(-50%,-100%)}.life.stand{transform:translate(-50%,-100%);margin-top:-84px}.life.beams{-webkit-mask:linear-gradient(transparent,#000 25%,#000 45%,transparent 96%);mask:linear-gradient(transparent,#000 25%,#000 45%,transparent 96%)}
+.life.floor{transform:translate(-50%,-100%)}.life.stand{transform:translate(-50%,-100%);margin-top:-84px}
 .life.join{left:50%;top:100%;width:min(100vw,var(--appw));margin-top:-104px}.life.cross{width:min(100vw,500px);margin-top:calc(-40px - .155*min(100vw,500px))}
 .grain{animation:grain 3.3s ease-in infinite}@keyframes grain{0%{transform:none;opacity:0}12%{opacity:.9}100%{transform:translate(5px,190px);opacity:0}}
 .life.shine{height:12.49%;overflow:hidden}   /* the sun sinks behind the sea: its picture ends at the water line, 25.49% down (DEPTH) */
@@ -30,9 +32,14 @@
 /* in space: a slow glide on a slant; a comet that comes down along the line of its own tail, then a pause; a shooting star, two or three seconds of light in ten; a sway for what keeps its place.
    Only whole small pictures move or fade, which the graphics chip does alone; in the pauses nothing is drawn */
 .life.swim.r.east svg{transform:none}
+/* 'dip', 'rise': it changes its lane in the middle of the map, between the stones, down or up by a little more than one row. The wider the window, the shorter that is of its way */
+.dip{--y:84px;--r:-9deg}.rise{--y:-84px;--r:9deg}.dip.r{--r:9deg}.rise.r{--r:-9deg}.life:is(.dip,.rise)>*{animation:lane var(--t) ease-in-out var(--d) infinite}@keyframes lane{0%,42%{translate:0 0;rotate:0deg}48%,52%{rotate:var(--r)}58%,to{translate:0 var(--y);rotate:0deg}}
+@media (max-width:380px){.life:is(.dip,.rise){scale:.7}.dip{--y:86px}.rise{--y:-86px}}   /* the room between the stones is narrower there */
+@media (min-width:600px){.life:is(.dip,.rise)>*{animation-name:lane2}@keyframes lane2{0%,43%{translate:0 0;rotate:0deg}48%,52%{rotate:var(--r)}57%,to{translate:0 var(--y);rotate:0deg}}}
+@media (min-width:1000px){.life:is(.dip,.rise)>*{animation-name:lane3}@keyframes lane3{0%,46%{translate:0 0;rotate:0deg}49%,51%{rotate:var(--r)}54%,to{translate:0 var(--y);rotate:0deg}}}
 /* the slow ones move by a pixel of the phone or two in a step, thirty steps a second and all in the same moment. On every frame, the phone would put nearly the whole screen together again for half a pixel */
 .life.glide,.life.slow,.life.swim .rocks svg{animation-timing-function:steps(var(--n))}
-.life.glide{--go:calc(100vw + var(--w) + 40px);animation-name:glide}.life.glide.r{animation-name:glider}.life.glide>svg,.life.glide.r>svg{transform:rotate(-9deg)}@keyframes glide{from{transform:translateY(calc(var(--go)*-.04))}to{transform:translate(calc(var(--go)*-1),calc(var(--go)*.04))}}@keyframes glider{from{transform:translateY(calc(var(--go)*.05))}to{transform:translate(var(--go),calc(var(--go)*-.05))}}
+.life.glide{--go:calc(100vw + var(--w) + 40px);animation-name:glide}.life.glide.r{animation-name:glider}.life.glide:is(.dip,.rise){animation-name:swim}.life.glide.r:is(.dip,.rise){animation-name:swimr}.life.glide>svg,.life.glide.r>svg{transform:rotate(-9deg)}@keyframes glide{from{transform:translateY(calc(var(--go)*-.04))}to{transform:translate(calc(var(--go)*-1),calc(var(--go)*.04))}}@keyframes glider{from{transform:translateY(calc(var(--go)*.05))}to{transform:translate(var(--go),calc(var(--go)*-.05))}}
 .life.comet{--go:calc(100vw + var(--w) + 20px);animation-name:comet}@keyframes comet{from{transform:translateY(calc(var(--go)*-.1))}30%,to{transform:translate(calc(var(--go)*-1),calc(var(--go)*.1))}}
 .life.shoot svg{animation:shoot var(--t) linear var(--d) infinite}@keyframes shoot{0%{transform:translate(190px,-174px);opacity:0}7%{opacity:1}14%{opacity:1}25%,to{transform:translate(-190px,174px);opacity:0}}
 [data-z="4"] .life.swim,[data-z="5"] .life.swim,[data-z="6"] .life.swim,[data-z="7"] .life.swim{opacity:1}.life.swim.comet.comet.comet{opacity:.7}
@@ -115,7 +122,7 @@
 #cScene .who{position:relative;width:132px;margin-top:16px;line-height:0}#cScene .who svg{width:100%;overflow:visible}
 .cw{position:absolute;left:0;bottom:-1px;width:200%;height:min(17%,34px);fill:#22657f;animation:cw 7s linear infinite}.cw+.cw{bottom:min(1.4%,4px);fill:#7fd4e855;animation-duration:11s;animation-direction:reverse}@keyframes cw{to{transform:translateX(-50%)}}
 #card[open] .pv{transform-box:fill-box;transform-origin:50% 50%;animation:pv .4s cubic-bezier(.2,1.7,.4,1) both}@keyframes pv{from{transform:scale(0);opacity:0}}
-#card[open] .gline{animation:gl .4s .2s cubic-bezier(.2,1.4,.4,1) both}#card[open] .gline+.gline{animation-delay:.3s}@keyframes gl{from{transform:translateX(-30px);opacity:0}}
+#card[open] .gline{animation:gl .4s cubic-bezier(.2,1.4,.4,1) both}@keyframes gl{from{transform:translateX(-14px)}}   /* all lines come together and are there from the first moment: a goal that is still empty, or two lines that do not begin at the same place, look like a fault */
 #card[open] .gline img{animation:float 1.2s ease-in-out infinite alternate}
 #cScene .bub{animation-name:bubs;bottom:-14px}@keyframes bubs{0%{transform:none;opacity:0}20%{opacity:.8}100%{transform:translate(8px,-170px);opacity:0}}
 #cYes{animation:none}#card[open] #cYes{animation:invite 1.6s ease-in-out 1s infinite}@keyframes invite{0%,70%,100%{transform:none}85%{transform:scale(1.04)}}
@@ -126,6 +133,8 @@
 @media (prefers-reduced-motion:reduce){.life.swim{left:16%}.life.swim.r{right:16%}.life.swim[style*='--x'],.life.swim.r[style*='--x']{left:var(--x);right:auto;transform:translateX(-50%)}.bub{opacity:.4;bottom:30%}}
 
 /* ---------- the gate, and space behind it ---------- */
+/* a world whose last guardian still stands ends right under him: the words are next to him, and what lies behind him keeps its height */
+.shut .mapend.mapend{margin-top:-30px;padding:0 34px 110px;min-height:0}.shut [data-a="sill"]{margin-top:378px}.shut [data-a="strands"]{margin-top:276px}.shut :is([data-a="dusk"],[data-a="bed"]){margin-top:86px}.shut :is([data-a="crystal"],[data-a="coral"]).raised{margin-top:-47px}#mapIn{overflow:clip}
 .nogate{width:190px;aspect-ratio:160/140;margin:0 auto}
 /* the pieces of the ground that breaks open: there for a second, then gone */
 .brk{aspect-ratio:400/420;pointer-events:none}.brk.end{width:412px;left:50%;top:100%;aspect-ratio:412/296}.brk>div{position:absolute}.brk svg{display:block;width:100%}
@@ -141,7 +150,7 @@
 .lvl.boss.hole .stone>svg{position:absolute;left:50%;top:50%;width:var(--w);height:auto;margin:calc(var(--w)*-.414) 0 0 calc(var(--w)*-.5);overflow:visible;pointer-events:none}
 .deep{position:absolute;left:50%;top:50%;width:calc(var(--w)*.505);height:calc(var(--w)*.505);margin:calc(var(--w)*-.2525);border-radius:50%;overflow:hidden}.lvl.boss.hole .deep svg{position:absolute;left:0;top:0;width:100%;height:100%}.deep .whirl{transform-origin:50% 50%;animation-duration:16s;animation-timing-function:steps(400)}
 .ghost{pointer-events:none}.life.round{transform:translate(-50%,-50%)}
-.lvl.hole+#sub{margin-top:calc(110px - min(350px,96vw)*.35 - 60px)}
+.lvl.hole+#sub{margin-top:calc(110px - min(350px,96vw)*.35 - 44px)}
 #warp{position:fixed;inset:0;z-index:25;overflow:hidden;background:#1a0b4e}/* the swirl is only as large as it must be to fill the screen while it turns: 142 of the long side, 112 on a long narrow screen */
 #warp i{--w:142vmax;position:absolute;left:50%;top:50%;width:var(--w);height:var(--w);margin:calc(var(--w)/-2);background:radial-gradient(circle,#fff 0 4.24vmax,#c78bff 12.73vmax,transparent 59.4vmax),repeating-conic-gradient(#7a4df0 0 9deg,#1a0b4e 22deg 36deg,#7a4df0 45deg);-webkit-mask:linear-gradient(transparent calc(50% - 36vmax),#000 calc(50% - 8vmax));mask:linear-gradient(transparent calc(50% - 36vmax),#000 calc(50% - 8vmax));animation:whirl0 1.6s linear infinite}@media (max-aspect-ratio:1/2),(min-aspect-ratio:2/1){#warp i{--w:112vmax}}@keyframes whirl0{to{transform:rotate(360deg)}}
 #sky{position:absolute;inset:0;overflow:hidden}#sky svg{position:absolute;inset:0;width:100%;height:100%}#sky svg:first-child{height:60%;opacity:.7;overflow:visible}
@@ -164,7 +173,7 @@
 .pit{z-index:1}.pit i{position:absolute;inset:-7%}.pit img{display:block;width:100%;height:100%;animation:whirl0 calc(var(--n)*62.5ms) steps(var(--n)) calc(var(--q)*-62.5ms) infinite}   /* each hole turns at its own speed, all in the same steps */
 #card:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]){--b1:#4b3a8e;--b2:#1d1450}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .drawer{background:linear-gradient(#43347f,#170f42 calc(100% - 140px),var(--nav))}@media (min-width:601px){:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .drawer{background:linear-gradient(#43347f,#170f42)}}
 :is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .pow i::before{background:#2a1a5e}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .cell{background:#0c052a55}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .cell.alt{background:#0c052a75}:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .over{padding:1.5px}   /* frost goes all the way round its piece */
-:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .lvl.lock .stone{background:radial-gradient(circle at 36% 26%,#8478b8,#574a8c 60%,#43376f)}
+:is([data-area="4"],[data-area="5"],[data-area="6"],[data-area="7"]) .lvl:is(.lock,.mini.lock,.mid.lock) .stone{background:radial-gradient(circle at 36% 26%,#8478b8,#574a8c 60%,#43376f)}
 #cScene .sky{position:absolute;inset:0;width:100%;height:100%}#cScene .ground{position:absolute;left:0;bottom:-1px;width:100%;height:min(17%,32px)}   /* a low card has low waves: they do not reach a guardian's mouth */
 .life.fill{left:0!important;width:100%!important;height:100%;transform:none}.life.fill svg{height:100%}
 :is([data-z="4"],[data-z="5"],[data-z="6"],[data-z="7"]) h2{background:#1d1048c9}:is([data-z="4"],[data-z="5"],[data-z="6"],[data-z="7"])>p{text-shadow:0 1px 4px #170d3f,0 0 10px #170d3f}
@@ -182,20 +191,27 @@
 /* ---------- the tug of war and the castle, on the stage of a boss (js/beside.js, js/scenes.js) ---------- */
 #boss:not([data-on="boss"]) #bossPic{height:calc(var(--sh) + 12px)}
 /* a painted stage shows by itself how far things are: no bar, and its room goes to the picture. Its canvas is as wide as the screen (js/scenes.js) */
-#boss[data-on="paint"] #hp{visibility:hidden;grid-row:3}#boss[data-on="paint"] #bossPic{grid-area:1/1/4/4;height:auto;align-self:stretch;margin:0 -6px;width:auto;min-height:0}.paint,.under,.air{position:absolute;z-index:-1;pointer-events:none}.paint~.front{position:absolute;z-index:6;pointer-events:none}.air{z-index:-3;width:100vw;height:calc(100*var(--h));opacity:0;transition:opacity .9s}.under{z-index:-2}.air.pier{background:linear-gradient(#050b26,#0a1640 34%,#0b2350 52%,#061a38)}.air.steps{background:linear-gradient(#0c1436,#1a2350 34%,#15345c 52%,#0a2140)}#boss[data-on="paint"] #bossPic{position:relative;display:block}#boss[data-on="paint"] .bchip:has(small:empty){display:none}
+#boss[data-on="paint"] #hp{visibility:hidden;grid-row:3}#boss[data-on="paint"] #bossPic{grid-area:1/1/4/4;height:auto;align-self:stretch;margin:0 -6px;width:auto;min-height:0}.paint,.under,.air{position:absolute;z-index:-1;pointer-events:none}.paint~.front{position:absolute;z-index:6;pointer-events:none}.air{z-index:-3;width:100vw;height:calc(100*var(--h));opacity:0;transition:opacity .9s}.under{z-index:-2}.air.pier{background:linear-gradient(#050b26,#0a1640 34%,#0b2350 52%,#061a38)}.air.castle{background:linear-gradient(#4a2f6e00,#5a3a7ab0 28%,#a8557f 58%,#ee8a6a 82%,#ffc98a) 0 0/100% var(--sea,40%) no-repeat}.air.steps{background:linear-gradient(#0c1436,#1a2350 34%,#15345c 52%,#0a2140)}#boss[data-on="paint"] #bossPic{position:relative;display:block}#boss[data-on="paint"] .bchip:has(small:empty){display:none}
 #boss[data-on="tug"] #bossPic{position:relative}.bed{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .scene{position:relative;width:min(100%,(var(--sh) + 12px)*36/13);aspect-ratio:36/13;align-self:end}.scene>div,.scene .load,.scene img[class]{position:absolute}.scene img{display:block;width:100%;height:100%}
-.scene .ropes{overflow:hidden}.scene .load{transition:transform .55s cubic-bezier(.3,1.25,.5,1)}
+.scene .ropes{overflow-x:clip}.scene .load{transition:transform .55s cubic-bezier(.3,1.25,.5,1)}
 /* Nook and the crab lean into it when they pull and are dragged forward when the other one does. In between both sway, each in its own time */
 .puller{transform-origin:50% 96%;transition:transform .28s ease-out}.puller img{transform-origin:50% 96%;animation:sway 2.3s ease-in-out infinite alternate}.puller.cr img{animation-duration:1.7s;animation-delay:-.9s}@keyframes sway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
 [data-pull="n"] .nk{transform:translateX(-3%) rotate(-11deg)}[data-pull="n"] .cr{transform:translateX(-5%) rotate(-13deg)}[data-pull="c"] .cr{transform:rotate(12deg)}[data-pull="c"] .nk{transform:translateX(4%) rotate(8deg)}
 .dust{opacity:0;transition:opacity .2s}[data-pull="n"] .dust{opacity:1}
-.prize{opacity:0;transform:scale(.7);transform-origin:50% 100%;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}[data-pull="w"] .prize{opacity:1;transform:none}[data-pull="w"] .ropes{opacity:0}[data-pull="w"] .cr{transform:translate(0,4%)}[data-pull="w"] .nk{transform:translateX(-4%)}
+/* their claws hold the rope: they go along with them, but do not lean, and at a pull they haul */
+.grip{transition:transform .28s ease-out}[data-pull="n"] .gn{transform:translateX(-3%)}[data-pull="n"] .gc{transform:translateX(-5%)}[data-pull="c"] .gn{transform:translateX(4%)}[data-pull="n"] .gn img{animation:haul .44s ease-in-out 2}[data-pull="c"] .gc img{animation:haul2 .44s ease-in-out 2}@keyframes haul{50%{transform:translateX(-5%)}}@keyframes haul2{50%{transform:translateX(5%)}}
+/* won: the crab lets go and its end of the rope falls; the lid tips back, the inside of it comes up behind the gold */
+.scene :is(.inner,.full,.lid,.lock,.slack,.glint){visibility:hidden}[data-pull="w"] :is(.inner,.full,.lid,.lock,.slack,.glint){visibility:visible}[data-pull="w"] :is(.shut,.grip){visibility:hidden}
+.scene .far{transform-origin:0 50%}[data-pull="w"] .far{transform:translateY(60%) rotate(5deg);opacity:0;transition:transform .26s ease-in,opacity .12s .14s}
+.lid{transform-origin:50% 43%;transition:transform .26s ease-in}[data-pull="w"] .lid{transform:scaleY(0)}.inner{transform-origin:50% 49.5%;transform:scaleY(0);transition:transform .36s .24s cubic-bezier(.3,1.6,.5,1)}[data-pull="w"] .inner{transform:none}.scene .lock{transform:translateY(-9.7%);transition:transform .24s ease-in}[data-pull="w"] .lock{transform:none}
+.slack{transform-origin:0 16.7%;transform:scaleY(.6);opacity:0;transition:transform .3s .14s cubic-bezier(.4,0,.6,1.5),opacity .1s .14s}[data-pull="w"] .slack{transform:none;opacity:1}[data-pull="w"] .glint{animation:glint 1.9s .7s ease-in-out infinite both}[data-pull="w"] .g1{animation-duration:2.6s;animation-delay:1.3s}[data-pull="w"] .g2{animation-duration:3.1s;animation-delay:1s}@keyframes glint{0%,60%,100%{transform:scale(0)}25%{transform:rotate(40deg)}}
+[data-pull="w"] .cr{transform:translate(0,4%)}[data-pull="w"] .nk{transform:translateX(-4%)}[data-pull="w"] .nk img{animation:cheer .62s ease-in-out infinite alternate}@keyframes cheer{from{transform:scale(1.03,.96)}to{transform:translateY(-6%) scale(.98,1.03)}}
 #goals.alone .goal img{width:auto}#goals.alone .goal span:empty{display:none}
 .wide img{width:auto;aspect-ratio:3/2;object-fit:contain}   /* some of these pictures are wide, and the lines under them begin at the same place */
 /* the crab has lost: it sits on the sand and lets out a breath now and then */
 .puff{opacity:0}[data-pull="w"] .puff{animation:puff 2.7s .5s ease-out infinite both}@keyframes puff{0%{opacity:0;transform:translate(30%,20%) scale(.3)}25%{opacity:.9}60%,100%{opacity:0;transform:translate(-45%,-70%) scale(1.1)}}
-#play.moving .scene img,#play[hidden] .scene img{animation-play-state:paused}
+#play.moving .scene:not([data-pull="w"]) .puller img,#play[hidden] .scene img{animation-play-state:paused}
 #boss:not([data-on="boss"]) #hp i{background:linear-gradient(#ffe9a0,#e8a93c);transform:scaleX(var(--full,0))}
 #board>.nothing{z-index:6;pointer-events:none}.cell:is(.l,.mid,.r){transition:background-color .35s}#board:is([data-low="l"],[data-low="r"]) .cell.mid,#board[data-low="l"] .cell.l,#board[data-low="r"] .cell.r{background-color:#ffffff24}.nothing img{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 3px #0009)}
 
@@ -205,6 +221,6 @@
 .lvl.mid .stone{background:radial-gradient(circle at 36% 26%,#e6dbff,#9a7bea 52%,#5636ab);box-shadow:0 6px 0 #2e1870,0 0 0 4px #ffffff59,0 10px 18px #0005}
 .lvl:is(.mini,.mid).lock .stone{background:radial-gradient(circle at 36% 26%,#6d93a3,#3f6c80 60%,#30566c);box-shadow:0 6px 0 #0000004d,0 0 0 4px #ffffff30}.lvl.lock:is(.mini,.mid) .stone img{filter:brightness(0) opacity(.4)}
 .lvl:is(.mini,.mid).now .stone{box-shadow:0 6px 0 #8a4a10,0 0 0 5px #ffd257,0 0 0 11px #ffd25750,0 0 34px #ffd257}
-.lvl:is(.mini,.mid)+#sub{margin-top:-100px}.lvl.boss .stone{width:108px;height:108px}.lvl.boss.hole .stone{width:calc(var(--w)*.7);height:calc(var(--w)*.7)}
+.lvl:is(.mini,.mid)+#sub{margin-top:-87px}.lvl.boss .stone{width:108px;height:108px}.lvl.boss.hole .stone{width:calc(var(--w)*.7);height:calc(var(--w)*.7)}
 /* on a phone the stage with its bar takes about a sixth of the height, and less where the pieces would have to be smaller for it. --rh: how high the board is for its width */
 @supports (height:1dvh){@media (orientation:portrait) and (max-width:600px){#boss{--sh:clamp(80px,min(17dvh - 29px,100dvh - var(--rest,394px) - var(--rh,1)*(100vw - 26px)),200px)}}}

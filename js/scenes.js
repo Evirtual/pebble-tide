@@ -41,15 +41,15 @@ function floor(x,y,w,h,wet,seed){ // one floor of the sand castle
   X.fillStyle='rgba(130,80,28,.35)';for(let i=0;i<9;i++){X.beginPath();X.arc(x+4+rnd(seed+i)*(w-8),y+4+rnd(seed+i+40)*(h-7),.55+rnd(seed+i+9)*.5,0,7);X.fill()}
   X.lineWidth=2;X.strokeStyle='#8a5520';rr(x,y,w,h,2.5);X.stroke()}
 function tower(i,u,melt,wet,t,falls){ // melt 0..1: the lowest floor softens, slumps and is washed away; what stands on it comes down
-  const x=TX[i],done=u>=HI,drop=FH*sm(.25,1,melt);
+  const x=TX[i],done=u>=HI,drop=FH*sm(.25,1,melt);let on=0,a=1; // on, a: the battlements come down with the last floor
   if(!done){X.setLineDash([4,4]);X.lineWidth=1.6;X.strokeStyle='#ffffffa0';const top=FOOT-HI*FH;rr(x+1,top,TW-2,HI*FH,3);X.stroke();X.setLineDash([])}
   for(let k=0;k<u;k++){let y=FOOT-(k+1)*FH;
     if(k===0&&melt>0){const s=sm(.1,1,melt),h=FH*(1-s)+1.5*(1-melt),b=11*Math.sin(Math.PI*cl(melt*.9))+3*s; if(h<1.6)continue;
       X.fillStyle=`rgb(${mix(225,150,s)},${mix(178,108,s)},${mix(102,62,s)})`;X.strokeStyle='#7a4a1c';X.lineWidth=2;X.beginPath();X.moveTo(x+1,FOOT-h);X.bezierCurveTo(x-1,FOOT-h*.7,x-b,FOOT-h*.35,x-b-2,FOOT+1);X.lineTo(x+TW+b+4,FOOT+1);X.bezierCurveTo(x+TW+b,FOOT-h*.4,x+TW+2,FOOT-h*.6,x+TW-1,FOOT-h);X.closePath();X.fill();X.stroke();continue}
-    if(k>0&&melt>0)y+=drop;const j=melt>0&&melt<1?Math.sin(t*46+k)*.7*(1-melt):0;const f=falls.find(f=>f.i===i&&f.k===k),p=f?f.t:1,q=p<.6?-46*(1-(p/.6)**2):0,z=p<.6?0:Math.sin(Math.PI*(p-.6)/.4)*3;X.globalAlpha=f?cl(p*5):1;floor(x+j-z*.5,y+q+z,TW+z,FH-z,k===0?wet:wet*.35*(k===1?1:0),i*31+k*7);X.globalAlpha=1}
-  if(u>0){const y=FOOT-u*FH+(melt>0?drop:0);if(done){for(let q=0;q<4;q++){X.fillStyle='#f4cd7a';X.strokeStyle='#8a5520';X.lineWidth=2;rr(x-3+q*15.3,y-8,11.5,9,1.5);X.fill();X.stroke()}
+    if(k>0&&melt>0)y+=drop;const j=melt>0&&melt<1?Math.sin(t*46+k)*.7*(1-melt):0;const f=falls.find(f=>f.i===i&&f.k===k),p=f?f.t:1,q=p<.6?-46*(1-(p/.6)**2):0,z=p<.6?0:Math.sin(Math.PI*(p-.6)/.4)*3;X.globalAlpha=f?cl(p*5):1;if(f&&k===u-1){on=q+z;a=cl(p*5)}floor(x+j-z*.5,y+q+z,TW+z,FH-z,k===0?wet:wet*.35*(k===1?1:0),i*31+k*7);X.globalAlpha=1}
+  if(u>0){const y=FOOT-u*FH+(melt>0?drop:0)+on;if(done){X.globalAlpha=a;for(let q=0;q<4;q++){X.fillStyle='#f4cd7a';X.strokeStyle='#8a5520';X.lineWidth=2;rr(x-3+q*15.3,y-8,11.5,9,1.5);X.fill();X.stroke()}
       X.strokeStyle='#8a5520';X.lineWidth=2;X.beginPath();X.moveTo(x+TW/2,y-6);X.lineTo(x+TW/2,y-26);X.stroke();const f=Math.sin(t*3+i);X.fillStyle=FLAGS[i];X.beginPath();X.moveTo(x+TW/2+1,y-26);X.quadraticCurveTo(x+TW/2+8,y-24+f,x+TW/2+16,y-20+f);X.lineTo(x+TW/2+1,y-15);X.fill();
-      X.fillStyle='#6b3f18';X.beginPath();X.arc(x+TW/2,y+17,5,Math.PI,0);X.lineTo(x+TW/2+5,y+25);X.lineTo(x+TW/2-5,y+25);X.fill()}}}
+      X.fillStyle='#6b3f18';X.beginPath();X.arc(x+TW/2,y+17,5,Math.PI,0);X.lineTo(x+TW/2+5,y+25);X.lineTo(x+TW/2-5,y+25);X.fill();X.globalAlpha=1}}}
 function foam(x,y,r,a=1){X.fillStyle=`rgba(255,255,255,${a})`;X.beginPath();X.arc(x,y,r,0,7);X.fill()}
 // how much of the wave's height the water has at x: a long back, and a front that hollows out as it gets steep
 const lift=(w,x)=>{if(!w)return 0;const d=(x-w.x)/(x<w.x?w.wf:w.wb);if(Math.abs(d)>=1)return 0;const c=(1+Math.cos(Math.PI*d))/2;return w.h*(x<w.x?c**(1+1.7*w.st):c**(1+.25*w.st))};
@@ -83,7 +83,17 @@ function sheet(f,T,t,lv){const s=Math.max(shore(lv)+46,296),n=[];for(let x=f.x;x
   for(let i=0;i<15;i++){const x=f.x+8+rnd(i+3)*(s-f.x-10);if(x>s)continue;const y=mix(top(x)+3,low(x)-3,rnd(i+20));X.strokeStyle='#ffffff8c';X.lineWidth=1.5;X.beginPath();X.moveTo(x-4,y);X.quadraticCurveTo(x,y-2.6+Math.sin(t*4+i),x+5,y);X.stroke()}
   if(f.up){const r=mix(9,4,sm(M.crash,M.back,T));for(let i=0;i<13;i++){const a=t*11+i*2.1,p=rnd(i);foam(f.x+p*15+Math.sin(a)*2.2,mix(FOOT+14,top(f.x+6)+2,rnd(i+7))+Math.cos(a)*1.6,r*(.45+rnd(i+13)*.65))}}
   else for(let i=0;i<12;i++)foam(f.x+2+rnd(i)*6,mix(FOOT+1,FOOT+15,i/11),1.1+rnd(i+5)*1.5,.85)}
+// evening: the light comes from the low sun over the sea. The colours of the sky lie behind the canvas (.air.castle in ocean.css), here is what moves in it
+function dusk(t, glee) {
+  for (let i = 0; i < 16; i++) { X.globalAlpha = .25 + .45 * (.5 + .5 * Math.sin(t * (.7 + rnd(i)) + i * 2)); X.fillStyle = '#fff3d8'; X.beginPath(); X.arc(L0 + rnd(i + 3) * (R0 - L0), kit.sky + 6 + rnd(i + 20) * (62 - kit.sky), .7 + rnd(i + 9) * .7, 0, 7); X.fill(); } X.globalAlpha = 1;
+  const g = X.createRadialGradient(298, 143, 8, 298, 143, 62); g.addColorStop(0, 'rgba(255,240,190,.85)'); g.addColorStop(.35, 'rgba(255,206,130,.4)'); g.addColorStop(1, 'rgba(255,180,110,0)'); X.fillStyle = g; X.fillRect(236, 81, 124, 90); X.beginPath(); X.arc(298, 143, 17, 0, 7); X.fillStyle = shade(0, 126, 0, 160, '#fff6d0', '#ffcf74', '#ff9a5a'); X.fill();
+  for (const [x, y, k, v] of [[40, 66, 1, 2.1], [250, 92, .8, 3], [360, 58, 1.15, 1.6]]) { const w = R0 - L0 + 120, a = L0 - 60 + (((x - L0 + t * v) % w) + w) % w; X.fillStyle = shade(0, y - 9 * k, 0, y + 6 * k, '#ffd9b4', '#e08f8c'); X.beginPath(); for (const [d, u, q] of [[-17, 1, 6], [-7, -3, 8.5], [6, -1.5, 7.5], [17, 1.5, 5.5]]) { X.moveTo(a + (d + q) * k, y + u * k); X.arc(a + d * k, y + u * k, q * k, 0, 7); } X.fill(); }
+  for (let i = 0; i < (glee ? 4 : 2); i++) { const u = t * (.16 + .03 * i) + i * 2.4, x = 205 + (96 + 18 * i) * Math.cos(u), y = 48 + i * 7 + 12 * Math.sin(u * 1.6), f = 3.4 * Math.sin(t * (4.6 + .7 * i) + i), k = .8 + .12 * i; X.lineCap = 'round'; for (const [w, col] of [[3.4, '#5a3550'], [1.7, '#fff']]) { X.lineWidth = w; X.strokeStyle = col; X.beginPath(); X.moveTo(x - 8 * k, y - f); X.quadraticCurveTo(x - 4 * k, y - 3 - f * .3, x, y); X.quadraticCurveTo(x + 4 * k, y - 3 - f * .3, x + 8 * k, y - f); X.stroke(); } } X.lineCap = 'butt';
+}
+// the way the sun lays on the water
+const glow = (t, lv, a) => { X.lineCap = 'round'; X.lineWidth = 1.8; X.strokeStyle = '#ffe2a6'; for (let i = 0; i < 6; i++) { const w = (15 - i * 1.6) * (.7 + .3 * Math.sin(t * 1.9 + i * 1.7)), x = 298 + 3 * Math.sin(t * 1.1 + i * 2.2); X.globalAlpha = a * (.8 - .1 * i); X.beginPath(); X.moveTo(x - w, lv + 4 + i * 3.6); X.lineTo(x + w, lv + 4 + i * 3.6); X.stroke(); } X.globalAlpha = 1; X.lineCap = 'butt'; };
 SCENES.castle = {
+  air: () => 1, sea: SEA + 6, won(s) { s.glee = 1e-6; },
   box: [398, 168, 22], still: 6.35,   // how much of it has to be seen: width, height, from where. still: the moment that stands for the wave with reduced motion
   start: o => ({ up: [0, 0, 0], T: 0, tg: -1, drops: [], falls: [], broke: false, hit: false, pics: o.pics }),
   set(s, d) { s.up = [...d.up]; s.T = 0; s.falls = []; },
@@ -97,7 +107,8 @@ SCENES.castle = {
   },
   skip(s) { if (s.T && s.tg >= 0 && s.T < M.hit + 1.05) s.up[s.tg]--; s.T = 0; },
   step(s, dt) {
-    s.t += dt; if (s.call) s.call = Math.max(0, s.call - dt / .7); for (const f of s.falls) f.t += dt / .36; s.falls = s.falls.filter(f => f.t < 1); fall(s, dt, FOOT + 12); if (!s.T) return s.falls.length || s.drops.length || s.call;
+    s.t += dt; if (s.glee) { const n = Math.floor(s.glee / .55); s.glee += dt; if (Math.floor(s.glee / .55) > n) burst(s, TX[n % 3] + TW / 2, FOOT - HI * FH - 14, 7, 58, FLAGS[n % 3], 0); }   // it stands: bright paper flies from one tower after the other
+    if (s.call) s.call = Math.max(0, s.call - dt / .7); for (const f of s.falls) f.t += dt / .36; s.falls = s.falls.filter(f => f.t < 1); fall(s, dt, FOOT + 12); if (!s.T) return s.falls.length || s.drops.length || s.call;
     const was = s.T; s.T += dt * FAST;
     if (!s.broke && s.T > M.crash - .1) { s.broke = true; burst(s, 232, FOOT + 4, 26, 105); }
     if (!s.hit && s.T > M.hit - .18) { s.hit = true; for (let i = 2; i >= 0 && i >= s.tg; i--) if (s.up[i]) burst(s, TX[i] + TW + 2, FOOT - 2, s.up[i] >= HI ? 30 : 14, s.up[i] >= HI ? 150 : 92); }
@@ -107,7 +118,7 @@ SCENES.castle = {
   },
   draw(s) {
     const T = s.T, t = s.t, tg = s.tg, lv = level(T, t), stop = tg < 0 ? 20 : TX[tg] - 6, w = T ? wave(T) : null, f = T ? front(T, stop) : null, melt = T && !s.gone ? sm(M.hit, M.hit + 1.05, T) : 0, wet = T ? sm(M.crash + .1, M.hit + .1, T) * (1 - sm(M.calm, L - .3, T)) : 0;
-    sea(t, lv, w); if (w) breaker(w, t, lv);
+    dusk(t, s.glee); sea(t, lv, w); glow(t, lv, T ? 1 - sm(M.pull, M.roll, T) * (1 - sm(M.calm, L, T)) : 1); if (w) breaker(w, t, lv);
     X.fillStyle = shade(0, FOOT, 0, H, '#f2cf86', '#cf9a4e'); X.beginPath(); X.moveTo(L0 - 2, FOOT + 2); for (let x = L0 - 2; x <= 352; x += 4) X.lineTo(x, sand(x)); X.lineTo(352, H); X.lineTo(L0 - 2, H); X.closePath(); X.fill();
     X.strokeStyle = '#8a5520'; X.lineWidth = 2; X.beginPath(); for (let x = L0 - 2; x <= shore(lv) + 2; x += 3) X.lineTo(x, sand(x)); X.stroke();
     // where water has been the sand is dark, and dries slowly
@@ -122,7 +133,7 @@ SCENES.castle = {
 }
 
 // ---------- the stage they all share ----------
-function open(host, name, o) {   // o: calm() no motion, held() keep still for a moment, seen() in sight, and what the scene itself wants
+function open(host, name, o) {   // o: calm() no motion, held() keep still for a moment (not after the win: while the bonus runs on the board, life goes on up here), seen() in sight, and what the scene itself wants
   const S = SCENES[name], [bw, bh, by] = S.box; host.innerHTML = '<i class="air"></i><canvas class="under" aria-hidden="true"></canvas><canvas class="paint" aria-hidden="true"></canvas>'; const [air, under, c] = host.children, g = c.getContext('2d'), u = under.getContext('2d'); air.className += ' ' + name;
   const pic = src => { const i = new Image(); i.onload = () => wake(); i.src = src; return i; }, s = Object.assign(S.start({ ...o, pics: (o.pics || []).map(pic) }), { t: 0 });
   let front = null, fc = null, id = 0, last = 0, drawn = 0, k = 1, d = 1, left = 0, right = 0, sky = 0, fade = null, stale = true, alive = false, won = false, over = false;   // alive: something happens here that has to be seen to its end, also while the board moves
@@ -132,7 +143,7 @@ function open(host, name, o) {   // o: calm() no motion, held() keep still for a
   const fit = () => {
     const w = host.clientWidth, h = host.clientHeight, full = document.documentElement.clientWidth, r = host.getBoundingClientRect(), high = Math.round(r.top + h); d = Math.min(2.5, devicePixelRatio || 1); if (!w || !h) return false; const W = Math.round(full * d), H = Math.round(high * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     k = Math.min(w / bw, h / bh); left = (r.left + (w - bw * k) / 2) / k; right = full / k - left; s.top = h / k - bh; sky = by - s.top - r.top / k;
-    c.style.cssText = `left:${-r.left}px;top:${-r.top}px;width:${full}px;height:${high}px`; under.style.cssText = `left:${-r.left}px;top:${h - 1}px;width:${full}px;height:${Math.max(0, innerHeight - high + 1)}px`; air.style.left = -r.left + 'px'; air.style.top = -r.top + 'px';
+    c.style.cssText = `left:${-r.left}px;top:${-r.top}px;width:${full}px;height:${high}px`; under.style.cssText = `left:${-r.left}px;top:${h - 1}px;width:${full}px;height:${Math.max(0, innerHeight - high + 1)}px`; if (S.sea) air.style.setProperty('--sea', (S.sea - sky) * k + 'px'); air.style.left = -r.left + 'px'; air.style.top = -r.top + 'px';
     if (front) { const fh = Math.max(1, Math.round(r.top + 1)); front.width = W; front.height = Math.round(fh * d); front.style.cssText = `left:${-r.left}px;top:${-r.top}px;width:${full}px;height:${fh}px`; }
     const uh = S.deep ? Math.max(2, innerHeight - high + 1) : 64; if (under.width !== full || under.height !== uh) { under.width = full; under.height = uh; stale = true; fade = u.createLinearGradient(0, 0, 0, uh); for (const [at, a] of [[0, 1], [.05, .9], [.16, .56], [.3, .28], [.55, .09], [.9, 0]]) fade.addColorStop(at, `rgba(0,0,0,${a})`); } return true;
   };
@@ -176,6 +187,8 @@ const kit = { sign, cl, sm, mix, out, rnd, bez, burst, fall,
   drops: s => paintDrops(s), spring: (t, n = 3) => t >= 1 ? 1 : 1 - Math.cos(t * Math.PI * n) * (1 - t) ** 2,
   // where s goes to g, a little nearer every moment: the same on a fast and a slow phone
   near: (s, g, dt, v = 6) => Math.abs(g - s) < .002 ? g : s + (g - s) * (1 - Math.exp(-dt * v)),
+  // an eye that blinks is a soft line for a moment, not a flat eye
+  lash: (c, x, y, r, line, w = 2.2) => { c.beginPath(); c.moveTo(x - r, y - r * .1); c.quadraticCurveTo(x, y + r * .7, x + r, y - r * .1); c.lineCap = 'round'; c.lineWidth = w; c.strokeStyle = line; c.stroke(); c.lineCap = 'butt'; },
   // the surface of the sea across the whole stage
   sea(c, y, t, l, r, bottom, a = 1, col = ['#4fb4f2', '#1d6fb4'], top = '#d8f3ff') { const w = x => y + a * (1.8 * Math.sin(x * .045 + t * 1.5) + .9 * Math.sin(x * .1 - t * 2.1)); c.beginPath(); c.moveTo(l - 4, bottom); for (let x = l - 4; x <= r + 4; x += 4) c.lineTo(x, w(x)); c.lineTo(r + 4, bottom); c.closePath(); c.fillStyle = kit.shade(c, 0, y, 0, bottom, ...col); c.fill(); c.beginPath(); for (let x = l - 4; x <= r + 4; x += 4) c.lineTo(x, w(x)); c.lineWidth = 2; c.strokeStyle = top; c.stroke(); return w; } };
 // a small square picture of what a scene is about: done or not yet, or what works against the player. It is drawn once

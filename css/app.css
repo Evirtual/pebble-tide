@@ -8,7 +8,7 @@
 [data-area="6"]{--top:#6e2430;--mid:#b5482c;--glow:#ffc65c}
 [data-area="7"]{--top:#241041;--mid:#56256a;--glow:#f0709a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;text-wrap-style:pretty}
-button,button *,h1,h2,h3,label,dt,dd,.rule,.rule *,.kcard p,#say,#cNote,.fine{text-wrap-style:balance}
+button,button *,h1,h2,h3,label,dt,dd,.rule,.rule *,.kcard p,#say,#cNote{text-wrap-style:balance}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
 /* a hundredth of the height that is really to be seen. 1vh is one of the page without the browser's bars: on a phone on its side 387 px where only 239 are there */
@@ -72,7 +72,7 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 #goals.many .goal{min-height:0;flex-direction:column;gap:3px;font-size:14px}#goals.many .goal img{width:calc(27px*var(--g,1));height:calc(27px*var(--g,1))}
 .goal img{flex:none;width:calc(32px*var(--g,1));height:calc(32px*var(--g,1))}.goal.ok{color:#8ff0b8}
 /* the room above and below the line is what a star needs that is reached: it grows to 1.6, its ring of light to 1.76. Where the screen has more height it gets more, so that the board stays as large as it can */
-#bar{--star:26px;grid-column:1/-1;position:relative;z-index:5;height:7px;margin:clamp(20.5px,20.5px + (100*var(--h) - 740px)/20,25.5px) 20px clamp(5.5px,5.5px + (100*var(--h) - 740px)/33,8.5px);border-radius:4px;background:#0005;box-shadow:inset 0 0 0 1px #ffffff26}
+#bar{--star:29px;grid-column:1/-1;position:relative;z-index:5;height:7px;margin:clamp(20.5px,20.5px + (100*var(--h) - 740px)/20,25.5px) 20px clamp(5.5px,5.5px + (100*var(--h) - 740px)/33,8.5px);border-radius:4px;background:#0005;box-shadow:inset 0 0 0 1px #ffffff26}
 /* the bar keeps its own layer: being drawn back into the page after every slide was the longest hitch of a first explosion */
 #barFill,#barFill i{position:absolute;inset:0;border-radius:4px;overflow:hidden}#barFill i{will-change:transform;transform:translateX(-100%);transition:transform var(--run,.4s) var(--how,ease-out)}#bar.set #barFill i{transition:none}#barFill i i{border-radius:0;background:linear-gradient(90deg,#7fe3ff,#ffd257)}
 /* a circle and three stars on the line, at the same places in every level (LINE in app.js) */
@@ -101,7 +101,7 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 .pc.s-o img{animation:float 1.8s ease-in-out infinite alternate}@keyframes float{from{transform:scale(.96)}to{transform:scale(1.03)}}
 .pc.s-k img{animation:skiphop 1.5s ease-in-out infinite}@keyframes skiphop{0%,60%,100%{transform:none}75%{transform:translateY(-7%) rotate(-5deg)}88%{transform:translateY(1%) scale(1.03,.97)}}
 .pc.s-O img,.pc.s-Q img{animation:throb .22s ease-in-out infinite alternate}@keyframes throb{to{transform:scale(1.14)}}
-.plus{z-index:9;display:grid;place-items:center;font:400 calc(var(--c) * .42)/1 Bungee,sans-serif;color:#fff;text-shadow:0 2px 0 #0a3a55,0 0 8px #0a3a55;white-space:nowrap;pointer-events:none}
+.plus{z-index:9;display:grid;place-items:center;font:400 calc(var(--c) * .42)/1 Bungee,sans-serif;color:#fff;text-shadow:0 2px 0 #0a3a55,0 0 8px #0a3a55;white-space:nowrap;pointer-events:none}.plus b{font:inherit}
 #warm{position:fixed;left:0;bottom:0;width:200px;height:200px;z-index:40;opacity:.01;pointer-events:none;overflow:hidden;contain:strict;--c:46px}#warm *{position:absolute;left:10px;top:10px}#warm canvas{left:0;top:0;width:200px;height:200px}#warm .plus{will-change:transform}#warm .drift{width:60px;height:60px}
 .shout{font:400 clamp(30px,10vw,54px)/1.1 Bungee,sans-serif;text-shadow:0 4px 0 #0b4f74,0 0 26px #7fe3ff}
 #shout{position:absolute;left:0;right:0;top:46%;z-index:9;text-align:center;pointer-events:none;opacity:0;font:400 clamp(30px,10vw,54px)/1.1 Bungee,sans-serif;color:#fff;text-shadow:0 4px 0 #0b4f74,0 0 26px #7fe3ff;white-space:nowrap}

@@ -1,6 +1,6 @@
 // The painted stages of the sea besides the castle (which is in scenes.js, with how a scene works). Every one is played on a board with nothing on it but pieces
 (function ({ Scenes }) {
-const { cl, sm, mix, out, rnd, burst, fall, rr, shade, ball, put, dot, drops, spring, near, sea, sign } = Scenes.kit, WOOD = '#4a2412', IRON = '#1c2b38';
+const { cl, sm, mix, out, rnd, burst, fall, rr, shade, ball, put, dot, drops, spring, near, sea, sign, lash } = Scenes.kit, WOOD = '#4a2412', IRON = '#1c2b38';
 const image = (c, im, x, y, r, a = 1) => { if (im?.complete && im.naturalWidth) { c.globalAlpha = a; c.drawImage(im, x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; } };
 
 // light that falls in from the surface: it comes from above the screen and is gone before the ground
@@ -89,7 +89,7 @@ function horse(c, x, y, k, t, joy, look, swim) {   // joy 0 sad to 1 happy; look
   put(c, 'M8 -5Q15 -5 25 -2.500Q30 -4 31 1.500Q31 7 25.500 6.500Q14 8.500 7 10Z', shade(c, 0, -5, 0, 9, '#ffd76a', '#f59a28'), LINE, 2.5); c.beginPath(); c.ellipse(0, 0, 14.5, 13.5, 0, 0, 7); c.fillStyle = ball(c, 0, 0, 15, '#ffe48a', '#ffb83a', '#f0892a'); c.fill(); c.lineWidth = 2.6; c.strokeStyle = LINE; c.stroke(); c.fillStyle = '#ffc048'; c.fillRect(7, -3, 7, 9);
   c.globalAlpha = .55 + .3 * joy; dot(c, 7.500, 7.500, 3.4, '#ff8c74'); c.globalAlpha = 1;
   // both eyes look out at you
-  const shut = (t * .37) % 1 > .965 ? .12 : 1; for (const [ex, r] of [[11.500, 4.9], [-.5, 6.1]]) { c.save(); c.translate(ex, -3.6); c.scale(1, shut); dot(c, 0, 0, r, '#fff', LINE, 1.8); dot(c, .2 + look * 1.5, mix(.7, .1, joy), r * .57, '#2a1a3a'); dot(c, -1 + look * 1.5, mix(-.8, -1.5, joy), r * .2, '#fff'); const lid = .5 * (1 - sm(0, .7, joy)); if (lid > .03) { c.beginPath(); c.arc(0, 0, r, 0, 7); c.save(); c.clip(); c.fillStyle = '#f2a035'; c.beginPath(); c.moveTo(-r, -r); c.lineTo(r, -r); c.lineTo(r, -r + lid * r * (ex > 5 ? 1.35 : .8)); c.lineTo(-r, -r + lid * r * (ex > 5 ? .8 : 1.35)); c.fill(); c.lineWidth = 1.5; c.strokeStyle = LINE; c.stroke(); c.restore(); } c.restore(); }
+  const shut = (t * .37) % 1 > .965; for (const [ex, r] of [[11.500, 4.9], [-.5, 6.1]]) { if (shut) { lash(c, ex, -3.6, r * .9, LINE, 2.2); continue; } c.save(); c.translate(ex, -3.6); dot(c, 0, 0, r, '#fff', LINE, 1.8); dot(c, .2 + look * 1.5, mix(.7, .1, joy), r * .57, '#2a1a3a'); dot(c, -1 + look * 1.5, mix(-.8, -1.5, joy), r * .2, '#fff'); const lid = .5 * (1 - sm(0, .7, joy)); if (lid > .03) { c.beginPath(); c.arc(0, 0, r, 0, 7); c.save(); c.clip(); c.fillStyle = '#f2a035'; c.beginPath(); c.moveTo(-r, -r); c.lineTo(r, -r); c.lineTo(r, -r + lid * r * (ex > 5 ? 1.35 : .8)); c.lineTo(-r, -r + lid * r * (ex > 5 ? .8 : 1.35)); c.fill(); c.lineWidth = 1.5; c.strokeStyle = LINE; c.stroke(); c.restore(); } c.restore(); }
   c.lineWidth = 2.1; c.strokeStyle = LINE; const w = mix(-2.6, 1.2, sm(0, .8, joy)); c.beginPath(); c.moveTo(-7, -12 + w * -.5); c.lineTo(2.5, -11.500 + w); c.moveTo(9, -11 + w); c.lineTo(15.500, -10.500 - w * .5); c.stroke();
   const m = mix(-3, 4, sm(.15, .85, joy)); c.beginPath(); c.moveTo(17, 4 - m * .3); c.quadraticCurveTo(22, 4 + m, 27, 3 - m * .3); c.stroke(); c.restore(); c.restore();
 }
@@ -109,10 +109,11 @@ Scenes.add('cage', {
   icon(c, done) { c.save(); horse(c, 49, done ? 53 : 56, done ? .8 : .66, 1, done ? 1 : 0, 0, 0); c.restore(); if (done) return; for (let i = 0; i < 5; i++) { c.save(); c.translate(12 + i * 19 - 50 + (i > 2 ? 0 : 0), 0); c.translate(50, 4); c.scale(1.25, .66); bar(c, 0, 0, 0); c.restore(); } for (const y of [15, 87]) { rr(c, 3, y - 1, 94, 11, 4); c.fillStyle = shade(c, 0, y, 0, y + 10, '#a9c0cd', '#6b8596', '#42586a'); c.fill(); c.lineWidth = 3; c.strokeStyle = IRON; c.stroke(); } },
   won(s) { s.out = true; }, fin: s => s.free >= 1 && s.lid >= 1,
   step(s, dt) {
+    if (s.at > 9 && !s.out && s.breaks.every(b => b.t > .3)) s.out = true; if (s.lid >= 1) s.glee = (s.glee || 0) + dt;
     s.t += dt; fall(s, dt, FLOOR + 6); s.joy = near(s.joy, s.out ? 1 : s.at / 10, dt, 2.6); if (!s.breaks.length) s.look = near(s.look, mix(.16, .6, s.joy) * Math.sin(s.t * .5), dt, 1.6); s.call = Math.max(0, (s.call || 0) - dt / .6);
     for (const b of s.breaks) { const was = b.t; b.t += dt; if (was < .26 && b.t >= .26) burst(s, bx(b.i), 80, 9, 70, '#e6f0f5', 0); if (was < .8 && b.t >= .8) burst(s, bx(b.i), FLOOR + 4, 7, 34, '#f0cf8c', 0); } s.breaks = s.breaks.filter(b => b.t < 2);
-    if (s.out && s.free < 1) { s.free = Math.min(1, s.free + dt / 1.5); if (Math.random() < dt * 14) s.drops.push({ x: 199 + s.free * 90 - 14, y: 88 - Math.sin(s.free * 3) * 20, vx: -10, vy: -90, r: 1.6 + Math.random() * 2, c: '#d8f3ff', l: .9 }); }
-    if (s.out && s.free > .55 && s.lid < 1) { const was = s.lid; s.lid = Math.min(1, s.lid + dt / .95); if (was < .55 && s.lid >= .55) for (const x of [118, 199, 280]) burst(s, x, FLOOR + 4, 6, 40, '#f0cf8c', 0); }
+    if (s.out && s.free < 1) { s.free = Math.min(1, s.free + dt / .9); if (Math.random() < dt * 14) s.drops.push({ x: 199 + s.free * 90 - 14, y: 88 - Math.sin(s.free * 3) * 20, vx: -10, vy: -90, r: 1.6 + Math.random() * 2, c: '#d8f3ff', l: .9 }); }
+    if (s.out && s.free > .2 && s.lid < 1) { const was = s.lid; s.lid = Math.min(1, s.lid + dt / .95); if (was < .55 && s.lid >= .55) for (const x of [118, 199, 280]) burst(s, x, FLOOR + 4, 6, 40, '#f0cf8c', 0); }
     return s.breaks.length || s.drops.length || s.call || s.out && s.lid < 1;
   },
   draw(s, c, { l, r }) {
@@ -136,7 +137,7 @@ Scenes.add('cage', {
     const q = cl(s.lid / .55), hop = s.lid > .55 ? Math.sin((s.lid - .55) / .45 * Math.PI) * 5 * (1 - s.lid * .5) : 0; c.save(); c.translate(199, TOP + (FLOOR - TOP - 21) * q * q - hop); c.rotate(-.075 * q); c.translate(-199, -TOP);
     for (let i = 0; i < 10; i++) { const b = s.breaks.find(q => q.i === i); if (gone.includes(i) && !(b && b.t < .26)) half(c, bx(i), TOP + 6, (rnd(i + 8) < .5 ? -1 : 1) * .16, 11 + rnd(i + 1) * 5, true); }
     rr(c, 193, TOP - 15, 12, 14, 6); c.lineWidth = 6.4; c.strokeStyle = IRON; c.stroke(); c.lineWidth = 3; c.strokeStyle = '#a9c0cd'; c.stroke(); plate(c, TOP - 5, 206, 13); c.restore();
-    if (s.out && s.free >= .02) horse(c, 193 + e * 142, 86 - up * 38 + 2.4 * Math.sin(t * 1.3) - e * 10, mix(.9, 1.06, e), t, 1, -.5 * e, up);
+    if (s.out && s.free >= .02) horse(c, 193 + e * 142 + 20 * Math.sin((s.glee || 0) * .9), 86 - up * 38 + 2.4 * Math.sin(t * 1.3) - e * 10 - 12 * Math.sin((s.glee || 0) * 1.45) ** 2, mix(.9, 1.06, e), t, 1, -.5 * e, up);
     drops(s);
   },
 });
@@ -204,7 +205,7 @@ Scenes.add('raft', {
     for (let i = 0; i < 2; i++) { const h = dt / 2; s.va += ((R - L) * .036 + extra - s.ang) * 62 * h - s.va * 4.6 * h; s.ang += s.va * h; s.vs += ((L + R) * .27 - s.sink) * 70 * h - s.vs * 5.5 * h; s.sink += s.vs * h; }
     for (const f of s.fly) { const was = f.t; f.t += dt; if (was < .4 && f.t >= .4) { s.va += f.sd * (f.ok ? .1 : .2); s.vs += 16; } if (!f.ok && was < 1.32 && f.t >= 1.32) { splash(s, 199 + f.sd * 153); s.swim.push({ x: 199 + f.sd * 153, sd: f.sd, t: 0, k: f.at % 2 }); } }
     s.fly = s.fly.filter(f => f.t < (f.ok ? .62 : 1.32)); for (const q of s.swim) q.t += dt; s.swim = s.swim.filter(q => q.t < 3.4); for (const q of s.rings) q.t += dt; s.rings = s.rings.filter(q => q.t < 1);
-    if (s.off) { s.sail = near(s.sail, 1, dt, 2.6); s.go = Math.min(GO, s.go + dt); if (s.go < GO && Math.random() < dt * 16 * sm(.4, 1.4, s.go)) s.drops.push({ x: s.stern, y: WATER + 2, vx: -20 - Math.random() * 40, vy: -20 - Math.random() * 45, r: 1.4 + Math.random() * 2.2, c: '#e2f7ff', l: .9 }); }
+    if (s.go >= GO) s.far = (s.far || 0) + dt; if (s.off) { s.sail = near(s.sail, 1, dt, 2.6); s.go = Math.min(GO, s.go + dt); if (s.go < GO && Math.random() < dt * 16 * sm(.4, 1.4, s.go)) s.drops.push({ x: s.stern, y: WATER + 2, vx: -20 - Math.random() * 40, vy: -20 - Math.random() * 45, r: 1.4 + Math.random() * 2.2, c: '#e2f7ff', l: .9 }); }
     return s.fly.length || s.swim.length || s.drops.length || Math.abs(s.va) > .03 || s.off && s.go < GO;
   },
   draw(s, c, { l, r }) {
@@ -212,6 +213,8 @@ Scenes.add('raft', {
     // far away: the bay in the evening haze, and the lighthouse that comes next
     const g = c.createLinearGradient(0, 20, 0, 92); g.addColorStop(0, 'rgba(255,226,170,0)'); g.addColorStop(1, 'rgba(255,226,170,.3)'); c.fillStyle = g; c.fillRect(l, 20, r - l, 72);
     put(c, `M${r - 62} 92Q${r - 54} 80 ${r - 42} 79Q${r - 30} 70 ${r - 16} 78Q${r - 4} 78 ${r + 6} 84V94H${r - 62}Z`, 'rgba(34,82,104,.75)'); put(c, `M${r - 35} 76L${r - 33} 52H${r - 26}L${r - 24} 76ZM${r - 34} 51V45H${r - 25}V51ZM${r - 36} 45L${r - 29.5} 39L${r - 23} 45Z`, 'rgba(34,82,104,.85)'); put(c, `M${l - 6} 94V82Q${l + 12} 74 ${l + 26} 81Q${l + 40} 82 ${l + 52} 94Z`, 'rgba(34,82,104,.6)');
+    // outside it turns for the lighthouse and goes by far away, small on the edge of the sea
+    if (s.go >= GO) { c.save(); c.translate(mix(r + 34, l - 34, (s.far || 0) % 16 / 16), 91.5 + .5 * Math.sin(t * 1.3)); c.scale(-.2, .2); c.rotate(.02 * Math.sin(t)); for (const sd of [-1, 1]) for (let i = 0; i < s.n; i++) crate(c, ...slot(sd, i), 0, 1, (i + (i / 4 | 0) + (sd > 0)) % 2); raft(c, t); hoist(c, t, 1); c.restore(); const y = 48, x = r - 29.5, g = c.createRadialGradient(x, y, 1, x, y, 16); g.addColorStop(0, `rgba(255,232,150,${.75 + .2 * Math.sin(t * 1.7)})`); g.addColorStop(1, 'rgba(255,220,120,0)'); c.fillStyle = g; c.fillRect(x - 16, y - 16, 32, 32); }
     sea(c, 92, t * .7, l, r, 172, .6, ['#5fb6d8', '#2a7fae'], 'rgba(226,247,255,.6)'); for (let i = 0; i < 14; i++) { const x = l + (rnd(i) * (r - l) + t * (2 + rnd(i + 7) * 3)) % (r - l); c.globalAlpha = .35; c.fillStyle = '#e2f7ff'; rr(c, x, 97 + rnd(i + 2) * 14, 7 + rnd(i + 4) * 12, 1.2, .6); c.fill(); } c.globalAlpha = 1;
     // a crate that slid off floats a little, then it drifts away
     const adrift = q => { const y = WATER + 1 + 13 * Math.exp(-q.t * 3) * Math.cos(q.t * 7) + 1.6 * Math.sin(q.t * 3) + 34 * sm(2.2, 3.4, q.t); crate(c, q.x + q.sd * q.t * 7, y, q.sd * .4 + .16 * Math.sin(q.t * 3.4), .96, q.k); }; s.swim.forEach(adrift);
@@ -343,7 +346,7 @@ function clam(c, t, open, joy, look, wob = 0) {   // its lip is the line y = 0
   const m = new Path2D(`M-76 1Q-80 ${-lift * .7} -66 ${-lift - 2 - hop}H66Q80 ${-lift * .7} 76 1Q0 22 -76 1Z`); put(c, m, shade(c, 0, -lift, 0, 10, '#4a1038', '#8c2556', '#c94a72'), L, 2.4); c.save(); c.clip(m); c.beginPath(); c.ellipse(0, 11, 50, 7 + 11 * open, 0, 0, 7); c.fillStyle = ball(c, 0, 8, 50, '#ffb3bd', '#f77f95', '#d9546f'); c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(122,24,60,.6)'; c.stroke(); c.restore();
   c.save(); c.translate(0, -lift - hop); fan(c, true, 47, 80);
   // the face sits on the upper shell
-  const shut = (t * .31) % 1 > .96 ? .1 : 1; for (const s of [-1, 1]) { c.save(); c.translate(s * 20, -19); c.scale(1, shut); dot(c, 0, 0, 10.5, '#fff', L, 2.3); dot(c, look[0] * 3.4 + s * -.6, look[1] * 3 + .4, 5.9, '#2a1a3a'); dot(c, look[0] * 3.4 - 2.4, look[1] * 3 - 2, 2, '#fff'); dot(c, look[0] * 3.4 + 1.8, look[1] * 3 + 2.4, 1, '#fff'); const lid = .5 * (1 - joy); if (lid > .04) { c.beginPath(); c.arc(0, 0, 10.5, 0, 7); c.save(); c.clip(); c.fillStyle = '#e58cbd'; c.beginPath(); c.moveTo(-12, -12); c.lineTo(12, -12); c.lineTo(12, -10.5 + 21 * lid * (s < 0 ? .7 : 1.1)); c.lineTo(-12, -10.5 + 21 * lid * (s < 0 ? 1.1 : .7)); c.fill(); c.lineWidth = 2; c.strokeStyle = L; c.stroke(); c.restore(); } c.restore();
+  const shut = (t * .31) % 1 > .96; for (const s of [-1, 1]) { c.save(); c.translate(s * 20, -19); if (shut) lash(c, 0, 0, 10.5, L, 2.8); else { dot(c, 0, 0, 10.5, '#fff', L, 2.3); dot(c, look[0] * 3.4 + s * -.6, look[1] * 3 + .4, 5.9, '#2a1a3a'); dot(c, look[0] * 3.4 - 2.4, look[1] * 3 - 2, 2, '#fff'); dot(c, look[0] * 3.4 + 1.8, look[1] * 3 + 2.4, 1, '#fff'); const lid = .5 * (1 - joy); if (lid > .04) { c.beginPath(); c.arc(0, 0, 10.5, 0, 7); c.save(); c.clip(); c.fillStyle = '#e58cbd'; c.beginPath(); c.moveTo(-12, -12); c.lineTo(12, -12); c.lineTo(12, -10.5 + 21 * lid * (s < 0 ? .7 : 1.1)); c.lineTo(-12, -10.5 + 21 * lid * (s < 0 ? 1.1 : .7)); c.fill(); c.lineWidth = 2; c.strokeStyle = L; c.stroke(); c.restore(); } } c.restore();
     put(c, `M${s * 12} ${-33 - joy * 3 + (1 - joy) * 0}Q${s * 20} ${-37 - joy * 3} ${s * 29} ${-32 + (1 - joy) * 3}`, null, L, 2.6); c.globalAlpha = .3 + .5 * joy; c.fillStyle = '#ff6f6f'; c.beginPath(); c.ellipse(s * 41, -10, 7, 4.4, 0, 0, 7); c.fill(); c.globalAlpha = 1; }
   c.restore(); fan(c, false, 34, 78); c.restore();
 }
@@ -361,16 +364,17 @@ Scenes.add('clam', {
     s.t += dt; fall(s, dt, FLOOR + 14); let busy = false; s.call = Math.max(0, s.call - dt / .7); s.land = s.land.map((v, k) => { if (v <= 0 || v >= 1) return v; busy = true; const w = Math.min(1, v + dt / .38); if (w >= 1) burst(s, sx(k), sy(k), 4, 34, '#fff3c4', 0); return w; });
     const e = s.eat; if (e) { const was = e.t; e.t += dt; busy = true; const past = v => was < v && e.t >= v; if (past(.86)) burst(s, CX, LIP - 4, 12, 62, '#ffd6e4', 0); if (past(1.36)) burst(s, CX, LIP - 12, 16, 92, '#fff6d8', 0); if (past(EAT)) { const [x, y] = bowl(e.n); burst(s, x, y - 6, 9, 52, '#ffffff', 0); } if (e.t > .5 && was < .5) s.land = s.land.map((_, k) => +s.has.includes(k)); if (e.t > EAT + .1) s.eat = null; }
     const o = !e || e.t < .5 || e.t > 1.3 ? 1 : 0; s.open = near(s.open, o, dt, o ? 11 : 16); s.joy = near(s.joy, s.done || e && e.t > 1.2 ? 1 : Math.min(1, (s.at + s.has.length * .12) / s.n + .1), dt, 3);
-    const to = e && e.t > 1.36 ? [cl((bowl(e.n)[0] - CX) / 90, -1, 1), .8] : [.5 * Math.sin(s.t * .5), .35 + .25 * Math.sin(s.t * .37)]; s.look = s.look.map((v, i) => near(v, to[i], dt, 6)); if (s.party) s.party += dt;
+    const to = e && e.t > 1.36 ? [cl((bowl(e.n)[0] - CX) / 90, -1, 1), .8] : [.5 * Math.sin(s.t * .5), .35 + .25 * Math.sin(s.t * .37)]; s.look = s.look.map((v, i) => near(v, to[i], dt, 6)); if (s.party) { const was = s.party; s.party += dt; if (s.party > 2 && Math.floor(was / 1.1) < Math.floor(s.party / 1.1)) { const [x, y] = bowl(Math.floor(s.party / 1.1) % s.n); burst(s, x, y - 8, 5, 40, '#fffbe6', 0); } }
     return busy || s.drops.length || s.call || s.party && s.party < 2;
   },
   draw(s, c, { l, r }) {
     const t = s.t, e = s.eat; seabed(c, t, l, r, FLOOR, SAND, '#7a4452', REEF); c.fillStyle = 'rgba(70,24,50,.35)'; c.beginPath(); c.ellipse(CX + 6, FLOOR + 3, 92, 7.5, 0, 0, 7); c.fill();
-    const jump = s.party && s.party < 1.8 ? Math.abs(Math.sin(s.party * 5.2)) * 9 * (1 - s.party / 1.8) : 0, chew = e && e.t > .62 && e.t < 1.3 ? .035 * Math.sin(e.t * 34) : 0; c.save(); c.translate(CX, LIP - jump); clam(c, t, s.open, s.joy, s.look, chew); c.restore();
-    // the places in front of its mouth, one for each piece
-    if (!s.party) for (let k = 0; k < 5; k++) { const x = sx(k), y = sy(k), v = s.land[k], im = s.pics[k], beg = s.call && v <= 0 ? 1 + .16 * Math.abs(Math.sin(s.call * Math.PI * 3)) * s.call : 1;
+    const jump = s.party && s.party < 1.8 ? Math.abs(Math.sin(s.party * 5.2)) * 9 * (1 - s.party / 1.8) : s.party ? Math.max(0, Math.sin(s.party * 2.4)) ** 6 * 6 : 0, chew = e && e.t > .62 && e.t < 1.3 ? .035 * Math.sin(e.t * 34) : 0; c.save(); c.translate(CX, LIP - jump); clam(c, t, s.open, s.joy, s.look, chew); c.restore();
+    // the places in front of its mouth, one for each piece. When it shuts they go in with what lay on them, and come out again with the open mouth
+    const wide = sm(.3, .95, s.open); if (!s.party || s.party < .4) for (let k = 0; k < 5; k++) { const x = sx(k), y = sy(k), v = s.land[k], im = s.pics[k], beg = (s.call && v <= 0 ? 1 + .16 * Math.abs(Math.sin(s.call * Math.PI * 3)) * s.call : 1) * wide * (1 - sm(0, .38, s.party));
       if (e && e.t < .62 && v > 0) { const q = sm(.1 + k * .04, .5 + k * .03, e.t); image(c, im, mix(x, CX, q), mix(y, LIP - 12, q) - Math.sin(q * Math.PI) * 24, 14 * (1 - .75 * q), 1 - sm(.85, 1, q)); if (q < .02) continue; }
-      const full = v > 0 && !(e && e.t < .62); dot(c, x, y, 13.4 * beg, full ? 'rgba(60,20,50,.92)' : 'rgba(48,18,46,.78)', full ? '#ffe27a' : 'rgba(255,240,226,.85)', full ? 2.4 : 1.7); if (full) { const g = v >= 1 ? 1 : spring(v, 2); image(c, im, x, y - (1 - Math.min(1, v * 1.6)) * 8, 11.8 * mix(.5, 1, g)); } else image(c, im, x, y, 10 * beg, .36); }
+      if (beg < .03) continue;
+      const full = v > 0 && !(e && e.t < .62); dot(c, x, y, 13.4 * beg, full ? 'rgba(60,20,50,.92)' : 'rgba(48,18,46,.78)', full ? '#ffe27a' : 'rgba(255,240,226,.85)', full ? 2.4 : 1.7); if (full) { const g = v >= 1 ? 1 : spring(v, 2); image(c, im, x, y - (1 - Math.min(1, v * 1.6)) * 8, 11.8 * mix(.5, 1, g) * beg); } else image(c, im, x, y, 10 * beg, .36); }
     // three hollows in the sand for the pearls
     for (let i = 0; i < s.n; i++) { const [x, y] = bowl(i), got = i < s.at && !(e && e.n === i && e.t < EAT); c.beginPath(); c.ellipse(x, y + 5, 15, 5.4, 0, 0, 7); c.fillStyle = 'rgba(104,50,66,.6)'; c.fill(); c.lineWidth = 1.7; c.strokeStyle = 'rgba(255,232,206,.75)'; c.stroke(); if (got) pearl(c, x, y - 3, 9.5); else { c.setLineDash([3, 3]); c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(x, y - 3, 8.6, 0, 7); c.stroke(); c.setLineDash([]); } }
     if (e && e.t > 1.3 && e.t < EAT) { const q = cl((e.t - 1.56) / (EAT - 1.56)), [x, y] = bowl(e.n), k = sm(1.3, 1.5, e.t); pearl(c, mix(CX, x, q), mix(LIP - 14, y - 3, q * q) - Math.sin(q * Math.PI) * 30, 9.5 * (1 + .25 * (1 - q)) * k); }
@@ -393,15 +397,15 @@ function turtle(c, x, y, t, joy, strain, swim, k = 1) {   // swim: how hard it p
   c.save(); c.translate(17, 6); c.rotate(.5 - p * .7); put(c, 'M-5 0Q2 20 -9 32Q-16 24 -12 2Z', shade(c, -10, 0, 0, 30, '#79b97a', '#2f7a58'), L, 2.3); c.restore(); c.save(); c.translate(-26, 8); c.rotate(.7 + p * .4); put(c, 'M-4 0Q0 12 -8 19Q-13 12 -9 0Z', '#5fa56c', L, 2.1); c.restore(); put(c, 'M-36 5L-47 9L-35 12Z', '#86cc7c', L, 2);
   // head and neck
   c.save(); c.translate(33, -1); c.rotate(-.12 + strain * .22 + .04 * Math.sin(t * 1.7)); put(c, 'M-8 -7Q4 -9 12 -13Q24 -20 33 -12Q40 -5 35 3Q29 10 17 7Q6 6 -8 10Z', shade(c, 0, -16, 6, 10, ...skin), L, 2.6);
-  const blink = (t * .29) % 1 > .96 ? .12 : 1; c.save(); c.translate(24, -7); c.scale(1, blink); dot(c, 0, 0, 5.6, '#fff', L, 1.9); dot(c, 1.6 - strain * 2.4, .4, 3.2, '#1a2a3a'); dot(c, .6 - strain * 2.4, -.9, 1.1, '#fff'); c.restore(); if (strain > .3) put(c, 'M18.500 -11.500L28 -9', null, L, 2.4); else put(c, `M18 ${-14 - joy}Q23 ${-17 - joy} 28 ${-14 - joy * .5}`, null, L, 2); put(c, strain > .3 ? 'M25 3.500Q29 .5 34 2.500' : `M24 1Q29 ${2 + 4 * joy} 34.500 -1`, null, L, 2); c.globalAlpha = .55; dot(c, 19.500, 1.2, 2.8, '#ff9a80'); c.globalAlpha = 1; c.restore();
+  const blink = (t * .29) % 1 > .96; c.save(); c.translate(24, -7); if (blink) lash(c, 0, 0, 5.4, L, 2.3); else { dot(c, 0, 0, 5.6, '#fff', L, 1.9); dot(c, 1.6 - strain * 2.4, .4, 3.2, '#1a2a3a'); dot(c, .6 - strain * 2.4, -.9, 1.1, '#fff'); } c.restore(); if (strain > .3) put(c, 'M18.500 -11.500L28 -9', null, L, 2.4); else put(c, `M18 ${-14 - joy}Q23 ${-17 - joy} 28 ${-14 - joy * .5}`, null, L, 2); put(c, strain > .3 ? 'M25 3.500Q29 .5 34 2.500' : `M24 1Q29 ${2 + 4 * joy} 34.500 -1`, null, L, 2); c.globalAlpha = .55; dot(c, 19.500, 1.2, 2.8, '#ff9a80'); c.globalAlpha = 1; c.restore();
   // the shell
   const d = new Path2D('M-37 7Q-36 -24 -2 -26Q32 -25 37 6Q20 14 0 14T-37 7Z'); put(c, d, shade(c, -28, -26, 22, 14, '#f0c070', '#b9793c', '#6f4326')); c.save(); c.clip(d); for (const [a, b, r] of [[-1, -12, 11], [-22, -6, 9.5], [20, -7, 9.5], [-11, 7, 8], [10, 7, 8]]) { const h = new Path2D(); for (let i = 0; i < 6; i++) { const q = i / 6 * 6.283 + .5; h.lineTo(a + Math.cos(q) * r * 1.06, b + Math.sin(q) * r * .84); } h.closePath(); put(c, h, 'rgba(255,226,150,.42)', 'rgba(84,44,24,.62)', 1.9); } c.fillStyle = 'rgba(255,250,220,.35)'; c.beginPath(); c.ellipse(-12, -19, 16, 4.4, -.2, 0, 7); c.fill(); c.restore(); put(c, d, null, '#4a2a18', 2.7); put(c, 'M-37.500 7Q-18 15.500 0 15.500T37.500 6', null, '#4a2a18', 5.4); put(c, 'M-37 7Q-18 15 0 15T37 6', null, '#f3d79a', 2.6);
   // near flippers row
   c.save(); c.translate(20, 9); c.rotate(.55 + p); put(c, 'M-7 -3Q8 12 -5 36Q-18 30 -17 2Q-14 -5 -7 -3Z', shade(c, -14, 0, 4, 30, ...skin), L, 2.5); put(c, 'M-10 8Q-6 16 -9 26', null, 'rgba(18,61,51,.35)', 1.6); c.restore(); c.save(); c.translate(-23, 11); c.rotate(.75 - p * .5); put(c, 'M-5 -2Q4 10 -6 21Q-14 14 -12 0Z', shade(c, -10, 0, 2, 18, ...skin), L, 2.3); c.restore();
   c.restore();
 }
-function net(c, x, y, k, t) {   // over the back of the shell; k: how much of it still holds
-  if (k < .02) return; c.save(); c.translate(x, y); c.rotate(-.05); c.globalAlpha = Math.min(1, k * 2); const N = new Path2D(`M-12 -29Q-6 -10 -14 19Q-34 25 -49 10Q-54 1 -47 -10Q-32 -27 -12 -29Z`); c.save(); c.clip(N); c.fillStyle = 'rgba(240,248,255,.16)'; c.fill(N); for (const [w, col] of [[2.6, 'rgba(30,50,70,.7)'], [1.4, '#f2ead2']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); for (let i = -9; i < 9; i++) { c.moveTo(-60 + i * 9, -34); c.lineTo(-10 + i * 9, 28); c.moveTo(-10 + i * 9, -34); c.lineTo(-60 + i * 9, 28); } c.stroke(); } c.restore(); put(c, N, null, '#4a3a2a', 4); put(c, N, null, '#ecd6a2', 2.2); c.restore();
+function net(c, x, y, k, t) {   // over the back of the shell; k: how high it still is. Off the shell it sinks and lies flat on the sand
+  c.save(); c.translate(x, y); c.rotate(-.05 * k); c.translate(-30, 18); c.scale(mix(1.15, 1, k), k); c.translate(30, -18); const N = new Path2D(`M-12 -29Q-6 -10 -14 19Q-34 25 -49 10Q-54 1 -47 -10Q-32 -27 -12 -29Z`); c.save(); c.clip(N); c.fillStyle = 'rgba(240,248,255,.16)'; c.fill(N); for (const [w, col] of [[2.6, 'rgba(30,50,70,.7)'], [1.4, '#f2ead2']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); for (let i = -9; i < 9; i++) { c.moveTo(-60 + i * 9, -34); c.lineTo(-10 + i * 9, 28); c.moveTo(-10 + i * 9, -34); c.lineTo(-60 + i * 9, 28); } c.stroke(); } c.restore(); put(c, N, null, '#4a3a2a', 4); put(c, N, null, '#ecd6a2', 2.2); c.restore();
 }
 Scenes.add('turtle', {
   box: [398, 168, 0],
@@ -412,14 +416,17 @@ Scenes.add('turtle', {
   won(s) { s.done = true; }, fin: s => s.away >= 1,
   goal(c) { c.translate(43, 52); c.scale(.96, .96); turtle(c, 0, 0, .35, 1, 0, 0, .8); },
   icon(c, done) { if (done === 'foe') { c.save(); c.translate(44, 80); c.scale(2.7, 2.7); snail(c, 0, 0, 0, 0, 0, 0); c.restore(); return; } c.save(); c.translate(43, 52); c.scale(.96, .96); turtle(c, 0, 0, .35, done ? 1 : .2, done ? 0 : .5, 0, .8); c.scale(.8, .8); if (!done) net(c, 0, 0, 1, 0); c.restore(); },
+  // it is away: some time later it comes by again, far behind, on its way round
+  tour: s => s.away >= 1 ? ((s.tour0 || 0) % 9) / 9 : -1,
   step(s, dt) {
     s.t += dt; fall(s, dt, FLOOR); const to = s.at / s.n, was = s.x; s.x = near(s.x, to, dt, s.pull > .05 ? 5.2 : 2.4); s.pull = Math.max(0, s.pull - dt / 1.05); s.swim = Math.max(0, s.swim - dt / 1.2); s.joy = near(s.joy, s.swim > 0 || s.done ? 1 : .35 + .3 * to, dt, 3); s.call = Math.max(0, s.call - dt / .7);
-    if (s.done && s.free < 1 && s.x > .97) { const f = s.free; s.free = Math.min(1, s.free + dt / 1.5); if (f < .05 && s.free >= .05) burst(s, tx(1) - 30, MID, 14, 80, '#e8f8ff', 0); } if (s.free > .7) s.away = Math.min(1, s.away + dt / 1.9); if ((s.swim > 0 || s.away) && s.away < .8 && Math.random() < dt * 12) s.drops.push({ x: s.away ? s.tail : tx(s.x) - 30, y: MID + 14, vx: -26, vy: -40 - Math.random() * 40, r: 1.3 + Math.random() * 1.7, c: '#d8f3ff', l: .7 });
+    if (s.done && s.free < 1 && s.x > .97) { const f = s.free; s.free = Math.min(1, s.free + dt / 1.5); if (f < .05 && s.free >= .05) burst(s, tx(1) - 30, MID, 14, 80, '#e8f8ff', 0); } if (s.free > .7) s.away = Math.min(1, s.away + dt / 1.9); if (s.away >= 1) s.tour0 = (s.tour0 || 0) + dt; if ((s.swim > 0 || s.away) && s.away < .8 && Math.random() < dt * 12) s.drops.push({ x: s.away ? s.tail : tx(s.x) - 30, y: MID + 14, vx: -26, vy: -40 - Math.random() * 40, r: 1.3 + Math.random() * 1.7, c: '#d8f3ff', l: .7 });
     return Math.abs(s.x - was) > .0004 || s.drops.length || s.pull || s.swim || s.call || s.done && s.away < 1;
   },
   draw(s, c, { l, r }) {
-    const t = s.t, strain = sm(0, .25, s.pull), f = s.free * s.free * (3 - 2 * s.free), x = tx(s.x) + f * 10 + (r - tx(1) + 70) * s.away ** 2, y = MID + 3 * Math.sin(t * 1.3) - 16 * Math.sin(f * Math.PI) - 5 * f, back = x - 47 - f * 0, rope = 1 - sm(.04, .3, s.free);
+    const t = s.t, strain = sm(0, .25, s.pull), f = s.free * s.free * (3 - 2 * s.free), x = tx(s.x) + f * 10 + (r - tx(1) + 70) * s.away ** 2, y = MID + 3 * Math.sin(t * 1.3) - 16 * Math.sin(f * Math.PI) - 5 * f, back = x - 47;
     seabed(c, t, l, r, FLOOR, SAND, '#7a4452', [[72, 34, 0, '#7be0b8', '#2f9c88', '#12483f'], [310, 30, 2, '#7be0b8', '#2f9c88', '#12483f'], [376, 58, 3, '#7be0b8', '#2f9c88', '#12483f']]);
+    { const u = this.tour(s); if (u >= 0) { c.save(); c.translate(mix(r + 40, l - 40, u), 62 - 14 * Math.sin(u * 5)); c.scale(-1, 1); c.globalAlpha = 1; turtle(c, 0, 0, t, 1, 0, 1, .5); c.restore(); } }
     c.fillStyle = 'rgba(60,24,50,.25)'; c.beginPath(); c.ellipse(x, FLOOR + 6, 44, 4.6, 0, 0, 7); c.fill();
     // the way there, as small bubbles, and the flag at the end of it
     for (let q = 0; q < 12; q++) { const a = tx(1) + 36 - q * 17; if (a < x + 64) break; c.globalAlpha = .5; dot(c, a, MID + 2 * Math.sin(t * 1.6 + q), 2.2, null, '#e2f7ff', 1.3); } c.globalAlpha = 1;
@@ -428,9 +435,13 @@ Scenes.add('turtle', {
     put(c, `M${POST - 8} ${FLOOR + 9}L${POST - 6} 66Q${POST} 61 ${POST + 6} 66L${POST + 8} ${FLOOR + 9}Z`, shade(c, POST - 7, 0, POST + 7, 0, '#d09a62', '#8f5a34', '#54301c'), WOOD, 2.4); for (let i = 0; i < 4; i++) put(c, `M${POST - 7.500} ${80 + i * 4.4}Q${POST} ${84 + i * 4.4} ${POST + 7.500} ${79 + i * 4.4}`, null, i % 2 ? '#d9bd84' : '#f1dfae', 3.6);
     // the rope: slack when the turtle rests, tight when it pulls or is pulled; the snails sit on it and lean back
     const A = [POST + 7, 82], B = [back + 1, y + 1], sag = (1 - Math.max(strain, sm(0, .4, s.swim))) * 13 + 2, at = u => [mix(A[0], B[0], u), mix(A[1], B[1], u) + Math.sin(u * Math.PI) * sag];
-    if (rope > .02) { const drop = (1 - rope) * 40, q = new Path2D(); for (let i = 0; i <= 14; i++) { const [a, b] = at(i / 14 * mix(.55, 1, rope)); q.lineTo(a, b + drop * (i / 14) ** 2); } put(c, q, null, WOOD, 4.8); put(c, q, null, '#f1dfae', 2.6); }
-    s.tail = x - 40; const gap = Math.min(27, (B[0] - A[0] - 6) / 3); for (let i = 0; i < 3; i++) { const u = (12 + i * gap) / Math.max(40, B[0] - A[0]), [a, b] = at(Math.min(.95, u)), d = (1 - rope), k = s.call ? Math.abs(Math.sin(s.call * 9 + i)) * 4 * s.call : 0; snail(c, a - strain * 5, mix(b, FLOOR + 5, sm(0, .9, d)) - 1 - k, 0, t, strain, i); }
-    turtle(c, x + (strain ? Math.sin(t * 38) * .8 * strain : 0), y, t, s.joy, strain, Math.max(s.swim, f && s.away < 1 ? 1 : 0)); net(c, x - f * 40, y + f * 50, 1 - sm(.1, .8, s.free), t);
+    // the knot has come undone: the rope sinks and hangs from its post down to the sand, and the snails sink one after the other, each in its own time, and sit there
+    if (!s.free) s.cut = B; const E = s.cut || (s.cut = [tx(1) - 46, MID]), sunk = sm(.02, .8, s.free), lie = u => u < .3 ? [A[0] + 5 * u / .3, mix(A[1], FLOOR + 8, u / .3)] : [A[0] + 5 + (u - .3) * (E[0] - A[0]) * .98, FLOOR + 8 + 1.6 * Math.sin(u * 14)];
+    const hang = u => { const [a, b] = s.free ? [mix(A[0], E[0], u), mix(A[1], E[1], u) + Math.sin(u * Math.PI) * 6] : at(u), [p, q] = lie(u); return [mix(a, p, sunk), mix(b, q, sunk)]; };
+    { const q = new Path2D(); for (let i = 0; i <= 28; i++) q.lineTo(...hang(i / 28)); c.lineCap = 'round'; put(c, q, null, WOOD, 4.8); put(c, q, null, '#f1dfae', 2.6); c.lineCap = 'butt'; }
+    s.tail = x - 40; const gap = Math.min(27, (B[0] - A[0] - 6) / 3); for (let i = 0; i < 3; i++) { const u = (12 + i * gap) / Math.max(40, B[0] - A[0]), [a, b] = at(Math.min(.95, u)), k = s.call ? Math.abs(Math.sin(s.call * 9 + i)) * 4 * s.call : 0; if (!s.free) (s.sit ||= [])[i] = [a, b]; const [p, q] = s.sit?.[i] || [A[0] + 12 + i * 27, 92], d = cl((s.free * 1.5 - .1 - i * .2) / .8), w = d * d * (3 - 2 * d); snail(c, s.free ? p - 6 * Math.sin(d * 6) * (1 - d) : a - strain * 5, (s.free ? mix(q, FLOOR + 7 + i % 2 * 4, w) : b) - 1 - k, s.free ? .5 * Math.sin(d * 7) * (1 - d) : 0, t, strain, i); }
+    if (s.free > .1) net(c, tx(1) - f * 26, mix(MID, FLOOR - 10, f * f), 1 - .72 * f, t);
+    turtle(c, x + (strain ? Math.sin(t * 38) * .8 * strain : 0), y, t, s.joy, strain, Math.max(s.swim, f && s.away < 1 ? 1 : 0)); if (s.free <= .1) net(c, x, y, 1, t);
     drops(s);
   },
 });

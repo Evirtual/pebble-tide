@@ -11,7 +11,7 @@ const TALK = [
   { sand: n => `Blow away ${num(n)} moon dust`, rock: n => `Break ${plural(n, 'asteroid')}`, held: 'Frost holds that piece. Put it in a line where it is.', beside: 'Make a line right beside an asteroid to break it.', stir: 'No moves left, so the stars stir the board.',
     words: ['', '', 'Zoom!', 'Lift-off!', 'Big bang!', 'Supernova!'], bonus: 'Meteor shower!', done: ['Safe landing!', 'Great flight!', 'Moon tide!'], col: { sand: '#d3d0d8', rock: '#a08a84', net: '#d9f3ff' },
     power: { swim: ['Star seeds', 'three pieces turn into novas'], gold: ['Solar wind', 'a gust blows away the row you need most'] }, hop: 'A saucer! Use it in a line to send it hopping.',
-    specials: { p: ['Wishing star', 'Five in a row. Swap it with a piece to clear every one of that kind.'], o: ['Nova', 'Two lines crossing in an L or a T. Bursts, falls, then bursts again.'], h: ['Beam', 'Four in a row. Clears a whole line, the way its arrows point.'], k: ['Saucer', 'Four in a box. Hops to three places, first to what your goal still needs.'] },
+    specials: { p: ['Wishing star', 'Five in a row. Swap it with a piece to clear every one of that kind.'], o: ['Nova', 'Two lines crossing in an L or a T. Bursts, falls, then bursts again.'], h: ['Beam', 'Four in a row. Clears a whole line, the way its light runs.'], k: ['Saucer', 'Four in a box. Hops to three places, first to what your goal still needs.'] },
     short: { p: 'wishing star', o: 'nova', h: 'beam', k: 'saucer' },
     fx: { ring: '#ffe9a8', drop: '#ffd98a', hop: '#ffe9a8', front: ['#ffb84d00', '#ffcf6bcc', '#fffbe6'] } },
 ];
@@ -21,7 +21,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = id => document.getElementById(id);
 const POWPIC = [Object.fromEntries(['swim', 'gold'].map(p => [p, $('p-' + p).querySelector('svg').outerHTML])), {   // the pictures on the two powers, in the sea and in space
   swim: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="#6fe0ff" stroke="#6fe0ff" stroke-width="1.4" stroke-linejoin="round"><path d="M8 9Q9.08 13.92 14 15Q9.08 16.08 8 21Q6.92 16.08 2 15Q6.92 13.92 8 9Z"/><path d="M17.5 5.4Q18.328 9.172 22.1 10Q18.328 10.828 17.5 14.6Q16.672 10.828 12.9 10Q16.672 9.172 17.5 5.4Z"/><path d="M9 1.7999999999999998Q9.54 4.26 12 4.8Q9.54 5.34 9 7.8Q8.46 5.34 6 4.8Q8.46 4.26 9 1.7999999999999998Z"/></svg>',
-  gold: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#ffd257" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.500 6.500a5.500 5.500 0 0 1 0 11z" fill="#ffd257"/><path d="M11 12h10.500M18.300 8.600l3.400 3.400-3.400 3.400M9.500 4.500q3-1.800 6 0t5 .3M9.500 19.500q3-1.800 6 0t5 .3"/></svg>' }];
+  gold: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#ffd257" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.500 6.500a5.500 5.500 0 0 1 0 11z" fill="#ffd257"/><path d="M10.500 12h11M9.500 4.500q3-1.800 6 0t5 .3M9.500 19.500q3-1.800 6 0t5 .3"/></svg>' }];
 const el = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
 const num = n => Math.round(n).toLocaleString('en-US');
 const plural = (n, one, many = one + 's') => `${num(n)} ${n === 1 ? one : many}`;
@@ -204,7 +204,9 @@ function fitLine(e, min) { e.style.fontSize = ''; e.style.whiteSpace = 'nowrap';
 // ---------- map: the places of one world under each other, with things that live in them (ocean.js), and the gate to the other ----------
 const seen = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('seen', e.isIntersecting)));
 // While the map scrolls, the moving parts inside its pictures hold still, so the phone only has to slide the page
-let scrollT = 0; $('map').addEventListener('scroll', () => { $('map').classList.add('scrolling'); clearTimeout(scrollT); scrollT = setTimeout(() => { $('map').classList.remove('scrolling'); tint(); }, 250); }, { passive: true });
+let scrollT = 0; $('map').addEventListener('scroll', () => { $('map').classList.add('scrolling'); clearTimeout(scrollT); scrollT = setTimeout(() => { $('map').classList.remove('scrolling'); tint(); rest(); }, 250); }, { passive: true });
+// What swims or flies far above or below the window rests as well. An observer cannot tell: at the ends of its lane it is out of the window, too
+function rest() { const m = $('map'), y = m.scrollTop, h = m.clientHeight; [...document.querySelectorAll('#map .life.swim')].map(e => [e, e.parentNode.offsetTop + e.offsetTop]).map(([e, t]) => [e, t < y - 460 || t > y + h + 260]).forEach(([e, far]) => e.classList.toggle('far', far)); }
 const near = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('far', !e.isIntersecting)), { rootMargin: '120px 0px' });
 const SIZE = l => l.boss ? [54, 58] : l.mini || l.medium ? [42, 46] : [33, 37];   // of a stop on the map: how far its stone reaches up from its place on the path, and where its stars begin
 function drawMap(came) {   // came: where Nook has just arrived through the gate; otherwise he stands at the level that is next
@@ -213,9 +215,7 @@ function drawMap(came) {   // came: where Nook has just arrived through the gate
     if (a.world !== world) return;
     const lv = LEVELS.filter(l => l.area === n), got = lv.reduce((t, l) => t + (S.best[l.id]?.stars || 0), 0);
     const z = el('zone', `${Ocean.life(n, !openAfter(n))}<h2>${a.name}</h2><p>${a.note}</p><p class="zst" aria-label="${got} of ${lv.length * 3} stars here"><img src="${Art.star(true)}" alt="">${got} / ${lv.length * 3}</p><div class="trail"></div>`), tr = z.querySelector('.trail'); z.dataset.z = n; z.style.setProperty('--own', 1 + n % 4 * .09); tr.style.height = Ocean.tall(n) + 'px';
-    // the dots go from the first level of a place to its opponent, and leave room for the stars under a cleared level
-    const room = LEVELS.filter(l => l.area === n).map((l, i) => S.best[l.id] ? `<rect x="${Ocean.NODES[n][i][0] - 10}" y="${Ocean.NODES[n][i][1] + SIZE(l)[1]}" width="20" height="31"/>` : '').join('');
-    tr.innerHTML = `<svg class="way" viewBox="0 0 100 ${Ocean.tall(n)}" preserveAspectRatio="none" aria-hidden="true"><mask id="way${n}" maskUnits="userSpaceOnUse" x="-50" y="-100" width="200" height="1000"><path fill="#fff" d="M-50-100H150V900H-50Z"/>${room}</mask><path d="${Ocean.trail(n)}" mask="url(#way${n})" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" vector-effect="non-scaling-stroke"/></svg>`;
+    tr.innerHTML = `<svg class="way" viewBox="0 0 100 ${Ocean.tall(n)}" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;   // drawn by dots(), once its width is known
     LEVELS.filter(l => l.area === n).forEach((l, i) => {
       const b = document.createElement('button'), best = S.best[l.id], ok = open(l.id), [x, y] = Ocean.NODES[n][i];
       const way = l.boss && world && best && l === here.at(-1);   // the last one in space has become the way on
@@ -232,7 +232,8 @@ function drawMap(came) {   // came: where Nook has just arrived through the gate
     if (n === area(here.at(-1).id)) {
       const p = document.createElement('p'), there = openAfter(n); p.className = 'mapend';
       p.textContent = !there ? (world ? 'The last guardian of space.' : 'The last guardian of the sea.') : !world ? 'The gate is open. Tap it to go through.' : LEVELS.every(l => S.best[l.id]) ? 'You have cleared every level.\nThe next world is not here yet.' : 'The way to the next world.\nNothing is behind it yet.';
-      z.append(there && !world ? gateButton() : el('nogate')); z.append(p);   // its room is there from the start, so that the map never changes its length
+      if (there) z.append(world ? el('nogate') : gateButton()); else z.classList.add('shut');   // before that the words stand right under him, and the map ends there
+      z.append(p);
     }
     if (world && a === AREAS.find(q => q.world === world)) z.prepend(gateButton());
   });
@@ -267,7 +268,7 @@ async function travel() {
 let depth = [], stops = [], head = 0;   // stops: where each place begins;  head: how high the bar at the top is
 function paintSea() {
   const zs = [...document.querySelectorAll('.zone')]; if (!zs.length || !zs[0].offsetHeight) return;
-  head = document.querySelector('.top').offsetHeight; $('app').style.setProperty('--hd', head + 'px');
+  dots(); rest(); head = document.querySelector('.top').offsetHeight; $('app').style.setProperty('--hd', head + 'px');
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
   stops = zs.map(z => [z.offsetTop + z.offsetHeight * .12, z.dataset.z]);
   depth = Ocean.DEPTH[world].map(([z, q, c, t]) => [q === 'head' ? head : z || q ? zs[z].offsetTop + zs[z].offsetHeight * q : 0, c, rgb(t)]);
@@ -315,28 +316,52 @@ function yawn(z, tr, run) {
   run(body.querySelector('.deep'), [{ transform: `translateY(${W * .16}px) scale(.05)` }, { transform: `translateY(${W * .16}px) scale(.05)`, offset: .3 }, { transform: 'none', offset: .85 }, { transform: 'none' }], { duration: 1250, delay: 150, easing: 'ease-in-out' });
   run(z.querySelector('[data-a="swirl"]').firstChild, [{ transform: `translateY(${up}px)` }, { transform: `translateY(${up}px)`, offset: .2 }, { transform: 'none' }], o);
   run(b.lastChild, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 1100 });
-  const s = z.querySelector('#sub'); if (s) { const y = -112 - parseFloat(getComputedStyle(s).marginTop); run(s, [{ transform: `translateY(${y}px)` }, { transform: `translateY(${y}px)`, offset: .2 }, { transform: 'none' }], o); }
+  const s = z.querySelector('#sub'); if (s) { const y = -98 - parseFloat(getComputedStyle(s).marginTop); run(s, [{ transform: `translateY(${y}px)` }, { transform: `translateY(${y}px)`, offset: .2 }, { transform: 'none' }], o); }
 }
-// Nook walks the last stretch of the trail to a level that has just opened
-const fromAbove = n => { const [x, y] = Ocean.NODES[n][0]; return `M50 -22C50 ${y * .4} ${x} ${y * .3} ${x} ${y}`; };
+// The dotted way of a place, from its first level to its guardian. Every dot is whole or not there at all: none lies half under a stone, on its shadow, among the
+// stars under it or behind Nook on the black hole. So each one is set by itself, and again when the width changes
+const wayPoints = (n, w) => {   // the middle of the way in pixels, a point about every two of them
+  const c = Ocean.trail(n).slice(1).split('C').map(q => q.trim().split(/ +/).map(Number)), pts = []; let [x, y] = c[0];
+  for (const [a, b, p, q, X, Y] of c.slice(1)) { for (let i = 0; i < 90; i++) { const t = i / 90, m = 1 - t; pts.push([(m ** 3 * x + 3 * m * m * t * a + 3 * m * t * t * p + t ** 3 * X) / 100 * w, m ** 3 * y + 3 * m * m * t * b + 3 * m * t * t * q + t ** 3 * Y]); } x = X; y = Y; }
+  pts.push([x / 100 * w, y]); return pts;
+};
+function dots() {
+  for (const z of document.querySelectorAll('#map .zone')) {
+    const tr = z.querySelector('.trail'), w = tr.clientWidth, n = +z.dataset.z, p = tr.querySelector('.way path'); if (!w || p.dataset.w === String(w)) continue; p.dataset.w = w;
+    const stops = LEVELS.filter(l => l.area === n).map((l, i) => { const way = !!tr.querySelector(`.hole[data-id="${l.id}"]`), [x, y] = Ocean.NODES[n][i]; return way ? { x: w / 2, y: Ocean.HOLE, r: Math.min(350, innerWidth * .96) * .35, way, nook: !!tr.querySelector('#sub') } : { x: x / 100 * w, y, r: SIZE(l)[0], low: SIZE(l)[1], stars: !!S.best[l.id] }; });
+    const free = (x, y) => stops.every(s => { const dx = Math.abs(x - s.x), dy = y - s.y; return Math.hypot(dx, dy) > s.r + 10 && (s.way || Math.hypot(dx, dy - 10) > s.r + 10) && !(s.stars && dx < 40 && dy > 0 && dy < s.low + 36) && !(s.nook && dx < 46 && dy < 0 && dy > -s.r - 62); });
+    let d = '', on = 14, last = null, dot = null; for (const q of wayPoints(n, w)) { if (last) on += Math.hypot(q[0] - last[0], q[1] - last[1]); last = q; if (on >= 14 && !(dot && Math.hypot(q[0] - dot[0], q[1] - dot[1]) < 12.5)) { on = 0; dot = q; if (free(...q)) d += `M${(q[0] / w * 100).toFixed(2)} ${q[1].toFixed(1)}h.01`; } }
+    p.setAttribute('d', d);
+  }
+}
+// Nook walks to a level that has just opened: he hops off the stone he stands on, beside its stars, goes along the dots and hops up on the next one. All points are where his feet are
+const top = (l, w) => { const n = l.area, [x, y] = Ocean.NODES[n][LEVELS.filter(q => q.area === n).indexOf(l)]; return [x / 100 * w, y - SIZE(l)[0]]; };
+const hop = (a, b, high = 24) => [...Array(7).keys()].map(i => { const t = i / 6; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 4 * high * t * (1 - t)]; });
+function stroll(d, pts, end, how) {   // d: Nook, as he stands at the end of it
+  let far = 0; const at = pts.map((p, i) => far += i ? Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), tr = d.parentNode; tr.classList.add('walks');
+  return d.animate(pts.map((p, i) => ({ transform: `translate(${(p[0] - end[0]).toFixed(1)}px,${(p[1] - end[1]).toFixed(1)}px)`, offset: at[i] / far })), { easing: 'ease-in-out', ...how }).finished.catch(() => {}).then(() => tr.classList.remove('walks'));
+}
 function walk(id) {
   if (opening) { const w = walkOn(id); if (w) return w; }
   const d = $('sub'), b = document.querySelector(`.lvl[data-id="${id}"]`); if (calm() || !d || !b || d.parentNode !== b.parentNode) return Promise.resolve();
-  const n = area(id), i = LEVELS.filter(l => l.area === n).findIndex(l => l.id === id), seg = Ocean.trail(n).slice(1).split('C'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  p.setAttribute('d', i ? `M${seg[i - 1].split(' ').slice(-2).join(' ')}C${seg[i]}` : fromAbove(n));   // to the first level of a place he comes down from above
-  const L = p.getTotalLength(), w = d.parentNode.clientWidth, end = p.getPointAtLength(L);
-  return d.animate([...Array(17).keys()].map(q => { const o = p.getPointAtLength(L * q / 16); return { transform: `translate(${(o.x - end.x) / 100 * w}px,${o.y - end.y}px)` }; }), { duration: 1000, easing: 'ease-in-out' }).finished.catch(() => {});
+  const l = byId(id), was = LEVELS.filter(q => q.area === l.area), i = was.indexOf(l), w = d.parentNode.clientWidth, end = top(l, w); let pts;
+  if (i) {
+    const from = was[i - 1], start = top(from, w), [sx, sy] = [start[0], start[1] + SIZE(from)[0]], ey = end[1] + SIZE(l)[0], way = wayPoints(l.area, w).slice((i - 1) * 90, i * 90 + 1);
+    const side = Math.sign(end[0] - sx) || 1, clear = SIZE(from)[0] + 36, ok = way.filter(([x, y]) => (Math.abs(x - sx) > clear || y - sy > SIZE(from)[1] + 84) && Math.hypot(x - end[0], y - ey) > SIZE(l)[0] + 14 && y > sy - 20);
+    const out = [Math.max(36, Math.min(w - 36, sx + side * clear)), sy + 16];
+    pts = ok.length > 8 ? [...hop(start, ok[0]), ...ok.filter((q, k) => k % 8 === 7), ...hop(ok.at(-1), end)] : [...hop(start, out, 16), ...hop(out, end, 30).slice(1)];
+  } else { const [x, y] = end; pts = [...Array(15).keys()].map(k => { const t = k / 14, m = 1 - t; return [m * m * m * w / 2 + 3 * m * m * t * w / 2 + 3 * m * t * t * x + t ** 3 * x, m * m * m * -22 + 3 * m * m * t * y * .4 + 3 * m * t * t * y * .3 + t ** 3 * y]; }); }   // to the first level of a place he comes down from above
+  return stroll(d, pts, end, { duration: 1150 });
 }
-// out of one place into the next: from the opponent just beaten through the opening, and on to the first level behind it
+// out of one place into the next: off the head of the guardian who sleeps there, round him and his stars, through the opening, and on to the first level behind it
 function walkOn(id) {
-  const d = $('sub'), n = area(id), was = document.querySelector(`.zone[data-z="${n - 1}"] .trail`); if (n - 1 !== opening.n || !was || !d || d.parentNode.closest('.zone').dataset.z !== String(n) || LEVELS.find(l => l.area === n).id !== id) return null;
-  const A = was.getBoundingClientRect(), B = d.parentNode.getBoundingClientRect(), end = [B.left + parseFloat(d.style.left) / 100 * B.width, B.top + parseFloat(d.style.top)], pts = [];
-  const along = (from, q, skip) => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', q); const L = p.getTotalLength(); for (let i = 0; i <= 14; i++) { const o = p.getPointAtLength(L * i / 14); if (o.y >= skip) pts.push([from.left + o.x / 100 * from.width - end[0], from.top + o.y - end[1]]); } };
-  along(A, `M${Ocean.NODES[n - 1].at(-1).join(' ')}L50 ${Ocean.tall(n - 1) + 80}`, 0); along(B, fromAbove(n), -99);
-  let far = 0; const at = pts.map((p, i) => far += i ? Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0);
+  const d = $('sub'), l = byId(id), n = l.area, was = document.querySelector(`.zone[data-z="${n - 1}"] .trail`); if (n - 1 !== opening.n || !was || !d || d.parentNode.closest('.zone').dataset.z !== String(n) || LEVELS.find(l => l.area === n).id !== id) return null;
+  const A = was.getBoundingClientRect(), B = d.parentNode.getBoundingClientRect(), end = top(l, B.width), boss = LEVELS.findLast(q => q.area === n - 1), up = A.top - B.top, mid = A.left - B.left + A.width / 2, [, y] = Ocean.NODES[n - 1].at(-1), side = Math.sign(end[0] - B.width / 2) || 1, low = up + Ocean.tall(n - 1);
+  const pts = [...hop([mid, up + y - SIZE(boss)[0]], [mid + side * 90, up + y + 6], 20), [mid + side * 94, up + y + 60], [mid + side * 84, up + y + 104], [mid + side * 40, low + 38], [mid + side * 6, low + 84]], [x0, y0] = pts.at(-1);
+  for (let k = 1; k < 13; k++) { const t = k / 12, m = 1 - t; pts.push([m ** 3 * x0 + 3 * m * m * t * (x0 - side * 4) + 3 * m * t * t * end[0] + t ** 3 * end[0], m ** 3 * y0 + 3 * m * m * t * (y0 + (end[1] - y0) * .4) + 3 * m * t * t * (end[1] - 50) + t ** 3 * end[1]]); }
   // on a low screen the level lies below: the map follows, unless the player has moved it meanwhile
-  const m = $('map'), y = m.scrollTop, mine = epoch, off = d.getBoundingClientRect().bottom + 40 - innerHeight; if (off > 0) setTimeout(() => { if (mine === epoch && Math.abs(m.scrollTop - y) < 2) m.scrollBy({ top: off + m.clientHeight * .3, behavior: 'smooth' }); }, 1000);
-  return d.animate(pts.map((p, i) => ({ transform: `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`, offset: at[i] / far })), { duration: 1300, delay: 900, easing: 'ease-in-out', fill: 'backwards' }).finished.catch(() => {});
+  const m = $('map'), y1 = m.scrollTop, mine = epoch, off = d.getBoundingClientRect().bottom + 40 - innerHeight; if (off > 0) setTimeout(() => { if (mine === epoch && Math.abs(m.scrollTop - y1) < 2) m.scrollBy({ top: off + m.clientHeight * .3, behavior: 'smooth' }); }, 1000);
+  return stroll(d, pts, end, { duration: 1500, delay: 900, fill: 'backwards' });
 }
 function goMap(at, came = false) {   // came: through the gate, so the map stands where that way ends and not where the player is up to
   at ||= worldOf(current()) && !S.through ? 104 : current();   // the first time to space goes through the gate
@@ -354,7 +379,7 @@ function goMap(at, came = false) {   // came: through the gate, so the map stand
   const n = won; won = -1; opening = null;
   if (n >= 0 && openAfter(n)) {
     const e = document.querySelector(`.zone[data-z="${n}"] .trail`);
-    if (e && !calm()) $('map').scrollTop += e.getBoundingClientRect().top + Ocean.NODES[n].at(-1)[1] - 52 - $('map').getBoundingClientRect().top - Math.min(150, $('map').clientHeight * .18);   // the opponent high up, so that the ground below it is seen, and on most screens the next level too
+    if (e && !calm()) $('map').scrollTop += e.getBoundingClientRect().top + Ocean.NODES[n].at(-1)[1] - 52 - $('map').getBoundingClientRect().top - Math.max(head + 54, Math.min(150, $('map').clientHeight * .18));   // the opponent high up, but with room for Nook on his head below the title, so that the ground below it is seen, and on most screens the next level too
     const run = breakOpen(n); if (run) { const now = opening = { n, run }; run.then(() => { if (opening === now) opening = null; }); }
   }
   tint(); save();
@@ -387,6 +412,7 @@ const short = {
   tug: g => `The chest was ${g.left <= g.n * .25 ? 'nearly there' : g.left <= g.n * .5 ? 'more than halfway to Nook' : 'still closer to the crab'}`,
   build: (g, lv) => { const l = g.parts.flatMap((n, i) => n ? [TOWER[lv.build.kinds[i]]] : []); return l.length > 1 ? `${['', '', 'Two', 'Three'][l.length]} towers were not finished` : `The ${l[0]} tower was not finished`; },
   side: (g, lv) => sayOf(lv).lost(g.left),
+  boss: (g, lv) => `${lv.name} had ${num(g.left)} of ${num(g.n)} left`,
 };
 const GOAL = {
   tug: (g, lv) => [aim(lv), 'Pull the chest to Nook'],
@@ -424,9 +450,9 @@ function snug() {
 const shut = fn => () => { const f = fn(); $('card').close(); f && f(); };
 $('cYes').onclick = shut(() => cardYes); $('cNo').onclick = shut(() => cardNo);
 $('card').addEventListener('cancel', e => { e.preventDefault(); shut(() => cardAway)(); });
-const goalLines = (lv, list = E.goals(lv)) => list.map(g => { const [src, t] = GOAL[g.t](g, lv); return `<div class="gline${beside(lv) ? ' wide' : ''}"><img src="${src}" alt=""><span>${t}</span></div>`; }).join('');
+const goalLines = (lv, list = E.goals(lv)) => list.map(g => { const [src, t] = GOAL[g.t](g, lv); return `<div class="gline${beside(lv) ? ' wide' : ''}"><img src="${src}" alt="" decoding="sync"><span>${t}</span></div>`; }).join('');
 // Before the level: what to do, and what works against it
-const line = (src, t, wide = ' wide') => `<div class="gline${wide}"><img src="${src}" alt=""><span>${t}</span></div>`;
+const line = (src, t, wide = ' wide') => `<div class="gline${wide}"><img src="${src}" alt="" decoding="sync"><span>${t}</span></div>`;
 const plan = lv => goalLines(lv) + (lv.tug ? line(Beside.crab('smug'), 'The crab pulls back') : lv.build ? line(Beside.wave(), 'A wave washes sand away') : sayOf(lv)?.foe ? line(Scenes.icon(lv.side.scene, 'foe'), sayOf(lv).foe) : '');
 // a guardian that is beaten sleeps on the map, and so it does on its card
 const portrait = lv => lv.boss ? `<div${S.best[lv.id] ? ' data-mood="sleep"' : ''} style="display:contents">${Ocean.boss(lv.area)}</div>` : beside(lv) ? `<img class="preview" src="${stake(lv)}" alt="">` : Ocean.preview(lv);
@@ -464,10 +490,10 @@ function enter() {
 // One stage for all that is played against someone: the same places for the picture, the two signs and the bar, whoever is on it
 function setStage(lv) {
   const own = lv.boss ? ['Weak spot', 'Strikes in'] : lv.tug ? ['Pulls most', 'Pulls in'] : lv.build ? ['', 'Wave in'] : lv.side ? sayOf(lv).signs || ['', ''] : null, b = $('boss'), pic = $('bossPic');
-  side = null; b.classList.remove('won'); $('app').style.setProperty('--rh', S.game.H / S.game.W); b.hidden = !own; $('app').classList.toggle('staged', !!own); b.dataset.on = lv.boss ? 'boss' : lv.tug ? 'tug' : 'paint'; delete pic.dataset.mood; if (!own) return;
+  side = null; b.classList.remove('won'); $('app').style.setProperty('--rh', S.game.H / S.game.W); $('app').style.setProperty('--wide', S.game.W); b.hidden = !own; $('app').classList.toggle('staged', !!own); b.dataset.on = lv.boss ? 'boss' : lv.tug ? 'tug' : 'paint'; delete pic.dataset.mood; if (!own) return;
   [$('weakLbl').textContent, $('soonLbl').textContent] = own; $('soon').textContent = ''; $('weak').dataset.k = ''; $('weak').innerHTML = lv.tug ? `<img class="dots" src="${Beside.dots()}" alt="five or more in a row">` : lv.side && sayOf(lv).mark ? (k => `<img src="${Art.piece({ k, s: 0 })}" alt="${K[k].many}">`)(sayOf(lv).mark(lv.side)) : '';
   $('hp').innerHTML = '<i></i>';
-  const live = { calm, held: () => $('play').classList.contains('moving') || $('menu').open, seen: () => screen === 'play' && !!S.game };
+  const live = { calm, held: () => $('play').classList.contains('moving') && !$('boss').classList.contains('won') || $('menu').open, seen: () => screen === 'play' && !!S.game };
   if (lv.boss) pic.innerHTML = Ocean.boss(lv.area); else if (lv.tug) side = Beside.open(pic, lv, { nook: Art.nook(), ground: bed => Scenes.open(bed, 'tug', live).set({}) });
   else side = Scenes.open(pic, lv.side ? lv.side.scene : 'castle', { ...sayOf(lv)?.open?.(lv.side), ...live, pics: (lv.build?.kinds || [0, 1, 2, 3, 4, 5]).map(k => Art.piece({ k, s: 0 })) });
 }
@@ -597,7 +623,7 @@ function hud(first) {
     $('goalLbl').textContent = list.length > 1 ? 'Goals' : 'Goal'; $('goals').classList.toggle('many', list.length > 2); $('goals').classList.toggle('alone', beside(lv));
     $('goals').innerHTML = list.map(g => `<div class="goal"><img src="${GOAL[g.t](g, lv)[0]}" alt=""><span></span></div>`).join('');
   }
-  [...$('goals').children].forEach((d, i) => { const g = list[i]; const plain = !!short[g.t];   // the stage shows how far these are, a number would only ask what it counts
+  [...$('goals').children].forEach((d, i) => { const g = list[i]; const plain = beside(lv);   // the stage shows how far these are, a number would only ask what it counts
     d.setAttribute('aria-label', `${GOAL[g.t](g, lv)[1]}: ${g.left ? plain ? 'under way' : num(g.left) + ' to go' : 'done'}`); d.classList.toggle('ok', !g.left); set(d.lastChild, g.left ? plain ? '' : num(g.left) : '\u2713'); });
   if (first) fitGoals();
   if (shown.boss) {
@@ -611,7 +637,7 @@ function hud(first) {
     const [g] = list; $('hp').firstChild.style.setProperty('--full', 1 - g.left / g.n);
     if (halves()) $('board').dataset.low = g.left ? E.Side.raft.low(shown.side) : '';
     $('hp').setAttribute('aria-label', shown.tug ? `The chest: ${Math.round((1 - g.left / g.n) * 100)}% of the way to Nook` : lv.side ? sayOf(lv).told(shown.side, lv.side) : shown.build.up.map((n, i) => `${TOWER[lv.build.kinds[i]]} tower: ${n} of ${lv.build.storeys} floors`).join(', '));
-    const q = shown.tug || shown.build || { wait: sayOf(lv).soon?.(shown.side, lv.side) ?? '' }; set($('soon'), g.left ? String(q.wait) : lv.side ? '' : '\u2713'); $('soon').parentNode.classList.toggle('soon', g.left > 0 && q.wait === 1); if (lv.side) { $('soonLbl').textContent = g.left && (waving && sayOf(lv).now || sayOf(lv).signs?.[1]) || ''; if (waving && g.left) { $('soon').textContent = ''; $('soon').parentNode.classList.add('soon'); } } if (lv.build && g.left) { $('soonLbl').textContent = waving ? 'Wave!' : 'Wave in'; $('soon').textContent = waving ? '' : String(Math.max(1, q.wait)); $('soon').parentNode.classList.toggle('soon', waving || q.wait <= 1); } else if (lv.build) $('soonLbl').textContent = '';
+    const q = shown.tug || shown.build || { wait: sayOf(lv).soon?.(shown.side, lv.side) ?? '' }; set($('soon'), g.left ? String(q.wait) : lv.side ? '' : '\u2713'); $('soon').parentNode.classList.toggle('soon', g.left > 0 && q.wait === 1); if (lv.tug) { $('soonLbl').textContent = g.left ? 'Pulls in' : ''; if (!g.left) $('soon').textContent = ''; } if (lv.side) { $('soonLbl').textContent = g.left && (waving && sayOf(lv).now || sayOf(lv).signs?.[1]) || ''; if (waving && g.left) { $('soon').textContent = ''; $('soon').parentNode.classList.add('soon'); } } if (lv.build && g.left) { $('soonLbl').textContent = waving ? 'Wave!' : 'Wave in'; $('soon').textContent = waving ? '' : String(Math.max(1, q.wait)); $('soon').parentNode.classList.toggle('soon', waving || q.wait <= 1); } else if (lv.build) $('soonLbl').textContent = '';
   }
   drawPowers(); if ($('menu').open) drawNow();
   runLine(list, first);
@@ -649,7 +675,11 @@ function tip() {
 let words = 0, past = 0, holds = null;   // a number for each thing said, and that of what was said before this move
 function say(t, stay, still = null) { clearTimeout(talkT); words++; holds = still; $('say').textContent = t; if (!stay && S.game) talkT = setTimeout(hush, 4200); }
 function hush() { if (screen !== 'play' || !S.game) return; if (busy) talkT = setTimeout(hush, 200); else { talkT = 0; rethink(); } }
-function rethink() { const t = S.game.over ? LV().tip : tip(); if (!S.game.over && t === LV().tip && holds?.() || t === $('say').textContent) return; say(t, true); }
+const cheer = lv => lv.tug ? 'The chest is yours!' : lv.build ? 'The castle stands!' : lv.side ? sayOf(lv).won : 'Every goal reached!';
+function rethink() {
+  if (S.game.over === 'won') { if (!side && E.left(shown, LV()).every(g => !g.left) && $('say').textContent !== cheer(LV())) say(cheer(LV()), true); return; }   // won: from here on nobody needs to be told how it is played
+  const t = S.game.over ? LV().tip : tip(); if (!S.game.over && t === LV().tip && holds?.() || t === $('say').textContent) return; say(t, true);
+}
 function turnPage() { if (past && past === words) { if (S.game.over || !talkT || !holds?.()) rethink(); } past = 0; }
 const lies = s => () => S.game.c.some(c => c.p?.s === s);   // as long as such a piece is on the board
 // what was said about the level's own thing is still true if it would be said again with nothing new done
@@ -709,8 +739,8 @@ function paint(cx, b, dt) {
       for (const [s, len] of [[-1, b.lo], [1, b.hi]]) {
         const L = len * e; if (L < 2) continue;
         const g = cx.createLinearGradient(0, 0, s * L, 0); [0, .6, 1].forEach((p, i) => g.addColorStop(p, T.fx.front[i]));
-        if (b.beam) {   // in space: a straight beam with a pointed head
-          for (const [w, o] of [[.62, .45], [.26, 1]]) { cx.globalAlpha *= o; cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, -h * w); cx.lineTo(s * Math.max(0, L - h), -h * w); cx.lineTo(s * L, 0); cx.lineTo(s * Math.max(0, L - h), h * w); cx.lineTo(0, h * w); cx.closePath(); cx.fill(); cx.globalAlpha /= o; }
+        if (b.beam) {   // in space: a straight beam with a round, bright head
+          for (const [w, o] of [[.62, .45], [.26, 1]]) { cx.globalAlpha *= o; cx.fillStyle = g; const r = Math.min(h * w, L / 2); cx.beginPath(); cx.moveTo(0, -r); cx.lineTo(s * (L - r), -r); cx.arc(s * (L - r), 0, r, -Math.PI / 2, Math.PI / 2, s < 0); cx.lineTo(0, r); cx.closePath(); cx.fill(); cx.globalAlpha /= o; }
           continue;
         }
         cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, -h * .5);
@@ -739,10 +769,13 @@ function warm() {
 // Every movement of a move being played back starts here, so that it can be found again to make it faster
 let moving = [];
 function move(e, frames, how) { const a = e.animate(frames, how); moving.push(a); return a; }
+// A piece grows on its own square: the picture in it does. A scale on the piece itself would take hold of its place on the board too, and carry it off towards the corner
+const grow = (e, from, most, how) => move(e.firstChild, [{ scale: from }, { scale: most }, { scale: 1 }], { easing: 'ease-out', fill: 'backwards', ...how });
 function shout(t) { if (calm()) return; $('shout').textContent = t; move($('shout'), [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.1)', offset: .25 }, { opacity: 1, transform: 'scale(1)', offset: .7 }, { opacity: 0, transform: 'translateY(-30px)' }], { duration: 1000, easing: 'ease-out' }); }
 function plus(i, n) {
   if (calm() || !n) return;
-  const e = el('plus', '+' + num(n)), [x, y] = E.xy(S.game, i); $('board').append(e);
+  const e = el('plus', `<b>+${num(n)}</b>`), [x, y] = E.xy(S.game, i); $('board').append(e);
+  const [X, , c] = centre(i), wide = $('fx').width / Math.min(2, devicePixelRatio || 1), half = (num(n).length + 1) * c * .17 + 6, off = Math.max(half, Math.min(wide - half, X)) - X; if (off) e.firstChild.style.translate = off.toFixed(1) + 'px 0';   // a long number near the edge moves in, so that all of it can be read. Its width is worked out: measuring it would lay the page out in the middle of a move
   move(e, [{ transform: `translate(${x * 100}%,${y * 100}%) scale(.5)`, opacity: 0 }, { transform: `translate(${x * 100}%,${y * 100 - 20}%) scale(1.1)`, opacity: 1, offset: .3 }, { transform: `translate(${x * 100}%,${y * 100 - 75}%)`, opacity: 0 }], { duration: 850, easing: 'ease-out' }).onfinish = () => e.remove();
 }
 function flyToGoal(e, i, type, k, seen = {}) {   // what a goal asks for flies up to it. seen: where the goals are, measured once for all that fly together
@@ -792,12 +825,13 @@ function onward(quick) {
     const more = run.lit2 > run.lit || S.game.over === 'won'; run.t = setTimeout(onward, more ? 220 : 550, more); }, ms + 10);
 }
 const holder = (n, on) => { const e = $('bs' + n); e.getAnimations({ subtree: true }).forEach(a => a.cancel()); e.style.left = LINE[n] + '%'; e.dataset.on = on; [false, true].forEach((v, i) => { const src = Art.holder(v), im = e.children[i]; if (im.getAttribute('src') !== src) im.src = src; }); };
+// At its largest it is as big as the room between the numbers and the edge of the panel allows.
 // A star is reached: still dark it grows, at its largest it fills, and it goes back to its size while a ring of light leaves it. All of it lies on the finished star, so nothing is left if it is cut short
 function shine(e) {
   const [, on, ring] = e.children, all = 650, at = l => l.map(([ms, k]) => ({ ...k, offset: ms / all })), to = (v, easing = 'ease-out') => ({ transform: `scale(${v})`, easing });
-  e.animate(at([[0, to(1)], [190, to(1.6, 'linear')], [260, to(1.6, 'ease-in-out')], [470, to(.93)], [580, to(1)], [all, to(1)]]), all);
+  e.animate(at([[0, to(1)], [190, to(1.4, 'linear')], [260, to(1.4, 'ease-in-out')], [470, to(.93)], [580, to(1)], [all, to(1)]]), all);
   on.animate(at([[0, { opacity: 0 }], [150, { opacity: 0 }], [215, { opacity: 1 }], [all, { opacity: 1 }]]), all);
-  ring.animate(at([[0, { opacity: 0, ...to(.8) }], [189, { opacity: 0, ...to(.8) }], [190, { opacity: .95, ...to(.8) }], [all, { opacity: 0, ...to(1.7) }]]), all);
+  ring.animate(at([[0, { opacity: 0, ...to(.8) }], [189, { opacity: 0, ...to(.8) }], [190, { opacity: .95, ...to(.8) }], [all, { opacity: 0, ...to(1.48) }]]), all);
 }
 function slide(to, ms = 400, how = 'ease-out') {   // slid, not made wider: a new width at every frame is a layout and a new picture of the page at every frame
   const clip = $('barFill').firstChild, b = $('bar').style; b.setProperty('--run', ms + 'ms'); b.setProperty('--how', how); clip.style.transform = `translateX(calc(${to} - 100%))`; clip.firstChild.style.transform = `translateX(calc(100% - (${to})))`;
@@ -834,14 +868,14 @@ async function play(steps, mine, pace = 1) {
         setTimeout(() => {
           if (mine !== epoch || !S.game) return;
           const e = pc(q, q.i); if (calm()) return;
-          move(e, [{ scale: .5 }, { scale: 1.3 }, { scale: 1 }], { duration: 340, easing: 'ease-out' });
+          grow(e, .5, 1.3, { duration: 340 });
           add({ t: 'ring', x: X, y: Y, R: c * .9, w: c * .2, col: T.fx.ring, life: .45 }); splash(q.i, T.fx.drop, 6); SND.made();
         }, land * pace);
       });
       await rest(last + 380);
     }
     if (s.t === 'turn') {
-      s.at.forEach((q, n) => { const e = pc(q, q.i); if (!calm()) { move(e, [{ scale: .6 }, { scale: 1.25 }, { scale: 1 }], { duration: 320, delay: n * (s.bonus ? 55 : 18), fill: 'backwards' }); } });
+      s.at.forEach((q, n) => { const e = pc(q, q.i); if (!calm()) grow(e, .6, 1.25, { duration: 320, delay: n * (s.bonus ? 55 : 18), easing: 'linear' }); });
       if (s.bonus) { shown.moves = 0; shown.score += s.pts; hud(); }
       SND.pearl(); await rest(s.bonus ? 700 + s.at.length * 55 : 420);
     }
@@ -899,12 +933,16 @@ async function play(steps, mine, pace = 1) {
       s.sand.forEach(q => { ground(q.i, q.n, 0, 0); splash(q.i, T.col.sand, 5); });
       s.rocks.forEach(q => { ground(q.i, cells[q.i].sn, q.n, 0); splash(q.i, T.col.rock, 9); }); if (s.rocks.length) SND.rock();
       s.nets.forEach(i => { ground(i, cells[i].sn, 0, 0); splash(i, T.col.net, 8); }); if (s.nets.length) SND.kelp();
-      s.made.forEach(m => { const e = pc(m, m.i); if (!calm()) move(e, [{ scale: .2 }, { scale: 1.35 }, { scale: 1 }], { duration: 360, easing: 'ease-out' }); });
+      s.made.forEach(m => { const e = pc(m, m.i); if (!calm()) grow(e, .2, 1.35, { duration: 360 }); });
       if (s.made.some(m => m.from)) SND.made();
       if (!S.game.over && !s.lay && !toldStone[world] && s.made.some(m => m.s === 'k')) { toldStone[world] = true; say(T.hop, false, lies('k')); }
       shown.score += s.pts; s.gone.forEach(g => { if (g.k >= 0) shown.got.k[g.k]++; }); shown.got.sand += s.sand.length; shown.got.rock += s.rocks.filter(q => !q.n).length; shown.got.lift += s.lift || 0; shown.got.nova += s.nova || 0; if (s.fuel) fuel(s.fuel);
+      const slept = shown.boss && shown.got.boss >= LV().goal.boss;   // beaten before this: it sleeps on, whatever still falls into line
       if (shown.boss && s.hit) blow(Math.min(s.dmg, LV().goal.boss - shown.got.boss), s.hit);
-      if (shown.boss && s.dmg) { shown.got.boss += s.dmg; if (!s.hit) SND.hurt(); setMood(shown.got.boss >= LV().goal.boss ? 'sleep' : 'hurt', s.hit ? 1000 : 650); if (!calm() && !s.hit) move($('bossPic'), [{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-5deg)', filter: 'brightness(1.9)' }, { transform: 'translateX(6px) rotate(4deg)' }, { transform: 'none' }], { duration: 260 }); }
+      if (slept) shown.got.boss += s.dmg || 0;
+      else if (shown.boss && s.dmg) {
+        shown.got.boss += s.dmg; if (!s.hit) SND.hurt(); setMood(shown.got.boss >= LV().goal.boss ? 'sleep' : 'hurt', s.hit ? 1000 : 650); if (!calm() && !s.hit) move($('bossPic'), [{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-5deg)', filter: 'brightness(1.9)' }, { transform: 'translateX(6px) rotate(4deg)' }, { transform: 'none' }], { duration: 260 });
+      }
       if (s.pull) shown.tug.at += s.pull; s.lay?.forEach(i => { shown.build.up[i]++; }); if (s.stands) shown.side = s.stands;
       hud(); turnPage();
       const m = s.gone[Math.floor(s.gone.length / 2)]; if (m) plus(m.i, s.pts);
@@ -939,7 +977,7 @@ async function play(steps, mine, pace = 1) {
       if (land) { const f = el('falling', `<img src="${Art.falling()}" alt="">`); f.style.cssText = `width:${w}px;height:${w}px`; $('app').append(f); const to = (d, o) => `translate(${X - w * .31 + d * c}px,${Y - w * .66 - d * c * 1.38}px) scale(${o})`; move(f, [{ transform: to(6, .7), opacity: 0 }, { opacity: 1, offset: .25 }, { transform: to(0, 1), opacity: 1 }], { duration: land, easing: 'cubic-bezier(.4,0,.9,.7)', fill: 'backwards' }).onfinish = () => f.remove(); }
       await rest(land); if (mine !== epoch) return false;
       add({ t: 'ring', x: X, y: Y, R: c * 1.3, w: c * .26, col: '#ffe08a', life: .5 }); splash(s.i, '#ffe9b8', 12);
-      s.made.forEach(m => { const e = pc(m, m.i); if (!calm()) move(e, [{ scale: .5 }, { scale: 1.35 }, { scale: 1 }], { duration: 340, easing: 'ease-out' }); });
+      s.made.forEach(m => { const e = pc(m, m.i); if (!calm()) grow(e, .5, 1.35, { duration: 340 }); });
       s.rocks.forEach(q => { ground(q.i, cells[q.i].sn, q.n, 0); splash(q.i, T.col.rock, 9); SND.rock(); }); s.nets.forEach(i => { ground(i, cells[i].sn, 0, 0); splash(i, T.col.net, 8); });
       if (s.made.length) { SND.made(); if (!toldStar && !S.game.over) { toldStar = true; say('A nova! Use it in a line to set it off.', false, lies('o')); } }
       shown.score += s.pts; shown.got.rock += s.rocks.filter(q => !q.n).length; hud(); await rest(280); if (mine !== epoch) return false; ring(s.star); await rest(200);
@@ -1069,7 +1107,7 @@ async function playOut(st, lv, r, mine, first) {
   if (first) await first();
   if (mine !== epoch || !await play(r.steps, mine)) return;
   if (hp >= 0) { if (st.over === 'won') setMood('sleep'); else if (shown.got.boss === hp && !moodT) setMood('smug', 1100); }
-  if (end) { if (side) { await allLanded(); if (mine !== epoch) return; side.won(); $('boss').classList.add('won'); SND.bottle(); } say(lv.tug ? 'The chest is yours!' : lv.build ? 'The castle stands!' : lv.side ? sayOf(lv).won : 'Every goal reached!'); nook('hop'); await sleep(side || end.fin.some(s => s.t === 'power') ? 1400 : 350); if (mine !== epoch || !await play(end.fin, mine, end.fin.some(s => s.t === 'power') ? .55 : 1)) return; }   // more to see, so it goes by faster
+  if (end) { if (side) { await allLanded(); if (mine !== epoch) return; side.won(); $('boss').classList.add('won'); SND.bottle(); } say(cheer(lv)); nook('hop'); await sleep(side || end.fin.some(s => s.t === 'power') ? 1400 : 350); if (mine !== epoch || !await play(end.fin, mine, end.fin.some(s => s.t === 'power') ? .55 : 1)) return; }   // more to see, so it goes by faster
   due = {}; sync(); hud(); drawPowers(); turnPage();
   // the card waits until everything beside the board has come to its end: what leaves has left, the last part lies where it belongs
   if (st.over && side) { await allLanded(); for (const t = performance.now(); !fast && side?.busy && performance.now() - t < 6000;) { if (mine !== epoch) return; await sleep(40); } if (mine !== epoch) return; }
@@ -1083,8 +1121,8 @@ async function playOut(st, lv, r, mine, first) {
 }
 function lost(lv, list) {
   nook('sad'); SND.lose();
-  card({ kick: full(lv), head: 'Out of moves', scene: lv.boss ? `<div data-mood="smug" style="display:contents">${Ocean.boss(lv.area)}</div>` : `<div class="who sad">${Ocean.own(Art.nook())}</div>`, at: lv.area, goals: list.filter(g => g.left).map(g => short[g.t] ? line(mark1(lv, false), short[g.t](g, lv), '') : goalLines(lv, [{ ...g, n: g.left }])).join(''),
-    note: `${beside(lv) ? '' : 'That is what was still to do. '}Try as often as you like.`, yes: 'Try again', no: 'Map', onYes: () => begin(lv.id), onNo: () => goMap(lv.id) });
+  card({ kick: full(lv), head: 'Out of moves', scene: lv.boss ? `<div data-mood="smug" style="display:contents">${Ocean.boss(lv.area)}</div>` : `<div class="who sad">${Ocean.own(Art.nook())}</div>`, at: lv.area, goals: list.filter(g => g.left).map(g => short[g.t] ? line(g.t === 'boss' ? HEART : mark1(lv, false), short[g.t](g, lv), '') : goalLines(lv, [{ ...g, n: g.left }])).join(''),
+    note: `${beside(lv) || lv.boss ? '' : 'That is what was still to do. '}Try as often as you like.`, yes: 'Try again', no: 'Map', onYes: () => begin(lv.id), onNo: () => goMap(lv.id) });
 }
 
 // ---------- level done ----------
