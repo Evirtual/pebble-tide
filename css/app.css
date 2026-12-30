@@ -71,11 +71,14 @@ button:focus-visible,#board:focus-visible{outline:3px solid var(--gold);outline-
 .goal{min-height:32px;display:flex;align-items:center;gap:calc(7px*var(--g,1));font:400 clamp(14px,4.3vw,19px)/1 Bungee,sans-serif;white-space:nowrap}
 #goals.many .goal{min-height:0;flex-direction:column;gap:3px;font-size:14px}#goals.many .goal img{width:calc(27px*var(--g,1));height:calc(27px*var(--g,1))}
 .goal img{flex:none;width:calc(32px*var(--g,1));height:calc(32px*var(--g,1))}.goal.ok{color:#8ff0b8}
-#bar{--star:26px;grid-column:1/-1;position:relative;height:10px;margin:14px 20px 4px;border-radius:5px;background:#0005;box-shadow:inset 0 0 0 1px #ffffff26}
+/* the room above and below the line is what a star needs that is reached: it grows to 1.6, its ring of light to 1.76. Where the screen has more height it gets more, so that the board stays as large as it can */
+#bar{--star:26px;grid-column:1/-1;position:relative;z-index:5;height:7px;margin:clamp(20.5px,20.5px + (100*var(--h) - 740px)/20,25.5px) 20px clamp(5.5px,5.5px + (100*var(--h) - 740px)/33,8.5px);border-radius:4px;background:#0005;box-shadow:inset 0 0 0 1px #ffffff26}
 /* the bar keeps its own layer: being drawn back into the page after every slide was the longest hitch of a first explosion */
-#barFill,#barFill i{position:absolute;inset:0;border-radius:5px;overflow:hidden}#barFill i{will-change:transform;transform:translateX(-100%);transition:transform var(--run,.4s) var(--how,ease-out)}#bar.set #barFill i{transition:none}#barFill i i{border-radius:0;background:linear-gradient(90deg,#7fe3ff,#ffd257)}
+#barFill,#barFill i{position:absolute;inset:0;border-radius:4px;overflow:hidden}#barFill i{will-change:transform;transform:translateX(-100%);transition:transform var(--run,.4s) var(--how,ease-out)}#bar.set #barFill i{transition:none}#barFill i i{border-radius:0;background:linear-gradient(90deg,#7fe3ff,#ffd257)}
 /* a circle and three stars on the line, at the same places in every level (LINE in app.js) */
-#bar img{position:absolute;left:0;top:50%;width:var(--star);height:var(--star);margin:calc(var(--star)/-2) 0 0 calc(var(--star)/-2)}
+#bar>img,#bar>span{position:absolute;left:0;top:50%;width:var(--star);height:var(--star);margin:calc(var(--star)/-2) 0 0 calc(var(--star)/-2)}#bar>span>*{position:absolute;inset:0;width:100%;height:100%}
+/* the golden star lies on the dark one. The ring of light is seen only while a star is reached (shine in app.js) */
+#bar .on,#bar span i{opacity:0}#bar [data-on="true"] .on{opacity:1}#bar span i{border-radius:50%;border:3px solid #ffe79a}
 #stage{flex:1;min-height:0;display:grid;place-items:center;padding:14px 0 10px}
 #board{position:relative;touch-action:none;outline-offset:6px;--c:44px}
 #board>*{position:absolute;width:var(--c);height:var(--c);left:0;top:0}
@@ -194,7 +197,7 @@ body.done #app,body.done #sky{display:none}   /* nothing of the level goes on, o
 #cel.in #celBtns{animation:up .4s 1.5s both}@keyframes up{from{transform:translateY(24px);opacity:0}}
 .lvl.now .stone{animation:bob 1.5s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-5px)}}
 
-@media (max-height:700px){#hud{padding:9px 8px 10px}#bar{margin-top:10px}#stage{padding:10px 0 8px}#talk{gap:2px}#nook{width:68px}#say{min-height:42px;font-size:14px}}
+@media (max-height:700px){#hud{padding:7px 8px 10px}#hud .col>b,#goals{margin-top:4px}#bar{margin:20.5px 20px 9px}#stage{padding:8.5px 0 8px}#talk{gap:2px}#nook{width:68px}#say{min-height:42px;font-size:14px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .fast *,.fast *::before,.fast *::after{animation:none!important;transition:none!important}
 

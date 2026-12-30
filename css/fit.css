@@ -18,8 +18,8 @@
 /* a level with little height left goes by its own height, not the window's: a phone's bars take their share first */
 #play{container:play/size}
 @container play ((max-height:540px) or ((orientation:landscape) and (max-height:610px))){
-#hud{padding:7px 8px 8px}#hud .col>b{margin-top:4px;height:27px}#goals{margin-top:4px}.goal{min-height:27px}.goal img{width:calc(27px*var(--g,1));height:calc(27px*var(--g,1))}#bar{--star:22px;height:8px;margin:9px 20px 3px}
-#stage{padding:6px 0 4px}#talk{gap:0;padding-bottom:0}#say{min-height:38px;font-size:13.5px;line-height:1.3}#nook{width:58px}.pow i{width:38px;height:38px}.pow svg{width:23px;height:23px}.pow b{height:38px;font-size:16px}.pow{gap:2px;font-size:12px}
+#hud{padding:6px 8px 8px}#hud .col>b{margin-top:3px;height:27px}#goals{margin-top:3px}.goal{min-height:27px}.goal img{width:calc(27px*var(--g,1));height:calc(27px*var(--g,1))}#bar{--star:22px;height:5.5px;margin:17.25px 20px 7.75px}
+#stage{padding:2px 0 3px}#talk{gap:0;padding-bottom:0}#say{min-height:38px;font-size:13.5px;line-height:1.3}#nook{width:58px}.pow i{width:38px;height:38px}.pow svg{width:23px;height:23px}.pow b{height:38px;font-size:16px}.pow{gap:2px;font-size:12px}
 #boss{--sh:74px;margin-top:4px}.bchip{gap:4px}.bchip img.dots{width:42px;height:11px}.bchip small{font-size:12px}.bchip b{font-size:19px}#hp{height:8px;margin-top:3px}}
 @media (max-width:330px){#boss{padding:0}.bchip{gap:3px}.bchip small{font-size:12px}.bchip b{font-size:18px;min-width:14px}.bchip img{height:21px}.bchip img.dots{width:46px;height:12px}}
 @container play (max-height:500px){#stage{padding:3px 0 1px}}
@@ -37,6 +37,9 @@
 @media (orientation:landscape) and (max-height:620px) and (max-width:760px){#app#app.inlevel .top{grid-template-columns:78px minmax(0,1fr) 37px;gap:6px}#app#app.inlevel .icon{width:37px}#app#app.inlevel .side{gap:4px}#rulesBtn{display:none}#hud{grid-template-columns:1fr 1.5fr 1.15fr}}   /* the rules are in the menu too */
 @media (orientation:landscape) and (max-height:400px){#card .stars{margin-top:6px}#card .stars img{width:29px;height:29px}#cGoals{gap:4px;margin-top:8px}.gline{font-size:15px}.gline img{width:27px;height:27px}#cNote{margin-top:7px}#card .row2{margin-top:9px}#card .row2 button{min-height:44px}
 #say{min-height:34px;font-size:13px}}
+
+/* on its side with very little height the panel gives back above the numbers what the stars of its line need below them */
+@media (orientation:landscape) and (max-height:380px){#play #hud{padding-top:2px}#play #hud .col>b,#play #goals{margin-top:1px}#play #hud .col>b{height:25px}#play .goal{min-height:25px}#play .goal img{width:calc(24px*var(--g,1));height:calc(24px*var(--g,1))}#play #goals.alone .goal img{width:auto}}
 
 /* big monitors: the same screen, larger */
 @media (min-width:900px) and (min-height:1150px){:root{--appw:720px}}

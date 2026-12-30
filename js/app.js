@@ -772,23 +772,33 @@ function flyOver(list, r) {   // r: where to on the page
 // first star. It never touches a star that is not earned: before one it stops short, and when the star is earned it runs there and lights it, one star after the other
 const LINE = [0, 100 / 3, 200 / 3, 100], SHORT = '(var(--star)/2 + 2px)';   // where the circle and the stars stand, in % of the line; how far before a star it stops
 const onScale = n => { const [two, three] = LV().stars, base = 2 * two - three; return LINE[1] + (100 - LINE[1]) * Math.max(0, Math.min(1, (n - base) / (three - base))); };
-let run = { lit: 0, t: 0 };
+let run = { lit: 0, t: 0, hit: 0 };   // hit: when the line reached the last star
 function runLine(list, first) {
   const lv = LV(), [two, three] = lv.stars, share = list.reduce((a, g) => a + 1 - g.left / g.n, 0) / list.length, met = list.every(g => !g.left), lit = met ? E.stars(lv, shown.score) : 0;
   run.lit2 = lit; run.end = lit > 2 ? '100%' : lit ? `min(${onScale(shown.score).toFixed(3)}%, ${LINE[lit + 1]}% - ${SHORT})` : `var(--star)*.42 + ${share.toFixed(4)} * (${LINE[1]}% - var(--star)*.42 - ${SHORT})`;   // the goals begin at the edge of the circle
   $('bar').setAttribute('aria-label', `${lit} of 3 stars. ${met ? 'The goals are reached' : `${Math.floor(share * 100)}% of the way to the first star, for the goals`}. The second is at ${num(two)} points, the third at ${num(three)}`);
   if (first) $('bs0').src = Art.outset();
-  if (first || fast) {
-    clearTimeout(run.t); run.t = 0; run.lit = lit; [1, 2, 3].forEach(n => holder(n, n <= lit)); const b = $('bar'); b.classList.toggle('set', !!first); slide(run.end); if (first) { void b.offsetWidth; b.classList.remove('set'); }
+  if (first || fast || calm()) {
+    clearTimeout(run.t); run.t = run.hit = 0; run.lit = lit; [1, 2, 3].forEach(n => holder(n, n <= lit)); const b = $('bar'); b.classList.toggle('set', !!first); slide(run.end); if (first) { void b.offsetWidth; b.classList.remove('set'); }
   } else if (!run.t) onward();
 }
-function onward() {
+function onward(quick) {
   run.t = 0; if (screen !== 'play' || !S.game) return;
   if (run.lit2 <= run.lit) { while (run.lit > run.lit2) holder(run.lit--, false); slide(run.end); return; }
-  slide(LINE[run.lit + 1] + '%', 280, 'linear'); let late = 0;   // a phone that draws late begins the slide late: the star waits for the line, though not for ever
-  run.t = setTimeout(function there() { const slides = $('barFill').firstChild.getAnimations({ subtree: true }); if (slides.length && late++ < 20) { run.t = setTimeout(there, 30); return; } slides.forEach(a => a.finish()); holder(++run.lit, true); pop($('bs' + run.lit)); onward(); }, 290);
+  const ms = quick ? 200 : 280; slide(LINE[run.lit + 1] + '%', ms, 'linear'); let late = 0;   // a phone that draws late begins the slide late: the star waits for the line, though not for ever
+  run.t = setTimeout(function there() { const slides = $('barFill').firstChild.getAnimations({ subtree: true }); if (slides.length && late++ < 20) { run.t = setTimeout(there, 30); return; } if (run.lit2 <= run.lit) return onward();   // lost again on the way
+    slides.forEach(a => a.finish()); holder(++run.lit, true); shine($('bs' + run.lit)); run.hit = performance.now();
+    // the line goes on when the star is back. Where more is waiting, the next star or the end of the level, it goes on as soon as the star is filled
+    const more = run.lit2 > run.lit || S.game.over === 'won'; run.t = setTimeout(onward, more ? 220 : 550, more); }, ms + 10);
 }
-const holder = (n, on) => { const e = $('bs' + n); e.style.left = LINE[n] + '%'; const src = Art.holder(on); e.dataset.on = on; if (e.getAttribute('src') !== src) e.src = src; };
+const holder = (n, on) => { const e = $('bs' + n); e.getAnimations({ subtree: true }).forEach(a => a.cancel()); e.style.left = LINE[n] + '%'; e.dataset.on = on; [false, true].forEach((v, i) => { const src = Art.holder(v), im = e.children[i]; if (im.getAttribute('src') !== src) im.src = src; }); };
+// A star is reached: still dark it grows, at its largest it fills, and it goes back to its size while a ring of light leaves it. All of it lies on the finished star, so nothing is left if it is cut short
+function shine(e) {
+  const [, on, ring] = e.children, all = 650, at = l => l.map(([ms, k]) => ({ ...k, offset: ms / all })), to = (v, easing = 'ease-out') => ({ transform: `scale(${v})`, easing });
+  e.animate(at([[0, to(1)], [190, to(1.6, 'linear')], [260, to(1.6, 'ease-in-out')], [470, to(.93)], [580, to(1)], [all, to(1)]]), all);
+  on.animate(at([[0, { opacity: 0 }], [150, { opacity: 0 }], [215, { opacity: 1 }], [all, { opacity: 1 }]]), all);
+  ring.animate(at([[0, { opacity: 0, ...to(.8) }], [189, { opacity: 0, ...to(.8) }], [190, { opacity: .95, ...to(.8) }], [all, { opacity: 0, ...to(1.7) }]]), all);
+}
 function slide(to, ms = 400, how = 'ease-out') {   // slid, not made wider: a new width at every frame is a layout and a new picture of the page at every frame
   const clip = $('barFill').firstChild, b = $('bar').style; b.setProperty('--run', ms + 'ms'); b.setProperty('--how', how); clip.style.transform = `translateX(calc(${to} - 100%))`; clip.firstChild.style.transform = `translateX(calc(100% - (${to})))`;
 }
@@ -1063,7 +1073,7 @@ async function playOut(st, lv, r, mine, first) {
   due = {}; sync(); hud(); drawPowers(); turnPage();
   // the card waits until everything beside the board has come to its end: what leaves has left, the last part lies where it belongs
   if (st.over && side) { await allLanded(); for (const t = performance.now(); !fast && side?.busy && performance.now() - t < 6000;) { if (mine !== epoch) return; await sleep(40); } if (mine !== epoch) return; }
-  if (st.over === 'won') { while (run.t && !fast && mine === epoch) await sleep(40); await sleep(400); if (mine !== epoch) return; S.game = null; if ($('menu').open) drawNow(); return celebrate(lv, st.score, end.stars, before); }
+  if (st.over === 'won') { while (run.t && !fast && mine === epoch) await sleep(40); await sleep(run.hit ? Math.max(run.hit + 660 - performance.now(), 0) || 400 : 400); if (mine !== epoch) return; [1, 2, 3].forEach(n => holder(n, n <= run.lit)); S.game = null; if ($('menu').open) drawNow(); return celebrate(lv, st.score, end.stars, before); }
   if (st.over === 'lost') { const list = E.left(st, lv); await sleep(350); if (mine !== epoch) return; S.game = null; if ($('menu').open) drawNow(); return lost(lv, list); }
   if (saveFailed) say('This device is not letting the game save.', false, () => saveFailed);
   else if (first && st.moves === 5) say('Five moves left.', false, () => S.game.moves === 5); else if (r.chain > 3 && !side) say('That was some wave!');
