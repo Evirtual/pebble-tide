@@ -771,6 +771,21 @@ async function tests() {
     }
     await open(412, 883, st({ openTo: 0, minis: 1, through: true, best: won(40) }), false); P().begin(40, 3); await laid(); const v = P().side, of = P().byId(40).side.of; v.set({ has: [of[0] - 1, 0, 0], wait: 3 }); eq(v.state.up.join(), '0,0', 'no flag on what is not finished'); v.act('part', { k: 0, i: of[0] - 1 }); let early = 0; for (let i = 0; i < 60 && v.state.fly.length; i++) { if (v.state.up[0] > 0) early++; await sleep(8); } eq(early, 0, 'the flag waits for the last floor'); v.set({ has: [...v.state.has], wait: 3 }); eq(v.state.up[0], 1, 'then it is up');
   });
+  await t('no star of the sky shines through words, numbers or a button of a level', async () => {
+    for (const [w, h] of [[320, 568], [412, 883], [844, 390], [1280, 800]]) for (const id of [26, 39, 108]) {
+      await open(w, h, st({ openTo: 0, best: won(40), through: true })); P().begin(id, 5); await laid(); const all = qa('#sky .spark, #sky circle[cx$="%"]'), seen = all.filter(e => css(e).visibility !== 'hidden'), off = qa('.top .icon,.top .title,#hud,#boss .bchip,#say,#crew > *').map(e => rect(e)).filter(r => r.width);
+      ok(all.length >= 80, 'the stars: ' + all.length); ok(seen.length > 15, w + ': there is still a sky, ' + seen.length); const bad = seen.filter(e => { const r = rect(e); return off.some(o => r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom); }); eq(bad.length, 0, w + ' x ' + h + ', level ' + id + ': stars behind words');
+    }
+  });
+  await t('with reduced motion an ending leaves nothing half done, and no piece lies on the stars or the words of the result', async () => {
+    const still = () => Object.defineProperty(W.MediaQueryList.prototype, 'matches', { configurable: true, get: () => true });
+    for (const id of [204, 205]) { await open(412, 883, st({ openTo: 0, minis: 1, best: won(40), through: true }), false); still(); P().begin(id, 5); await sleep(60); const e = P().side; e.won(); await sleep(120); const c = q('canvas.paint'), n = c.dataset.n; if (id === 204) ok(e.state.party >= 1.8, 'nothing is wished for any more'); else eq(e.state.party, 0, 'no shooting star hangs still'); await sleep(200); eq(c.dataset.n, n, 'and the picture stands'); }
+    for (const [w, h] of [[412, 883], [844, 390]]) { await open(w, h, st({ best: won(3) }), false); still(); P().goMap(3); P().celebrate(P().byId(3), 24680, 2, null); await comes(() => { const c = q('#cel canvas'); return c.width && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v); }); const c = q('#cel canvas'), k = c.width / rect(c).width, b = rect(q('#cel .box')), g = c.getContext('2d'); ok(!g.getImageData(Math.round(b.left * k), Math.round(b.top * k), Math.round(b.width * k), Math.round(b.height * k)).data.some(v => v), w + ': a piece lies on the result'); }
+  });
+  await t('a second finger that is lifted makes no move and drops none', async () => {
+    await open(412, 883, st({ best: won(3) }), false); P().begin(3, 5); await sleep(700); const [x, y] = at(0 + game().c.findIndex(c => c.p)), b = $('board'), go = (type, id, X, Y) => b.dispatchEvent(new W.PointerEvent(type, { pointerId: id, clientX: X, clientY: Y, bubbles: true, button: 0 }));
+    go('pointerdown', 7, x, y); go('pointerup', 8, x + 90, y + 200); eq(qa('.pc.sel').length, 0, 'nothing is picked up by it'); go('pointercancel', 8, x, y); go('pointerup', 7, x, y); eq(qa('.pc.sel').length, 1, 'the first finger still does what it began'); eq(game().used, 0, 'no move');
+  });
   await t('the picture beside the board is painted no more once its level is left, in the next level and on the map', async () => {
     await open(412, 883, st({ openTo: 0, minis: 1, through: true, best: won(40) }), false); const calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches;
     for (const id of [10, 202, 206]) for (const away of [() => P().begin(1, 3), () => P().goMap(1)]) { P().begin(id, 3); await laid(); const all = qa('#bossPic canvas'), g = all.map(c => c.getContext('2d')).filter(Boolean); let n = 0; for (const c of g) { const was = c.clearRect; c.clearRect = function (...a) { n++; return was.apply(this, a); }; } if (!calm) await comes(() => n > 3); ok(calm || n > 3, P().byId(id).name + ' is painted'); away(); await sleep(120); n = 0; await sleep(400); eq(n, 0, P().byId(id).name + ' is still painted'); }

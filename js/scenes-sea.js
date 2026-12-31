@@ -357,7 +357,7 @@ Scenes.add('clam', {
   set(s, d) { s.at = d.at; s.has = [...d.has]; s.land = s.land.map((_, k) => +s.has.includes(k)); s.eat = null; s.open = 1; s.done = s.at >= s.n; s.joy = Math.min(1, (s.at + s.has.length * .12) / s.n + .1); s.drops = []; },
   spot: (s, i, ev) => [sx(ev?.k ?? 2), sy(ev?.k ?? 2)],
   act: { lay(s, e) { s.land[e.k] = .001; if (e.pearl) { s.eat = { t: 0, n: s.at }; s.at++; s.has = []; } else s.has.push(e.k); s.done = s.at >= s.n; return 420; }, call(s) { s.call = 1; return 600; } },
-  won(s) { s.party = .001; }, fin: s => !s.eat && s.party > 1.8,
+  won(s) { s.party = .001; }, fin: s => !s.eat && s.party > 1.8, skip(s) { if (s.party) s.party = 1.8; },   // with reduced motion the feast is over at once, and nothing is wished for any more
   goal(c) { c.save(); c.translate(50, 66); c.scale(.56, .62); clam(c, 1, 1, 1, [0, .3]); c.restore(); pearl(c, 50, 61, 13); },
   icon(c, done) { c.save(); c.translate(50, 66); c.scale(.56, .62); clam(c, 1, done ? 1 : .45, done ? 1 : 0, [0, .3]); c.restore(); if (done) pearl(c, 50, 61, 10.5); },
   step(s, dt) {

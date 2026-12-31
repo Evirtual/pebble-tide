@@ -93,7 +93,7 @@ Scenes.add('scope', {
   set(s, d) { s.at = d.at; s.has = [...d.has]; s.land = s.land.map((_, k) => +s.has.includes(k)); s.eat = null; s.clear = d.at / s.n; s.drops = []; },
   spot: (s, i, ev) => [sx(ev?.k ?? 2), SY],
   act: { lay(s, e) { s.land[e.k] = .001; if (e.pearl) { s.eat = { t: 0, n: s.at }; s.at++; s.has = []; } else s.has.push(e.k); return 420; }, call(s) { s.call = 1; return 600; } },
-  fin: s => !s.eat && s.party > 1.6,
+  fin: s => !s.eat && s.party > 1.6, skip(s) { s.party = 0; },   // no shooting star hangs still in the sky
   won(s) { s.party = .001; for (let i = 0; i < 12; i++) s.drops.push({ x: VX + Math.cos(i / 12 * 6.3) * R, y: VY + Math.sin(i / 12 * 6.3) * R, vx: Math.cos(i / 12 * 6.3) * 40, vy: Math.sin(i / 12 * 6.3) * 40, r: 2, c: GOLD, l: 1 }); },
   goal(c) { view(c, 50, 50, 42, 1, 1); dot(c, 50, 50, 42, null, INK, 13); dot(c, 50, 50, 42, null, '#f4b14a', 6.5); },
   icon(c, done) { if (done) { view(c, 50, 50, 42, 1, 1); dot(c, 50, 50, 42, null, INK, 9); dot(c, 50, 50, 42, null, '#f4b14a', 4.5); return; } c.save(); c.translate(50, 53); c.scale(.67, .8); c.translate(-PX - 3, -PY - 5); scope(c, 0); c.restore(); },

@@ -186,6 +186,12 @@ function dress(w) {   // the pieces, the words and Nook's clothes of a world
 }
 function drawSky(a) {   // each stop in space has clouds of its own colour
   if ($('sky').dataset.of === String(a)) return; $('sky').dataset.of = a; $('sky').innerHTML = world ? Ocean.own(Ocean.art['nebula' + (a - 4)]) + Ocean.art.stars : ''; $('sky').querySelectorAll('svg').forEach(s => s.setAttribute('preserveAspectRatio', 'xMidYMid slice')); }
+// No star of the sky behind a level shines through words, numbers or a button: there it looks like a dot of the text
+function clearSky() {
+  const sky = $('sky'), stars = sky.querySelectorAll('.spark,circle[cx$="%"]'); if (!stars.length) return;
+  const o = sky.getBoundingClientRect(), off = [...document.querySelectorAll('.top .icon,.top .title,#hud,#boss .bchip,#say,#crew > *')].map(e => e.getBoundingClientRect()).filter(r => r.width);
+  for (const e of stars) { const x = o.left + parseFloat(e.style.left || e.getAttribute('cx')) * o.width / 100, y = o.top + parseFloat(e.style.top || e.getAttribute('cy')) * o.height / 100; e.style.visibility = off.some(r => x > r.left - 5 && x < r.right + 5 && y > r.top - 5 && y < r.bottom + 5) ? 'hidden' : ''; }
+}
 function look(a) { document.body.classList.remove('done'); dress(AREAS[a].world); drawSky(a); document.documentElement.dataset.area = a; tintTop(''); bar(topColour()); }
 function tintTop(c, low = c) { const b = document.body, t = document.querySelector('.top'); b.classList.toggle('tinted', !!c); if (c) { b.style.setProperty('--scroll', c); t.style.setProperty('--top', c); t.style.setProperty('--low', low); } else { b.style.removeProperty('--scroll'); t.style.removeProperty('--top'); t.style.removeProperty('--low'); } }
 function title(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitTitle(); if ($('tTitle').style.fontSize) requestAnimationFrame(fitTitle); }   // smaller than usual: looked at again in the next picture, in case the header had this width only in between, which no size tells of
@@ -507,6 +513,7 @@ function fit() {
   // and what reaches up highest below them, a power or the top of Nook's shell. They are only drawn there: their room stays, so nothing else moves
   const t = $('say'), over = (h - c * S.game.H) / 2 + parseFloat(cs.paddingBottom) - (LV().goal.bottle ? 7 : 0), n = $('nook'), under = Math.min($('p-swim').offsetTop, n.offsetTop + n.offsetHeight * .04) - t.offsetTop - t.offsetHeight;
   t.style.transform = across ? '' : `translateY(${-Math.round(over >= 40 ? 20 : Math.max(0, Math.min(20, (over - under) / 2)))}px)`;
+  clearSky();
   const cv = $('fx'), r = Math.min(2, devicePixelRatio || 1); cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r;
   drawAhead();
 }
@@ -1033,7 +1040,7 @@ function flyIn(s, mine, pace) {
     if (waveEnd > performance.now()) land = Math.max(land, wait / pace);   // not under the wave
     const done = kinds.filter(i => up[i] >= lv.build.storeys);
     s.lay.forEach((i, n) => later(land + n * 130, () => { SND.storey(up[i] - 1); if (calm()) side.set({ up }); else side.act('storey', i); if (n === s.lay.length - 1 && done.length) SND.tower(); })); land += (s.lay.length - 1) * 130;
-    say(done.length ? `The ${both(done.map(i => TOWER[lv.build.kinds[i]]))} tower is finished. It holds now.` : s.lay.length > 1 ? `${['', '', 'Two', 'Three', 'Four'][s.lay.length]} floors at once!` : `A floor for the ${names[0]} tower.${toldTwo ? '' : ' Four or more build two floors.'}`); toldTwo ||= s.lay.length < 2 && !done.length;
+    say(done.length ? `The ${both(done.map(i => TOWER[lv.build.kinds[i]]))} ${done.length > 1 ? 'towers are finished. They hold now.' : 'tower is finished. It holds now.'}` : s.lay.length > 1 ? `${['', '', 'Two', 'Three', 'Four'][s.lay.length]} floors at once!` : `A floor for the ${names[0]} tower.${toldTwo ? '' : ' Four or more build two floors.'}`); toldTwo ||= s.lay.length < 2 && !done.length;
   } else if (s.lay) {   // a line that builds nothing: which pieces the towers still want
     const need = lv.build.kinds.filter((k, i) => shown.build.up[i] < lv.build.storeys).map(k => K[k].many), or = need.length > 1 ? `${need.slice(0, -1).join(', ')} or ${need.at(-1)}` : need[0];
     if (need.length) { SND.idle(); say(`That builds nothing. The towers want ${or}.`); if (!calm()) side.act('call'); }
@@ -1141,6 +1148,7 @@ function celebrate(lv, score, stars, before) {
   const cv = box.querySelector('canvas'), g = cv.getContext('2d'), k = Math.min(2, devicePixelRatio || 1); let W = cv.width = Math.round(innerWidth * k), H = cv.height = Math.round(innerHeight * k);
   const ims = K.map((_, n) => { const im = new Image(); im.src = Art.piece({ k: n, s: 0 }); return im; }), still = RM.matches;
   let drops = Array.from({ length: fast ? 0 : still ? 14 : Math.min(60, 26 + Math.round(innerWidth / 24)) }, (_, n) => ({ x: Math.random() * W, y: still ? Math.random() * H : -Math.random() * H * 1.3, v: (1.6 + Math.random() * 2.6) * k, s: (20 + Math.random() * 24) * k, a: Math.random() * 6.3, w: (Math.random() - .5) * .06, im: ims[n % 6] }));
+  if (still) { const b = box.querySelector('.box').getBoundingClientRect(); drops = drops.filter(d => { const m = d.s * .75, over = () => d.x + m > b.left * k && d.x - m < b.right * k && d.y + m > b.top * k && d.y - m < b.bottom * k; for (let n = 0; n < 40 && over(); n++) { d.x = Math.random() * W; d.y = Math.random() * H; } return !over(); }); }   // they lie still: none on the stars or the words
   // each one is drawn once at its own size, and after that only moved: as SVG the phone drew all of them again at every frame
   const cell = Math.ceil(44 * k) + 4, sheet = document.createElement('canvas'); let drawn = false; sheet.width = cell * 8; sheet.height = cell * Math.ceil(drops.length / 8);
   const draw = () => { const q = sheet.getContext('2d'); drops.forEach((d, n) => { d.cx = n % 8 * cell; d.cy = Math.floor(n / 8) * cell; q.drawImage(d.im, d.cx + 2, d.cy + 2, d.s, d.s); }); return true; };
@@ -1189,6 +1197,7 @@ $('board').addEventListener('pointermove', e => {   // a slide swaps as soon as 
   tryMove(a, Math.abs(dx) > Math.abs(dy) ? E.ix(S.game, x + Math.sign(dx), y) : E.ix(S.game, x, y + Math.sign(dy)));
 });
 $('board').addEventListener('pointerup', e => {   // a tap picks a piece up; a tap on its neighbour swaps them
+  if (down && e.pointerId !== down.id) return;   // another finger: it did not begin this
   if (!down || busy || !S.game) { down = null; return; }
   const i = down.i, far = down.far, dx = e.clientX - down.x, dy = e.clientY - down.y; down = null;
   if (far) { const c = $('board').clientWidth / S.game.W, [x, y] = E.xy(S.game, i); if (Math.max(Math.abs(dx), Math.abs(dy)) < c * .36) return pick(-1); return tryMove(i, Math.abs(dx) > Math.abs(dy) ? E.ix(S.game, x + Math.sign(dx), y) : E.ix(S.game, x, y + Math.sign(dy))); }
@@ -1197,7 +1206,7 @@ $('board').addEventListener('pointerup', e => {   // a tap picks a piece up; a t
   if (!E.movable(S.game.c[i])) { pick(-1); if (S.game.c[i].net) say(T.held); else if (S.game.c[i].rock) say(T.beside); return; }
   pick(i);
 });
-$('board').addEventListener('pointercancel', () => { down = null; });
+$('board').addEventListener('pointercancel', e => { if (down && e.pointerId === down.id) down = null; });
 const ARROW = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
