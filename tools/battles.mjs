@@ -1,4 +1,4 @@
-// How often three kinds of computer player win each battle, so that a new one can be fitted to the others (see README, "How hard it should be").
+// How often three kinds of computer player win each battle, so that a new one can be fitted to the others (see DETAILS.md, "How hard it should be").
 //   npm run battles                              all battles, 200 games for each player
 //   npm run battles -- 1000                      more games: with 1000 a rate is right to about 3 points, with 200 to about 7
 //   npm run battles -- 400 103:500,520 108:680   these battles only, with other health values than the ones in js/levels.js
